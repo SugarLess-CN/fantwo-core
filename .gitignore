@@ -37,6 +37,9 @@ uploads/
 dist/
 __pycache__/
 
+# 本地 Python 虚拟环境（scripts/ 下的生成/校验脚本用，随机器重建，不入库）
+.venv/
+
 # 第三方登录 / 各类凭据的本地文件（显式兜底，避免有人挪出 tmp/ 后误提交）
 *.local.env
 tmp/oauth-credentials*

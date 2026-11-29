@@ -46,29 +46,45 @@ const TraceIDKey = "X-Trace-Id"
 
 // Body 统一响应体。
 //
-// 零值省略：Data / Message 为空时省略；TraceID / Timestamp / StatusCode 恒在。
+// 零值省略：Data / Message / MessageArgs 为空时省略；TraceID / Timestamp / StatusCode 恒在。
 type Body struct {
 	Data       interface{} `json:"data,omitempty"`
 	Message    string      `json:"message,omitempty"`
 	StatusCode int         `json:"status_code"`
 	TraceID    string      `json:"trace_id"`
 	Timestamp  int64       `json:"timestamp"`
+	// MessageArgs i18n 占位符实参（可选，2026-11-28 新增）。
+	//
+	// 为什么加：message 自 2026-11-27 起只返回 key，而 docs/27 里 40 个 key
+	// 带占位符（`upload.file_too_large` = "File too large: %.1fMB exceeds the %dMB limit"）。
+	// 前端拿 key 却不知道 `%s` 是什么，只能把占位符抹掉，显示成「文件过大」——
+	// 丢了最关键的「超了多少」信息。
+	//
+	// 数组顺序 = 占位符出现顺序（`message_args[0]` 填第一个 `%s`）。
+	// 绝大多数错误码没有占位符 → 该字段整个不出现（omitempty + nil），
+	// 老客户端响应体零变化。前端忽略它也能正常工作（向后兼容）。
+	MessageArgs []interface{} `json:"message_args,omitempty"`
 }
 
 // MarshalJSON 自定义序列化：data 为 nil 或空对象时省略整个字段；
-// trace_id / timestamp 恒在。
+// message_args 为空时省略；trace_id / timestamp 恒在。
 func (b Body) MarshalJSON() ([]byte, error) {
 	type alias struct {
-		Message    string      `json:"message,omitempty"`
-		StatusCode int         `json:"status_code"`
-		Data       interface{} `json:"data,omitempty"`
-		TraceID    string      `json:"trace_id"`
-		Timestamp  int64       `json:"timestamp"`
+		Message     string        `json:"message,omitempty"`
+		MessageArgs []interface{} `json:"message_args,omitempty"`
+		StatusCode  int           `json:"status_code"`
+		Data        interface{}   `json:"data,omitempty"`
+		TraceID     string        `json:"trace_id"`
+		Timestamp   int64         `json:"timestamp"`
 	}
-	a := alias{Message: b.Message, StatusCode: b.StatusCode, Data: b.Data,
+	a := alias{Message: b.Message, MessageArgs: b.MessageArgs,
+		StatusCode: b.StatusCode, Data: b.Data,
 		TraceID: b.TraceID, Timestamp: b.Timestamp}
 	if isEmptyData(b.Data) {
 		a.Data = nil // 触发 omitempty
+	}
+	if len(b.MessageArgs) == 0 {
+		a.MessageArgs = nil // 触发 omitempty：无占位符的响应不带空数组
 	}
 	return json.Marshal(a)
 }
@@ -87,6 +103,23 @@ func isEmptyData(v interface{}) bool {
 		return len(t) == 0
 	}
 	return false
+}
+
+// safeArgs 把 SuccessMsg 的可变参数收敛成可安全外传的切片。
+//
+// 与 errcode.Err.MsgArgs 同一套口径（标量原样、其它降级成 fmt.Sprint），差异只有一处：
+// 这里没有 RawMsg 概念（SuccessMsg 永远是 key 形态），所以不做 RawMsg 短路。
+// 空输入返回 nil，让 MarshalJSON 的 omitempty 把整个 message_args 字段省掉 ——
+// 无占位符的成功提示响应体与加字段之前逐字节相同。
+func safeArgs(args []interface{}) []interface{} {
+	if len(args) == 0 {
+		return nil
+	}
+	out := make([]interface{}, 0, len(args))
+	for _, a := range args {
+		out = append(out, errcode.SafeArg(a))
+	}
+	return out
 }
 
 // traceOf 从 gin.Context 取 trace_id；无则自动生成 UUID。
@@ -135,13 +168,16 @@ func Success(c *gin.Context, data interface{}) {
 // SuccessMsg 成功响应，并指定顶层提示（业务动作类接口用）。
 //
 // message 返回 **key 本身**（用户 2026-11-27 指定），翻译由前端按语言包处理。
+// args 是 key 里占位符的实参，进 `message_args`（顺序即占位符顺序）；
+// 无占位符的 key（绝大多数）不传 args，响应体不带该字段。
 func SuccessMsg(c *gin.Context, key i18n.Key, data interface{}, args ...interface{}) {
 	c.JSON(http.StatusOK, Body{
-		Data:       data,
-		Message:    string(key),
-		StatusCode: 0,
-		TraceID:    traceOf(c),
-		Timestamp:  time.Now().UnixMilli(),
+		Data:        data,
+		Message:     string(key),
+		StatusCode:  0,
+		TraceID:     traceOf(c),
+		Timestamp:   time.Now().UnixMilli(),
+		MessageArgs: safeArgs(args),
 	})
 }
 
@@ -176,19 +212,22 @@ func Health(c *gin.Context, data interface{}) {
 	c.JSON(http.StatusOK, Body{StatusCode: 0})
 }
 
-// Fail 失败响应：{"message","status_code","trace_id","timestamp"}，data 省略。
+// Fail 失败响应：{"message","status_code","message_args","trace_id","timestamp"}，data 省略。
 //
 // HTTP 状态码独立于 status_code（HTTP 供网关/监控，status_code 供前端判断业务）；
 // Abort 阻止后续 handler 继续写响应。
+//
+// message_args 透传 `errcode.Err.Args`（i18n 占位符实参），无占位符的错误码不带该字段。
 func Fail(c *gin.Context, e *errcode.Err) {
 	if e == nil {
 		e = errcode.ErrInternal
 	}
 	c.AbortWithStatusJSON(e.HTTP, Body{
-		Message:    e.Msg(),
-		StatusCode: e.BizCode,
-		TraceID:    traceOf(c),
-		Timestamp:  time.Now().UnixMilli(),
+		Message:     e.Msg(),
+		StatusCode:  e.BizCode,
+		TraceID:     traceOf(c),
+		Timestamp:   time.Now().UnixMilli(),
+		MessageArgs: e.MsgArgs(),
 	})
 }
 

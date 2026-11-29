@@ -45,12 +45,12 @@ func (h *TagHandler) Create(c *gin.Context) {
 //	@Summary	标签列表
 //	@Tags		标签
 //	@Produce	json
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Param		keyword query string false "标签名关键字（推荐）" example(风景)
 //	@Param		name query string false "标签名关键字（旧名，keyword 为空时兜底）" example(风景)
-//	@Param		sort_by query string false "排序字段" example(article_count)
-//	@Param		sort_order query string false "排序方向（默认 DESC）" enums(DESC, ASC) example(DESC)
+//	@Param		sort_by query string false "排序字段：sort=人工排序位(默认)、hot=文章数最多(等价 articleCount)、latest=最新、articleCount/followCount=计数字段" enums(sort, hot, latest, articleCount, followCount) example(latest)
+//	@Param		sort_order query string false "排序方向，大小写不敏感，默认 desc" enums(asc, desc) example(desc)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.TagDto}}
 //	@ID			TagController_findAll
 //	@Router		/tag [get]
@@ -105,8 +105,8 @@ func (h *TagHandler) Hot(c *gin.Context) {
 //	@Tags		标签
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Param		user_id query string false "目标用户 ID（缺省看自己）" example(64b59ed4-1a2b-4c3d-8e9f-0123456789ab)
 //	@Param		keyword query string false "标签名关键字（推荐）" example(风景)
 //	@Param		name query string false "标签名关键字（旧名，keyword 为空时兜底）" example(风景)
@@ -237,9 +237,12 @@ var _ = dto.ResponseBody{}
 //	@Summary	搜索标签
 //	@Tags		搜索
 //	@Produce	json
-//	@Param		keyword query string false "标签名关键字 example(风景)"
-//	@Param		page query int false "页码 example(1)"
-//	@Param		limit query int false "每页条数 example(10)"
+//	@Param		keyword query string false "标签名关键字" example(风景)
+//	@Param		name query string false "标签名关键字（旧名，keyword 为空时兜底）" example(风景)
+//	@Param		sort_by query string false "排序字段（与 /tag 同口径）" enums(sort, hot, latest, articleCount, followCount) example(latest)
+//	@Param		sort_order query string false "排序方向，大小写不敏感，默认 desc" enums(asc, desc) example(desc)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.TagDto}}
 //	@ID			SearchController_searchTags
 //	@Router		/search/tags [get]

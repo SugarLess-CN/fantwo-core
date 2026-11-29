@@ -5,29 +5,31 @@
 // （article/comment 等文件并未 import response，且跨包解析依赖 parseDependency 也不稳定）。
 // 因此在 handler 包内声明一个与统一响应结构同形的类型，注解统一用它。
 //
-// 契约（2026-11-24 i18n 重构后）：
+// 契约（2026-11-24 i18n 重构后；2026-11-28 补 message_args）：
 //
-//	{"data": <object|null>, "message": "<英文>", "status_code": <int>}
+//	{"data": <object|null>, "message": "<i18n key>", "message_args": [...], "status_code": <int>}
 //
 // 运行时响应是 response.Body，字段与本类型完全一致。
 package handler
 
 // ResponseBody 统一响应包装（{data,message,status_code}）的文档展示类型。
 type ResponseBody struct {
-	Data       interface{} `json:"data"`
-	Message    string      `json:"message" example:"Success"`
-	StatusCode int         `json:"status_code" example:"200"`
-	TraceID    string      `json:"trace_id" example:"4c3abb48-ddf2-4943-b685-ec4ec35449ed"`
-	Timestamp  int64       `json:"timestamp" example:"1795540372656"`
+	Data        interface{} `json:"data"`
+	Message     string      `json:"message" example:"Success"`
+	MessageArgs []string    `json:"message_args" example:"8,7"`
+	StatusCode  int         `json:"status_code" example:"200"`
+	TraceID     string      `json:"trace_id" example:"4c3abb48-ddf2-4943-b685-ec4ec35449ed"`
+	Timestamp   int64       `json:"timestamp" example:"1795540372656"`
 }
 
 // ResponsePageBody 分页响应的文档展示类型（data = {list, meta}）。
 type ResponsePageBody struct {
-	Data       ResponsePageInner `json:"data"`
-	Message    string            `json:"message" example:"Success"`
-	StatusCode int               `json:"status_code" example:"200"`
-	TraceID    string            `json:"trace_id" example:"4c3abb48-ddf2-4943-b685-ec4ec35449ed"`
-	Timestamp  int64             `json:"timestamp" example:"1795540372656"`
+	Data        ResponsePageInner `json:"data"`
+	Message     string            `json:"message" example:"Success"`
+	MessageArgs []string          `json:"message_args" example:"8,7"`
+	StatusCode  int               `json:"status_code" example:"200"`
+	TraceID     string            `json:"trace_id" example:"4c3abb48-ddf2-4943-b685-ec4ec35449ed"`
+	Timestamp   int64             `json:"timestamp" example:"1795540372656"`
 }
 
 // ResponsePageInner 分页载荷（对齐 response.PageData）。

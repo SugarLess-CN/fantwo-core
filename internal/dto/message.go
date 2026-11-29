@@ -167,16 +167,33 @@ type ConversationDto struct {
 
 // ConversationListDto 会话列表 data（service.ConversationListVO）。
 //
-// 注意：私信的两个列表接口 data 里是 {data,meta} 而不是 {list,meta}，
-// 与站内消息的 PageBody 不同 —— 保持源端契约（对齐 getPrivateConversations）。
+// # 过渡期三字段并存：{data, list, meta}（T-42d，2026-11-28）
+//
+// 历史包袱：源端（NestJS getPrivateConversations）把数组放在 `data` 里，于是本接口
+// 的 data 载荷是 {data, meta}，而全站另外 53 个分页接口是 {list, meta}。
+// 前端聊天页只能写三层 `res.data?.data?.data`（app/chat/[id].tsx:812），任何人
+// 照其它列表页的习惯写 `res.data.data.list` 都会拿到 undefined。
+//
+// 处理方式是**非破坏性过渡**，不直接改字段名（直接改名会让旧前端当场空白）：
+//   - `data`：源端历史契约，旧前端继续读 `res.data.data`；
+//   - `list`：全站统一形态，新前端迁到 `res.data.list`；
+//   - 两者由 service 赋成**同一个切片**（不是两份拷贝），所以内容恒一致；
+//   - 空时都必须是 `[]` 而不是 `null`（docs/21 数组规则，service 用 sliceOrEmpty 兜底）。
+//
+// 何时删 data：等前端两个聊天页都切到 `.list` 且发版稳定后，删 Data 字段即可
+// （这一轮不做，属于下一次 breaking change 的窗口）。
 type ConversationListDto struct {
 	Data []ConversationDto `json:"data"`
+	List []ConversationDto `json:"list"`
 	Meta CursorMetaDto     `json:"meta"`
 }
 
 // PrivateHistoryDto 私信历史 data（service.PrivateHistoryVO），结构同会话列表。
+//
+// 同上：{data, list, meta} 三字段并存，data 与 list 指向同一份切片。
 type PrivateHistoryDto struct {
 	Data []PrivateMessageDto `json:"data"`
+	List []PrivateMessageDto `json:"list"`
 	Meta CursorMetaDto       `json:"meta"`
 }
 
@@ -226,8 +243,14 @@ type BlockedUserDto struct {
 }
 
 // BlockedUserListDto 拉黑列表 data（service 原返回 map{"data": [...]} 的具名形态）。
+//
+// 过渡期同样 `{data, list}` 并存（本接口没有 meta，直出数组）：
+//   - `data`：源端契约（getBlockedUsers 返回 map{"data":[...]}），旧前端继续读；
+//   - `list`：全站列表统一形态，新前端迁到 `.list`；
+//   - 两者由 service 赋成同一个切片，空时都是 `[]`（不是 null）。
 type BlockedUserListDto struct {
 	Data []BlockedUserDto `json:"data"`
+	List []BlockedUserDto `json:"list"`
 }
 
 // BlockResultDto 拉黑 / 取消拉黑结果（POST|DELETE /message/private/block/{userId}）。

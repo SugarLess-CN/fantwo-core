@@ -7,8 +7,11 @@
 package errcode
 
 import (
+	"errors"
 	"net/http"
 	"testing"
+
+	"github.com/SugarLess-CN/fantwo-core/internal/pkg/i18n"
 )
 
 // TestPredefined_HTTPAndCodeMatch 预定义错误码的 Code 与 HTTP 一致性。
@@ -178,5 +181,85 @@ func TestTypeAssertion(t *testing.T) {
 	}
 	if e.HTTP != http.StatusForbidden {
 		t.Errorf("HTTP：得到 %d", e.HTTP)
+	}
+}
+
+// TestMsgArgs 占位符实参外传（2026-11-28 新增，message_args 字段的来源）。
+//
+// 契约：顺序即占位符顺序；无 Args 返回 nil（响应里整个字段省略）。
+func TestMsgArgs(t *testing.T) {
+	e := ErrBadRequest.WithKeyf(i18n.CommonInvalidParam, "foo")
+	args := e.MsgArgs()
+	if len(args) != 1 || args[0] != "foo" {
+		t.Fatalf("MsgArgs：得到 %v，期望 [foo]", args)
+	}
+
+	// 无 Args 的错误码：必须返回 nil，否则 response 层会长出空数组
+	if got := ErrNotFound.MsgArgs(); got != nil {
+		t.Errorf("无实参应返回 nil，得到 %v", got)
+	}
+	// nil 接收者不得 panic
+	var nilErr *Err
+	if got := nilErr.MsgArgs(); got != nil {
+		t.Errorf("nil 接收者应返回 nil，得到 %v", got)
+	}
+}
+
+// TestMsgArgs_OrderPreserved 顺序必须与调用点一致（前端按 index 填占位符）。
+func TestMsgArgs_OrderPreserved(t *testing.T) {
+	later, earlier := 7, "second"
+	e := ErrBadRequest.WithKeyf(i18n.UploadMigrationDone, later, earlier, 3)
+	args := e.MsgArgs()
+	if len(args) != 3 {
+		t.Fatalf("MsgArgs 长度：得到 %d，期望 3", len(args))
+	}
+	if args[0] != later || args[1] != earlier || args[2] != 3 {
+		t.Errorf("顺序被改动了：%v，期望 [%v %v 3]", args, later, earlier)
+	}
+}
+
+// TestMsgArgs_RawMsgWins Withf 用 RawMsg 覆盖时不重复给 args。
+//
+// Withf 把实参格式化进 RawMsg，前端直接展示 RawMsg 即可；
+// 再给一份 args 属于重复表达（且与「RawMsg 优先」的语义冲突）。
+func TestMsgArgs_RawMsgWins(t *testing.T) {
+	e := ErrBadRequest.Withf("%dMB > %dMB", 8, 7)
+	if got := e.MsgArgs(); got != nil {
+		t.Errorf("RawMsg 场景应返回 nil，得到 %v", got)
+	}
+	if e.Msg() != "8MB > 7MB" {
+		t.Errorf("message 应返回 RawMsg：得到 %q", e.Msg())
+	}
+}
+
+// TestMsgArgs_NonScalarDowngraded 非标量必须降级成字符串（不得泄漏内部结构）。
+func TestMsgArgs_NonScalarDowngraded(t *testing.T) {
+	type secret struct{ Token string }
+	e := ErrBadRequest.WithKeyf(i18n.CommonInvalidParam, secret{Token: "should-not-leak-as-object"})
+	args := e.MsgArgs()
+	if len(args) != 1 {
+		t.Fatalf("MsgArgs 长度：得到 %d，期望 1", len(args))
+	}
+	if _, ok := args[0].(string); !ok {
+		t.Errorf("非标量应降级成 string，实际 %T", args[0])
+	}
+}
+
+// TestSafeArg 标量原样、其余降级。
+func TestSafeArg(t *testing.T) {
+	scalars := []interface{}{"s", 1, int64(2), uint8(3), 4.5, true, nil}
+	for _, v := range scalars {
+		if got := SafeArg(v); got != v {
+			// nil 与 nil 比较为 true，这里用 interface 相等即可
+			t.Errorf("标量 %v(%T) 应原样返回，得到 %v(%T)", v, v, got, got)
+		}
+	}
+	err := errors.New("boom")
+	got := SafeArg(err)
+	if _, ok := got.(string); !ok {
+		t.Errorf("error 应降级成 string，实际 %T", got)
+	}
+	if got.(string) != "boom" {
+		t.Errorf("降级结果：得到 %q，期望 boom", got)
 	}
 }

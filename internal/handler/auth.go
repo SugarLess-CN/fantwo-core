@@ -31,7 +31,7 @@ type loginRequest struct {
 }
 
 // Login POST /user/login（另挂 POST /auth/login 别名）。
-// device-id 头必填（原 refreshToken/logout 语义依赖；缺省时用 "default" 兼容脚本）。
+// device-id 头必填（原 refresh_token/logout 语义依赖；缺省时用 "default" 兼容脚本）。
 //
 //	@Summary		用户登录
 //	@Description	账号（用户名或邮箱）+ 密码登录；Device-Id 头用于多端会话管理
@@ -100,7 +100,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 // RefreshToken POST /user/refresh-token（另挂 POST /auth/refresh）。滑动过期：access 重签。
 //
 //	@Summary		刷新 access token
-//	@Description	用 refreshToken 换取新的 access token；需 Device-Id 头（服务端据此校验设备会话）
+//	@Description	用 refresh_token（请求体字段 `refresh_token`）换取新的 access token；需 Device-Id 头（服务端据此校验设备会话）
 //	@Tags			用户认证
 //	@Accept			json
 //	@Produce		json
@@ -380,7 +380,7 @@ func (h *AuthHandler) GithubCallback(c *gin.Context) {
 //	@Tags		用户认证
 //	@Produce	json
 //	@Success	302	"重定向到前端，token 由 Location 的 query 携带（响应体为空，不是 JSON）"
-//	@Header		302	{string}	Location	"前端回调地址?token=...&refreshToken=...（失败时带 error=...）"
+//	@Header		302	{string}	Location	"前端回调地址?token=<access>&error=<key>（失败时带 error；响应体为空，不返回 refresh_token）"
 //	@ID			UserController_githubOAuthRedirectCallback
 //	@Deprecated
 //	@Router		/user/oauth/github/callback [get]

@@ -797,6 +797,10 @@ definitions:
         items:
           $ref: '#/definitions/dto.BlockedUserDto'
         type: array
+      list:
+        items:
+          $ref: '#/definitions/dto.BlockedUserDto'
+        type: array
     type: object
   dto.BrowseHistoryDto:
     properties:
@@ -1501,6 +1505,10 @@ definitions:
   dto.ConversationListDto:
     properties:
       data:
+        items:
+          $ref: '#/definitions/dto.ConversationDto'
+        type: array
+      list:
         items:
           $ref: '#/definitions/dto.ConversationDto'
         type: array
@@ -3991,6 +3999,10 @@ definitions:
         items:
           $ref: '#/definitions/dto.PrivateMessageDto'
         type: array
+      list:
+        items:
+          $ref: '#/definitions/dto.PrivateMessageDto'
+        type: array
       meta:
         $ref: '#/definitions/dto.CursorMetaDto'
     type: object
@@ -4650,6 +4662,10 @@ definitions:
       message:
         example: Success
         type: string
+      message_args:
+        items:
+          type: string
+        type: array
       status_code:
         example: 0
         type: integer
@@ -4667,6 +4683,10 @@ definitions:
       message:
         example: Success
         type: string
+      message_args:
+        items:
+          type: string
+        type: array
       status_code:
         example: 0
         type: integer
@@ -7006,6 +7026,13 @@ definitions:
       message:
         example: Success
         type: string
+      message_args:
+        example:
+        - "8"
+        - "7"
+        items:
+          type: string
+        type: array
       status_code:
         example: 200
         type: integer
@@ -7233,7 +7260,8 @@ paths:
       - 成就
   /article:
     get:
-      description: 分页浏览文章，支持标题/分类/标签/类型/状态筛选；携带 token 时返回当前用户互动状态
+      description: 分页浏览文章，支持标题/分类/标签/类型/状态筛选；携带 token 时返回当前用户互动状态。sort 对外只有 latest
+        / popular（实现另接受 sort=人工排序位，未公开）
       operationId: ArticleController_findAll
       parameters:
       - description: 页码，默认 1
@@ -7270,7 +7298,6 @@ paths:
         enum:
         - latest
         - popular
-        - sort
         example: latest
         in: query
         name: sort
@@ -7498,6 +7525,8 @@ paths:
       tags:
       - 文章
     post:
+      consumes:
+      - application/json
       operationId: ArticleController_dislikeArticle
       parameters:
       - description: id
@@ -7672,6 +7701,8 @@ paths:
       - 文章
   /article/{id}/like:
     post:
+      consumes:
+      - application/json
       operationId: ArticleController_like
       parameters:
       - description: id
@@ -7789,6 +7820,8 @@ paths:
       - 文章
   /article/{id}/share:
     post:
+      consumes:
+      - application/json
       operationId: ArticleController_share
       parameters:
       - description: id
@@ -7928,6 +7961,8 @@ paths:
       - 文章
   /article/browse/batch-delete:
     post:
+      consumes:
+      - application/json
       operationId: ArticleController_batchDeleteBrowseHistory
       parameters:
       - description: 待删除的文章 ID 列表
@@ -8002,6 +8037,12 @@ paths:
   /article/browse/recent:
     get:
       operationId: ArticleController_getRecentBrowsedArticles
+      parameters:
+      - description: 返回条数，默认 10
+        example: 10
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -8131,6 +8172,11 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 查看指定用户的收藏（缺省看自己）
+        example: 64b59ed4-1a2b-4c3d-8e9f-0123456789ab
+        in: query
+        name: user_id
+        type: string
       produces:
       - application/json
       responses:
@@ -8158,6 +8204,17 @@ paths:
   /article/hot-search:
     get:
       operationId: ArticleController_getHotSearches
+      parameters:
+      - description: 返回条数，默认 10，上限 50
+        example: 10
+        in: query
+        name: limit
+        type: integer
+      - description: 在聚合结果内按关键词过滤（子串、不区分大小写；只过滤，不扩大统计面）
+        example: 文章
+        in: query
+        name: keyword
+        type: string
       produces:
       - application/json
       responses:
@@ -8676,12 +8733,30 @@ paths:
         in: query
         name: keyword
         type: string
-      - description: 排序字段
-        example: created_at
+      - description: 排序字段（与 sort_by 同义，交接单里客户端传的是 sort）
+        enum:
+        - sort
+        - latest
+        - itemCount
+        - views
+        example: latest
+        in: query
+        name: sort
+        type: string
+      - description: 排序字段（优先于 sort）：sort=人工排序位(默认)、latest=最新、itemCount=文章数、views=浏览数
+        enum:
+        - sort
+        - latest
+        - itemCount
+        - views
+        example: latest
         in: query
         name: sort_by
         type: string
-      - description: 排序方向 ASC / DESC（默认 DESC）
+      - description: 排序方向，大小写不敏感，默认 desc
+        enum:
+        - asc
+        - desc
         example: desc
         in: query
         name: sort_order
@@ -9054,9 +9129,9 @@ paths:
         type: boolean
       - description: 排序方式（置顶恒在最前）
         enum:
+        - latest
         - hot
         - oldest
-        - latest
         example: latest
         in: query
         name: sort_by
@@ -9306,9 +9381,9 @@ paths:
         type: boolean
       - description: 排序方式（置顶恒在最前，仅影响非置顶部分）
         enum:
+        - latest
         - hot
         - oldest
-        - latest
         example: latest
         in: query
         name: sort_by
@@ -10508,7 +10583,7 @@ paths:
     get:
       operationId: DecorationController_getUserDecorations
       parameters:
-      - description: userId
+      - description: 用户 ID（路径参数 `user_id`）
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         in: path
         name: user_id
@@ -11597,7 +11672,7 @@ paths:
     delete:
       operationId: MessageController_unblockPrivateUser
       parameters:
-      - description: userId
+      - description: 用户 ID（路径参数 `user_id`）
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         in: path
         name: user_id
@@ -11623,7 +11698,7 @@ paths:
     post:
       operationId: MessageController_blockPrivateUser
       parameters:
-      - description: userId
+      - description: 用户 ID（路径参数 `user_id`）
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         in: path
         name: user_id
@@ -11707,7 +11782,7 @@ paths:
     get:
       operationId: MessageController_getPrivateConversation
       parameters:
-      - description: userId
+      - description: 用户 ID（路径参数 `user_id`）
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         in: path
         name: user_id
@@ -11744,7 +11819,7 @@ paths:
     post:
       operationId: MessageController_markPrivateConversationRead
       parameters:
-      - description: userId
+      - description: 用户 ID（路径参数 `user_id`）
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         in: path
         name: user_id
@@ -13076,7 +13151,7 @@ paths:
     get:
       operationId: PointsController_getUserBalance
       parameters:
-      - description: userId
+      - description: 用户 ID（路径参数 `user_id`）
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         in: path
         name: user_id
@@ -13103,7 +13178,7 @@ paths:
     get:
       operationId: PointsController_getUserTransactions
       parameters:
-      - description: userId
+      - description: 用户 ID（路径参数 `user_id`）
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         in: path
         name: user_id
@@ -14216,6 +14291,30 @@ paths:
   /search/hot:
     get:
       operationId: SearchController_getHotKeywords
+      parameters:
+      - description: 统计近 N 天（默认 7，上限 90）
+        example: 7
+        in: query
+        name: days
+        type: integer
+      - description: 返回条数（默认 10，上限 50）
+        example: 10
+        in: query
+        name: limit
+        type: integer
+      - description: 只统计命中结果数 ≥ N 的关键词（默认 1）
+        example: 1
+        in: query
+        name: min_results
+        type: integer
+      - description: 检索场景（空 = 全场景）
+        enum:
+        - article
+        - global
+        example: article
+        in: query
+        name: scene
+        type: string
       produces:
       - application/json
       responses:
@@ -14253,6 +14352,8 @@ paths:
       - 搜索
   /search/sync/articles:
     post:
+      consumes:
+      - application/json
       operationId: SearchController_syncArticles
       parameters:
       - description: batch_size/status 均可缺省
@@ -14281,17 +14382,41 @@ paths:
     get:
       operationId: SearchController_searchTags
       parameters:
-      - description: 标签名关键字 example(风景)
+      - description: 标签名关键字
         example: 风景
         in: query
         name: keyword
         type: string
-      - description: 页码 example(1)
+      - description: 标签名关键字（旧名，keyword 为空时兜底）
+        example: 风景
+        in: query
+        name: name
+        type: string
+      - description: 排序字段（与 /tag 同口径）
+        enum:
+        - sort
+        - hot
+        - latest
+        - articleCount
+        - followCount
+        example: latest
+        in: query
+        name: sort_by
+        type: string
+      - description: 排序方向，大小写不敏感，默认 desc
+        enum:
+        - asc
+        - desc
+        example: desc
+        in: query
+        name: sort_order
+        type: string
+      - description: 页码
         example: 1
         in: query
         name: page
         type: integer
-      - description: 每页条数 example(10)
+      - description: 每页条数
         example: 10
         in: query
         name: limit
@@ -14434,16 +14559,22 @@ paths:
         in: query
         name: name
         type: string
-      - description: 排序字段
-        example: article_count
+      - description: 排序字段：sort=人工排序位(默认)、hot=文章数最多(等价 articleCount)、latest=最新、articleCount/followCount=计数字段
+        enum:
+        - sort
+        - hot
+        - latest
+        - articleCount
+        - followCount
+        example: latest
         in: query
         name: sort_by
         type: string
-      - description: 排序方向（默认 DESC）
+      - description: 排序方向，大小写不敏感，默认 desc
         enum:
-        - DESC
-        - ASC
-        example: DESC
+        - asc
+        - desc
+        example: desc
         in: query
         name: sort_order
         type: string
@@ -14791,7 +14922,15 @@ paths:
       - 上传
   /upload/avatar:
     post:
+      consumes:
+      - multipart/form-data
       operationId: UploadController_uploadAvatar
+      parameters:
+      - description: 头像文件本体
+        in: formData
+        name: file
+        required: true
+        type: file
       produces:
       - application/json
       responses:
@@ -14808,7 +14947,7 @@ paths:
               type: object
       security:
       - BearerAuth: []
-      summary: 上传头像（走图片审核）
+      summary: 上传头像（走图片审核，固定 scene=avatar，不加水印）
       tags:
       - 上传
   /upload/config:
@@ -15626,7 +15765,7 @@ paths:
     get:
       operationId: UserController_getIdentityByUserId
       parameters:
-      - description: userId
+      - description: 用户 ID（路径参数 `user_id`）
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         in: path
         name: user_id
@@ -16085,7 +16224,8 @@ paths:
           description: 重定向到前端，token 由 Location 的 query 携带（响应体为空，不是 JSON）
           headers:
             Location:
-              description: 前端回调地址?token=...&refreshToken=...（失败时带 error=...）
+              description: 前端回调地址?token=<access>&error=<key>（失败时带 error；响应体为空，不返回
+                refresh_token）
               type: string
       summary: '[已删除 2026-11-28] GitHub 回调（重定向模式）'
       tags:
@@ -16179,7 +16319,8 @@ paths:
           description: 重定向到前端，token 由 Location 的 query 携带（响应体为空，不是 JSON）
           headers:
             Location:
-              description: 前端回调地址?token=...&refreshToken=...（失败时带 error=...）
+              description: 前端回调地址?token=<access>&error=<key>（失败时带 error；响应体为空，不返回
+                refresh_token）
               type: string
       summary: '[已删除 2026-11-28] QQ 网页回调（重定向模式，302 回前端带 token）'
       tags:
@@ -16275,7 +16416,8 @@ paths:
           description: 重定向到前端，token 由 Location 的 query 携带（响应体为空，不是 JSON）
           headers:
             Location:
-              description: 前端回调地址?token=...&refreshToken=...（失败时带 error=...）
+              description: 前端回调地址?token=<access>&error=<key>（失败时带 error；响应体为空，不返回
+                refresh_token）
               type: string
       summary: '[已删除 2026-11-28] 微信扫码回调（重定向模式，302 回前端带 token）'
       tags:
@@ -16594,7 +16736,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: 用 refreshToken 换取新的 access token；需 Device-Id 头（服务端据此校验设备会话）
+      description: 用 refresh_token（请求体字段 `refresh_token`）换取新的 access token；需 Device-Id
+        头（服务端据此校验设备会话）
       operationId: UserController_refreshToken
       parameters:
       - description: 设备标识

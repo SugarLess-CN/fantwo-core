@@ -122,8 +122,8 @@ func (h *MessageHandler) Create(c *gin.Context) {
 //	@Tags			消息
 //	@Produce		json
 //	@Security		BearerAuth
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Param		type query string false "消息类型，缺省=全部" Enums(private, system, notification) example(notification)
 //	@Param		is_read query bool false "是否已读，缺省=不筛选" example(false)
 //	@Param		is_broadcast query bool false "是否全员广播，缺省=不筛选" example(false)
@@ -156,8 +156,8 @@ func (h *MessageHandler) List(c *gin.Context) {
 //	@Tags		消息
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Param		type query string false "消息类型" Enums(private, system, notification) example(notification)
 //	@Param		is_read query bool false "是否已读" example(false)
 //	@Param		is_broadcast query bool false "是否全员广播" example(false)
@@ -421,7 +421,7 @@ func (h *MessageHandler) SendPrivate(c *gin.Context) {
 //	@Produce		json
 //	@Security		BearerAuth
 //	@Param		cursor query string false "游标（上一页最后一条的 cursor）" example(eyJpZCI6IjlmMWQyZTM0In0)
-//	@Param		limit query int false "每页条数，默认 20" example(10)
+//	@Param		limit query integer false "每页条数，默认 20" example(10)
 //	@Success	200	{object}	dto.ResponseBody{data=dto.ConversationListDto}
 //	@ID			MessageController_getPrivateConversations
 //	@Router			/message/private/conversations [get]
@@ -444,9 +444,9 @@ func (h *MessageHandler) PrivateConversations(c *gin.Context) {
 //	@Tags		消息
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		user_id path string true "userId" example(9f1d2e34-5678-4abc-9def-0123456789ab)
+//	@Param		user_id path string true "用户 ID（路径参数 `user_id`）" example(9f1d2e34-5678-4abc-9def-0123456789ab)
 //	@Param		cursor query string false "游标（上一页最后一条的 cursor）" example(eyJpZCI6IjlmMWQyZTM0In0)
-//	@Param		limit query int false "每页条数，默认 20" example(20)
+//	@Param		limit query integer false "每页条数，默认 20" example(20)
 //	@Success	200	{object}	dto.ResponseBody{data=dto.PrivateHistoryDto}
 //	@ID			MessageController_getPrivateConversation
 //	@Router		/message/private/conversations/{user_id}/messages [get]
@@ -469,7 +469,7 @@ func (h *MessageHandler) PrivateHistory(c *gin.Context) {
 //	@Tags		消息
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		user_id path string true "userId" example(9f1d2e34-5678-4abc-9def-0123456789ab)
+//	@Param		user_id path string true "用户 ID（路径参数 `user_id`）" example(9f1d2e34-5678-4abc-9def-0123456789ab)
 //	@Param		body body dto.BatchMessageRequest true "请求体"
 //	@Success	200	{object}	dto.ResponseBody{data=dto.ReadResultDto}
 //	@ID			MessageController_markPrivateConversationRead
@@ -547,7 +547,7 @@ func (h *MessageHandler) RecallPrivate(c *gin.Context) {
 //	@Tags		消息
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		user_id path string true "userId" example(9f1d2e34-5678-4abc-9def-0123456789ab)
+//	@Param		user_id path string true "用户 ID（路径参数 `user_id`）" example(9f1d2e34-5678-4abc-9def-0123456789ab)
 //	@Param		body body dto.BlockUserRequest true "请求体"
 //	@Success	200	{object}	dto.ResponseBody{data=dto.BlockResultDto}
 //	@ID			MessageController_blockPrivateUser
@@ -577,7 +577,7 @@ func (h *MessageHandler) BlockUser(c *gin.Context) {
 //	@Tags		消息
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		user_id path string true "userId" example(9f1d2e34-5678-4abc-9def-0123456789ab)
+//	@Param		user_id path string true "用户 ID（路径参数 `user_id`）" example(9f1d2e34-5678-4abc-9def-0123456789ab)
 //	@Success	200	{object}	dto.ResponseBody{data=dto.BlockResultDto}
 //	@ID			MessageController_unblockPrivateUser
 //	@Router		/message/private/block/{user_id} [delete]

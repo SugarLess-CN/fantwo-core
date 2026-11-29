@@ -105,6 +105,33 @@ type BlockResultVO = dto.BlockResultDto
 // MarkMessagesReadResultVO 批量私信已读结果（原返回手写 map 的具名形态）。
 type MarkMessagesReadResultVO = dto.MarkMessagesReadResultDto
 
+// newConversationListVO 组装会话列表结果体（{data, list, meta} 三字段并存过渡）。
+//
+// 不变量（T-42d）：
+//  1. Data 与 List 是**同一个切片**，不是两份拷贝 —— 内容与顺序恒一致；
+//  2. 空列表落成 `[]` 而不是 `nil`（sliceOrEmpty），否则 json.Marshal 输出 null，
+//     违反 docs/21 §一（数组空时必须是 []）。
+//
+// 为什么要一个构造函数而不是三处直接写字面量：三处（正常 / 空历史 / 拉黑列表）
+// 只要有一处漏填 List，前端就会拿到 undefined —— 集中一处赋值，漏填在编译期就发现不了，
+// 但至少只有一处要改。
+func newConversationListVO(items []ConversationVO, meta CursorMeta) *ConversationListVO {
+	items = sliceOrEmpty(items)
+	return &ConversationListVO{Data: items, List: items, Meta: meta}
+}
+
+// newPrivateHistoryVO 组装私信历史结果体（同上：data / list 同一份切片）。
+func newPrivateHistoryVO(items []PrivateMessageVO, meta CursorMeta) *PrivateHistoryVO {
+	items = sliceOrEmpty(items)
+	return &PrivateHistoryVO{Data: items, List: items, Meta: meta}
+}
+
+// newBlockedUserListVO 组装拉黑列表结果体（无 meta，data / list 同一份切片）。
+func newBlockedUserListVO(items []BlockedUserVO) *BlockedUserListVO {
+	items = sliceOrEmpty(items)
+	return &BlockedUserListVO{Data: items, List: items}
+}
+
 // SendPrivateInput 发送私信入参（对齐 SendPrivateMessageDto）。
 type SendPrivateInput struct {
 	Content     string                 `json:"content"`
@@ -394,7 +421,7 @@ func (s *PrivateMessageService) Conversations(userID, cursor string, limit int) 
 			meta.NextCursor = EncodeCursor(*last.LastMessageAt, last.ID)
 		}
 	}
-	return &ConversationListVO{Data: out, Meta: meta}, nil
+	return newConversationListVO(out, meta), nil
 }
 
 // ConversationMessages 与某人的私信历史（游标分页 + 自动标记已读，对齐源端 controller）。
@@ -408,7 +435,7 @@ func (s *PrivateMessageService) ConversationMessages(userID, counterpartID, curs
 		return nil, err
 	}
 	if conv == nil {
-		return &PrivateHistoryVO{Data: []PrivateMessageVO{}, Meta: CursorMeta{Limit: limit}}, nil
+		return newPrivateHistoryVO(nil, CursorMeta{Limit: limit}), nil
 	}
 
 	cur := ParseCursor(cursor)
@@ -460,7 +487,7 @@ func (s *PrivateMessageService) ConversationMessages(userID, counterpartID, curs
 		last := rows[len(rows)-1]
 		meta.NextCursor = EncodeCursor(last.CreatedAt, last.ID)
 	}
-	return &PrivateHistoryVO{Data: out, Meta: meta}, nil
+	return newPrivateHistoryVO(out, meta), nil
 }
 
 // markConversationRead 内部实现：把该会话内我未读的私信置已读，返回结果。
@@ -697,7 +724,7 @@ func (s *PrivateMessageService) Blocks(userID string) (*BlockedUserListVO, error
 		}
 		out = append(out, item)
 	}
-	return &BlockedUserListVO{Data: out}, nil
+	return newBlockedUserListVO(out), nil
 }
 
 // ConversationSummary 会话摘要（供 WS privateConversationUpdated 推送）。

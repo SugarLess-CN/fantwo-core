@@ -380,7 +380,7 @@
         },
         "/article": {
             "get": {
-                "description": "分页浏览文章，支持标题/分类/标签/类型/状态筛选；携带 token 时返回当前用户互动状态",
+                "description": "分页浏览文章，支持标题/分类/标签/类型/状态筛选；携带 token 时返回当前用户互动状态。sort 对外只有 latest / popular（实现另接受 sort=人工排序位，未公开）",
                 "produces": [
                     "application/json"
                 ],
@@ -435,8 +435,7 @@
                     {
                         "enum": [
                             "latest",
-                            "popular",
-                            "sort"
+                            "popular"
                         ],
                         "type": "string",
                         "example": "latest",
@@ -658,6 +657,9 @@
                         "BearerAuth": []
                     }
                 ],
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -793,6 +795,15 @@
                 ],
                 "summary": "最近浏览",
                 "operationId": "ArticleController_getRecentBrowsedArticles",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 10,
+                        "description": "返回条数，默认 10",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1112,6 +1123,13 @@
                         "description": "每页条数",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab",
+                        "description": "查看指定用户的收藏（缺省看自己）",
+                        "name": "user_id",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1161,6 +1179,22 @@
                 ],
                 "summary": "热搜词",
                 "operationId": "ArticleController_getHotSearches",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 10,
+                        "description": "返回条数，默认 10，上限 50",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "文章",
+                        "description": "在聚合结果内按关键词过滤（子串、不区分大小写；只过滤，不扩大统计面）",
+                        "name": "keyword",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1651,6 +1685,9 @@
                         "BearerAuth": []
                     }
                 ],
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1996,6 +2033,9 @@
                         "BearerAuth": []
                     }
                 ],
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -2189,6 +2229,9 @@
         },
         "/article/{id}/share": {
             "post": {
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -2871,16 +2914,39 @@
                         "in": "query"
                     },
                     {
+                        "enum": [
+                            "sort",
+                            "latest",
+                            "itemCount",
+                            "views"
+                        ],
                         "type": "string",
-                        "example": "created_at",
-                        "description": "排序字段",
+                        "example": "latest",
+                        "description": "排序字段（与 sort_by 同义，交接单里客户端传的是 sort）",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "sort",
+                            "latest",
+                            "itemCount",
+                            "views"
+                        ],
+                        "type": "string",
+                        "example": "latest",
+                        "description": "排序字段（优先于 sort）：sort=人工排序位(默认)、latest=最新、itemCount=文章数、views=浏览数",
                         "name": "sort_by",
                         "in": "query"
                     },
                     {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
                         "type": "string",
                         "example": "desc",
-                        "description": "排序方向 ASC / DESC（默认 DESC）",
+                        "description": "排序方向，大小写不敏感，默认 desc",
                         "name": "sort_order",
                         "in": "query"
                     },
@@ -3510,9 +3576,9 @@
                     },
                     {
                         "enum": [
+                            "latest",
                             "hot",
-                            "oldest",
-                            "latest"
+                            "oldest"
                         ],
                         "type": "string",
                         "example": "latest",
@@ -3656,9 +3722,9 @@
                     },
                     {
                         "enum": [
+                            "latest",
                             "hot",
-                            "oldest",
-                            "latest"
+                            "oldest"
                         ],
                         "type": "string",
                         "example": "latest",
@@ -5991,7 +6057,7 @@
                     {
                         "type": "string",
                         "example": "9f1d2e34-5678-4abc-9def-0123456789ab",
-                        "description": "userId",
+                        "description": "用户 ID（路径参数 `user_id`）",
                         "name": "user_id",
                         "in": "path",
                         "required": true
@@ -7681,7 +7747,7 @@
                     {
                         "type": "string",
                         "example": "9f1d2e34-5678-4abc-9def-0123456789ab",
-                        "description": "userId",
+                        "description": "用户 ID（路径参数 `user_id`）",
                         "name": "user_id",
                         "in": "path",
                         "required": true
@@ -7735,7 +7801,7 @@
                     {
                         "type": "string",
                         "example": "9f1d2e34-5678-4abc-9def-0123456789ab",
-                        "description": "userId",
+                        "description": "用户 ID（路径参数 `user_id`）",
                         "name": "user_id",
                         "in": "path",
                         "required": true
@@ -7872,7 +7938,7 @@
                     {
                         "type": "string",
                         "example": "9f1d2e34-5678-4abc-9def-0123456789ab",
-                        "description": "userId",
+                        "description": "用户 ID（路径参数 `user_id`）",
                         "name": "user_id",
                         "in": "path",
                         "required": true
@@ -7933,7 +7999,7 @@
                     {
                         "type": "string",
                         "example": "9f1d2e34-5678-4abc-9def-0123456789ab",
-                        "description": "userId",
+                        "description": "用户 ID（路径参数 `user_id`）",
                         "name": "user_id",
                         "in": "path",
                         "required": true
@@ -10493,7 +10559,7 @@
                     {
                         "type": "string",
                         "example": "9f1d2e34-5678-4abc-9def-0123456789ab",
-                        "description": "userId",
+                        "description": "用户 ID（路径参数 `user_id`）",
                         "name": "user_id",
                         "in": "path",
                         "required": true
@@ -10540,7 +10606,7 @@
                     {
                         "type": "string",
                         "example": "9f1d2e34-5678-4abc-9def-0123456789ab",
-                        "description": "userId",
+                        "description": "用户 ID（路径参数 `user_id`）",
                         "name": "user_id",
                         "in": "path",
                         "required": true
@@ -12448,6 +12514,40 @@
                 ],
                 "summary": "热搜词",
                 "operationId": "SearchController_getHotKeywords",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 7,
+                        "description": "统计近 N 天（默认 7，上限 90）",
+                        "name": "days",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 10,
+                        "description": "返回条数（默认 10，上限 50）",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "只统计命中结果数 ≥ N 的关键词（默认 1）",
+                        "name": "min_results",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "article",
+                            "global"
+                        ],
+                        "type": "string",
+                        "example": "article",
+                        "description": "检索场景（空 = 全场景）",
+                        "name": "scene",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -12514,6 +12614,9 @@
                         "BearerAuth": []
                     }
                 ],
+                "consumes": [
+                    "application/json"
+                ],
                 "produces": [
                     "application/json"
                 ],
@@ -12568,21 +12671,53 @@
                     {
                         "type": "string",
                         "example": "风景",
-                        "description": "标签名关键字 example(风景)",
+                        "description": "标签名关键字",
                         "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "风景",
+                        "description": "标签名关键字（旧名，keyword 为空时兜底）",
+                        "name": "name",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "sort",
+                            "hot",
+                            "latest",
+                            "articleCount",
+                            "followCount"
+                        ],
+                        "type": "string",
+                        "example": "latest",
+                        "description": "排序字段（与 /tag 同口径）",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "example": "desc",
+                        "description": "排序方向，大小写不敏感，默认 desc",
+                        "name": "sort_order",
                         "in": "query"
                     },
                     {
                         "type": "integer",
                         "example": 1,
-                        "description": "页码 example(1)",
+                        "description": "页码",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
                         "example": 10,
-                        "description": "每页条数 example(10)",
+                        "description": "每页条数",
                         "name": "limit",
                         "in": "query"
                     }
@@ -12824,20 +12959,27 @@
                         "in": "query"
                     },
                     {
+                        "enum": [
+                            "sort",
+                            "hot",
+                            "latest",
+                            "articleCount",
+                            "followCount"
+                        ],
                         "type": "string",
-                        "example": "article_count",
-                        "description": "排序字段",
+                        "example": "latest",
+                        "description": "排序字段：sort=人工排序位(默认)、hot=文章数最多(等价 articleCount)、latest=最新、articleCount/followCount=计数字段",
                         "name": "sort_by",
                         "in": "query"
                     },
                     {
                         "enum": [
-                            "DESC",
-                            "ASC"
+                            "asc",
+                            "desc"
                         ],
                         "type": "string",
-                        "example": "DESC",
-                        "description": "排序方向（默认 DESC）",
+                        "example": "desc",
+                        "description": "排序方向，大小写不敏感，默认 desc",
                         "name": "sort_order",
                         "in": "query"
                     }
@@ -13392,14 +13534,26 @@
                         "BearerAuth": []
                     }
                 ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "上传"
                 ],
-                "summary": "上传头像（走图片审核）",
+                "summary": "上传头像（走图片审核，固定 scene=avatar，不加水印）",
                 "operationId": "UploadController_uploadAvatar",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "头像文件本体",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -14392,7 +14546,7 @@
                     {
                         "type": "string",
                         "example": "9f1d2e34-5678-4abc-9def-0123456789ab",
-                        "description": "userId",
+                        "description": "用户 ID（路径参数 `user_id`）",
                         "name": "user_id",
                         "in": "path",
                         "required": true
@@ -15182,7 +15336,7 @@
                         "headers": {
                             "Location": {
                                 "type": "string",
-                                "description": "前端回调地址?token=...\u0026refreshToken=...（失败时带 error=...）"
+                                "description": "前端回调地址?token=\u003caccess\u003e\u0026error=\u003ckey\u003e（失败时带 error；响应体为空，不返回 refresh_token）"
                             }
                         }
                     }
@@ -15335,7 +15489,7 @@
                         "headers": {
                             "Location": {
                                 "type": "string",
-                                "description": "前端回调地址?token=...\u0026refreshToken=...（失败时带 error=...）"
+                                "description": "前端回调地址?token=\u003caccess\u003e\u0026error=\u003ckey\u003e（失败时带 error；响应体为空，不返回 refresh_token）"
                             }
                         }
                     }
@@ -15491,7 +15645,7 @@
                         "headers": {
                             "Location": {
                                 "type": "string",
-                                "description": "前端回调地址?token=...\u0026refreshToken=...（失败时带 error=...）"
+                                "description": "前端回调地址?token=\u003caccess\u003e\u0026error=\u003ckey\u003e（失败时带 error；响应体为空，不返回 refresh_token）"
                             }
                         }
                     }
@@ -16038,7 +16192,7 @@
         },
         "/user/refresh-token": {
             "post": {
-                "description": "用 refreshToken 换取新的 access token；需 Device-Id 头（服务端据此校验设备会话）",
+                "description": "用 refresh_token（请求体字段 `refresh_token`）换取新的 access token；需 Device-Id 头（服务端据此校验设备会话）",
                 "consumes": [
                     "application/json"
                 ],
@@ -18077,6 +18231,12 @@
                     "items": {
                         "$ref": "#/definitions/dto.BlockedUserDto"
                     }
+                },
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.BlockedUserDto"
+                    }
                 }
             }
         },
@@ -19029,6 +19189,12 @@
             "type": "object",
             "properties": {
                 "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ConversationDto"
+                    }
+                },
+                "list": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.ConversationDto"
@@ -22334,6 +22500,12 @@
                         "$ref": "#/definitions/dto.PrivateMessageDto"
                     }
                 },
+                "list": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.PrivateMessageDto"
+                    }
+                },
                 "meta": {
                     "$ref": "#/definitions/dto.CursorMetaDto"
                 }
@@ -23232,6 +23404,12 @@
                     "type": "string",
                     "example": "Success"
                 },
+                "message_args": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "status_code": {
                     "type": "integer",
                     "example": 0
@@ -23255,6 +23433,12 @@
                 "message": {
                     "type": "string",
                     "example": "Success"
+                },
+                "message_args": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "status_code": {
                     "type": "integer",
@@ -26382,6 +26566,16 @@
                 "message": {
                     "type": "string",
                     "example": "Success"
+                },
+                "message_args": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "8",
+                        "7"
+                    ]
                 },
                 "status_code": {
                     "type": "integer",

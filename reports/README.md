@@ -39,6 +39,8 @@
 | 16 | [T-40 交接单第三版 9 项字段补齐](16-T40-交接单字段补齐.md) | 前端交接单 §二 的 9 项缺口全补齐（评论内嵌 article/parent、用户/列表 is_followed、装扮归属、浏览历史 id、评论 sort_by、read-all type、登录 brief certification）；`verify-t40.py` **19 过 0 败**。**修 4 处**：`deleted_at IS NULL` 恒不匹配（装扮恒空）、`/user/{id}` 恢复公开+敏感字段收紧、装扮 key 改大写（原 JS 依据）、AuthorBriefDto 接线。**顺带消灭评论 N+1**（20 条 40+→7 SQL） | 2026-11-28 |
 | 17 | [注册即登录：返回 token](17-注册返回token.md) | `POST /user/register` 的 `data` 从 `UserDto` 改为 `LoginResultDto`（内嵌 UserDto，+token/refresh_token/config/certification/equipped_decorations）；注册与登录字段集实测 **32/32 完全一致**；`device-id` 改为必填（与登录同口径 20016） | 2026-11-28 |
 | 18 | [nick_id 用户展示号码](18-nick_id用户展示号码.md) | 新增 `user.nick_id`（bigint 自增、从 10001 起、普通索引非唯一）；对外 5 个 DTO 各输出 `nick_id`+`nick_id_str` 防 JS 精度丢失；2 个配置开关（allow_modify / allow_duplicate）；兼容脚本 `scripts/backfill-nick-id.sql` 处理「与已占号冲突」和「新注册撞存量」两个陷阱 | 2026-11-28 |
+| 19 | [T-42d 私信列表包装三字段并存 + Socket 事件契约](19-T42d-私信列表包装与socket契约.md) | 三个私信列表 DTO 加 `list`（保留 `data`，同一份切片，非破坏性过渡）；`page`/`limit` 注解 `int→integer`；**新增 `docs/32-socket事件契约.md`（498 行）—— 15 个服务端事件全部真机抓帧实证，非 REST 反推**。`verify-t42d.py` **78 过 0 败**；`ws-probe-t42d.py` 覆盖 16 个客户端事件 | 2026-11-28 |
+| 20 | [T-42 交接单第四版补齐](20-T42-交接单第四版补齐.md) | 前端交接单 backend-api-gaps.md 全量落地：转换器三根因（requestBody 0→120、multipart 3、paths 248/322→260/334）+ 内容域 5 组 enum 与 3 处实现修正 + message_args 全链路 + 私信三字段过渡 + docs/32 socket 契约（真机抓帧）。`verify-t42.py` **29/0** | 2026-11-28 |
 
 ## 当前任务线：配置迁移到 DB
 

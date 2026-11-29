@@ -224,14 +224,18 @@ type RefreshTokenRequest struct {
 //
 // **用户字段是扁平展开的，不是嵌套在 `user` 里**（用户 2026-11-27 指定）：
 //
-//	{"id":"...","username":"alice","nickname":"爱丽丝",...,"token":"...","refreshToken":"..."}
+//	{"id":"...","username":"alice","nickname":"爱丽丝",...,"token":"...","refresh_token":"..."}
 //
 // 而不是：
 //
 //	{"user":{"id":"...","nickname":"..."},"token":"..."}
 //
 // 为什么展平：前端登录后马上要用 id/username/avatar 等字段，嵌一层只是多写 `.user`；
-// 而且 UserDto 与 LoginResultDto 的字段名本来就不冲突（token/refreshToken 是登录独有的）。
+// 而且 UserDto 与 LoginResultDto 的字段名本来就不冲突（token/refresh_token 是登录独有的）。
+//
+// ⚠️ 上面示例里的 `refresh_token` 是**下划线**，不是 `refreshToken`。
+// 2026-11-28 之前这里写的是 camelCase，前端照示例写客户端就拿不到刷新令牌
+// （读 `data.refreshToken` 恒为 undefined，刷新接口永远 401）。
 //
 // 组装必须走 service.LoginResult()，**不要在 handler 里手写 gin.H** ——
 // 之前 4 处都用 gin.H 手写，导致「DTO 声明一份、运行时另一份」的契约漂移

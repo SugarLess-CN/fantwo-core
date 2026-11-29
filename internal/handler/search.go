@@ -59,6 +59,7 @@ func NewSearchHandler(svc *infra.Searcher, db *gorm.DB, logs *infra.SearchLogSer
 //
 //	@Summary	全量同步文章到 ES
 //	@Tags		搜索
+//	@Accept		json
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		body body dto.SearchSyncRequest false "batch_size/status 均可缺省"
@@ -134,8 +135,8 @@ func (h *SearchHandler) ClearArticles(c *gin.Context) {
 //	@Param		keyword query string false "关键字" example(风景)
 //	@Param		category_id query string false "分类 ID" example(2b3c4d5e-0000-4f60-9bac-000000000002)
 //	@Param		sort_by query string false "排序方式（默认 relevance）" example(relevance) enums(relevance, latest, views, likes)
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.SearchArticleItemDto}}
 //	@ID			SearchController_searchArticles
 //	@Router		/search [get]
@@ -282,6 +283,10 @@ func infraAtoi(s string, def int) int {
 //	@Summary	热搜词
 //	@Tags		搜索
 //	@Produce	json
+//	@Param		days query integer false "统计近 N 天（默认 7，上限 90）" example(7)
+//	@Param		limit query integer false "返回条数（默认 10，上限 50）" example(10)
+//	@Param		min_results query integer false "只统计命中结果数 ≥ N 的关键词（默认 1）" example(1)
+//	@Param		scene query string false "检索场景（空 = 全场景）" enums(article, global) example(article)
 //	@Success	200	{object}	dto.ResponseBody{data=dto.HotKeywordsDto}
 //	@ID			SearchController_getHotKeywords
 //	@Router		/search/hot [get]

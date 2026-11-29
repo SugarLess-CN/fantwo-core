@@ -157,7 +157,7 @@ func (h *OpsHandler) DecorationMyList(c *gin.Context) {
 //	@Tags		装饰品
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		user_id path string true "userId" example(9f1d2e34-5678-4abc-9def-0123456789ab)
+//	@Param		user_id path string true "用户 ID（路径参数 `user_id`）" example(9f1d2e34-5678-4abc-9def-0123456789ab)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.UserDecorationDto}}
 //	@ID			DecorationController_getUserDecorations
 //	@Router		/decoration/user/{user_id} [get]

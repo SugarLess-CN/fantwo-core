@@ -34,22 +34,31 @@ package dto
 // ResponseBody 所有非分页接口的统一响应外壳。
 //
 // 字段与 internal/pkg/response.Body 一一对应（契约来源：AGENTS「响应契约与 i18n」）。
-// data / message 为空时运行时整个字段省略（Body.MarshalJSON），文档里保留字段说明。
+// data / message / message_args 为空时运行时整个字段省略（Body.MarshalJSON），
+// 文档里保留字段说明。
+//
+// MessageArgs 文档声明 `[]string`，与运行时的 `[]interface{}` 有差异，是刻意的：
+// 运行时要按占位符原样保留数字（`8` 而不是 `"8"`），但 swag 对 `[]interface{}`
+// 只能产出 `items: {}` —— 前端按它生成 SDK 拿到 `any[]`，等于没有类型。
+// 这里声明成 string 让生成器给出 `string[]`；实际元素可能是 number/bool/string
+// （见 errcode.SafeArg），前端按 `String(arg)` 处理即可。
 type ResponseBody struct {
-	Data       interface{} `json:"data,omitempty"`
-	Message    string      `json:"message,omitempty" example:"Success"`
-	StatusCode int         `json:"status_code" example:"0"`
-	TraceID    string      `json:"trace_id" example:"4c3abb48-ddf2-4943-b685-ec4ec35449ed"`
-	Timestamp  int64       `json:"timestamp" example:"1795540372656"`
+	Data        interface{} `json:"data,omitempty"`
+	Message     string      `json:"message,omitempty" example:"Success"`
+	MessageArgs []string    `json:"message_args,omitempty"`
+	StatusCode  int         `json:"status_code" example:"0"`
+	TraceID     string      `json:"trace_id" example:"4c3abb48-ddf2-4943-b685-ec4ec35449ed"`
+	Timestamp   int64       `json:"timestamp" example:"1795540372656"`
 }
 
 // ResponsePageBody 所有分页接口的统一响应外壳。
 type ResponsePageBody struct {
-	Data       PageBody `json:"data"`
-	Message    string   `json:"message,omitempty" example:"Success"`
-	StatusCode int      `json:"status_code" example:"0"`
-	TraceID    string   `json:"trace_id" example:"4c3abb48-ddf2-4943-b685-ec4ec35449ed"`
-	Timestamp  int64    `json:"timestamp" example:"1795540372656"`
+	Data        PageBody `json:"data"`
+	Message     string   `json:"message,omitempty" example:"Success"`
+	MessageArgs []string `json:"message_args,omitempty"`
+	StatusCode  int      `json:"status_code" example:"0"`
+	TraceID     string   `json:"trace_id" example:"4c3abb48-ddf2-4943-b685-ec4ec35449ed"`
+	Timestamp   int64    `json:"timestamp" example:"1795540372656"`
 }
 
 // PageBody 分页数据体，字段与 internal/pkg/response.PageData 一致。

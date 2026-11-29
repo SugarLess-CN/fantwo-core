@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"strings"
+
 	"github.com/SugarLess-CN/fantwo-core/internal/dto"
 	"github.com/SugarLess-CN/fantwo-core/internal/pkg/errcode"
 	"github.com/SugarLess-CN/fantwo-core/internal/pkg/i18n"
@@ -50,20 +52,34 @@ func (h *CollectionHandler) Create(c *gin.Context) {
 //	@Security	BearerAuth
 //	@Param		user_id query string false "按作者过滤" example(9f1d2e34-5678-4abc-9def-0123456789ab)
 //	@Param		keyword query string false "按名称搜索" example(风景)
-//	@Param		sort_by query string false "排序字段" example(created_at)
-//	@Param		sort_order query string false "排序方向 ASC / DESC（默认 DESC）" example(desc)
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		sort query string false "排序字段（与 sort_by 同义，交接单里客户端传的是 sort）" enums(sort, latest, itemCount, views) example(latest)
+//	@Param		sort_by query string false "排序字段（优先于 sort）：sort=人工排序位(默认)、latest=最新、itemCount=文章数、views=浏览数" enums(sort, latest, itemCount, views) example(latest)
+//	@Param		sort_order query string false "排序方向，大小写不敏感，默认 desc" enums(asc, desc) example(desc)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.CollectionDto}}
 //	@Router		/collection [get]
 //	@ID			CollectionController_findAll
 func (h *CollectionHandler) List(c *gin.Context) {
 	page, limit := pageOf(c)
+	// sort_by 取值必须是 repository.CollectionListQuery 的 switch 真认的那几个
+	// （sort / latest / itemCount / views，另 latest 的旧别名 createdAt），
+	// 否则静默落到默认排序 —— 前端只会觉得「排序坏了」（docs/backend-api-gaps.md §二.6）。
+	sortBy := strings.TrimSpace(c.Query("sort_by"))
+	if sortBy == "" {
+		// 交接单里 /collection 的排序参数名是 sort（不是 sort_by），两个都认。
+		sortBy = strings.TrimSpace(c.Query("sort"))
+	}
+	// sort_order：实现只认大写 ASC，其余一律 DESC；前端传 asc/desc 全小写 → 统一转大写。
+	sortOrd := strings.ToUpper(strings.TrimSpace(c.DefaultQuery("sort_order", "desc")))
+	if sortOrd != "ASC" {
+		sortOrd = "DESC"
+	}
 	q := repository.CollectionListQuery{
 		UserID:  c.Query("user_id"),
 		Keyword: c.Query("keyword"),
-		SortBy:  c.Query("sort_by"),
-		SortOrd: c.DefaultQuery("sort_order", "DESC"),
+		SortBy:  sortBy,
+		SortOrd: sortOrd,
 		Page:    page,
 		Limit:   limit,
 	}
@@ -191,8 +207,8 @@ func (h *CollectionHandler) RemoveArticle(c *gin.Context) {
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		id path string true "合集 ID" example(9f1d2e34-5678-4abc-9def-0123456789ab)
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.CollectionItemDto}}
 //	@Router		/collection/{id}/items [get]
 //	@ID			CollectionController_findItems

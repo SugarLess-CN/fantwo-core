@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"strings"
+
 	"github.com/SugarLess-CN/fantwo-core/internal/dto"
 	"github.com/SugarLess-CN/fantwo-core/internal/pkg/errcode"
 	"github.com/SugarLess-CN/fantwo-core/internal/pkg/i18n"
@@ -47,16 +49,16 @@ func (h *ArticleHandler) Create(c *gin.Context) {
 // List 文章列表 GET /article（可选登录）。
 //
 //	@Summary		文章列表
-//	@Description	分页浏览文章，支持标题/分类/标签/类型/状态筛选；携带 token 时返回当前用户互动状态
+//	@Description	分页浏览文章，支持标题/分类/标签/类型/状态筛选；携带 token 时返回当前用户互动状态。sort 对外只有 latest / popular（实现另接受 sort=人工排序位，未公开）
 //	@Tags			文章
 //	@Produce		json
-//	@Param		page query int false "页码，默认 1" example(1)
-//	@Param		limit query int false "每页条数，默认 10" example(10)
+//	@Param		page query integer false "页码，默认 1" example(1)
+//	@Param		limit query integer false "每页条数，默认 10" example(10)
 //	@Param		title query string false "标题关键字" example(秋日)
 //	@Param		category_id query string false "分类 ID" example(2b3c4d5e-0000-4f60-9bac-000000000002)
 //	@Param		tag_id query string false "标签 ID" example(1a2b3c4d-0000-4e5f-8a9b-000000000001)
 //	@Param		type query string false "image/mixed/video，默认 all" example(image)
-//	@Param		sort query string false "排序方式（缺省按 type 的默认排序）" enums(latest, popular, sort) example(latest)
+//	@Param		sort query string false "排序方式（缺省按 type 的默认排序）" enums(latest, popular) example(latest)
 //	@Param		status query string false "状态筛选，逗号分隔" example(PUBLISHED)
 //	@Success		200			{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.ArticleDto}}
 //	@ID			ArticleController_findAll
@@ -89,8 +91,8 @@ func (h *ArticleHandler) List(c *gin.Context) {
 //	@Tags		文章
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.ArticleDto}}
 //	@ID			ArticleController_getDrafts
 //	@Router		/article/drafts [get]
@@ -127,8 +129,8 @@ func (h *ArticleHandler) Recommendations(c *gin.Context) {
 //	@Summary	文章搜索（ES 优先，ES 不可用时回落 DB）
 //	@Tags		文章
 //	@Produce	json
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Param		keyword query string false "搜索关键字" example(风景)
 //	@Param		category_id query string false "分类 ID" example(2b3c4d5e-0000-4f60-9bac-000000000002)
 //	@Param		sort_by query string false "排序方式（默认 relevance）" enums(relevance, latest, views, likes) example(relevance)
@@ -157,6 +159,8 @@ func (h *ArticleHandler) Search(c *gin.Context) {
 //	@Summary	热搜词
 //	@Tags		文章
 //	@Produce	json
+//	@Param		limit query integer false "返回条数，默认 10，上限 50" example(10)
+//	@Param		keyword query string false "在聚合结果内按关键词过滤（子串、不区分大小写；只过滤，不扩大统计面）" example(文章)
 //	@Success	200	{object}	dto.ResponseBody{data=[]dto.HotSearchItemDto}
 //	@ID			ArticleController_getHotSearches
 //	@Router		/article/hot-search [get]
@@ -175,8 +179,8 @@ func (h *ArticleHandler) HotSearch(c *gin.Context) {
 //	@Summary	作者主页文章
 //	@Tags		文章
 //	@Produce	json
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.ArticleDto}}
 //	@ID			ArticleController_findByAuthor
 //	@Router		/article/author/{id} [get]
@@ -341,10 +345,24 @@ func parseTagQuery(c *gin.Context) repository.TagListQuery {
 	if name == "" {
 		name = c.Query("name")
 	}
+	// sort_by：取值必须是 repository.tagOrder 的 switch 真认的那几个
+	// （sort / articleCount / followCount / latest），否则静默落到默认排序 ——
+	// 前端只会觉得「排序坏了」（docs/backend-api-gaps.md §二.6）。
+	// hot 是前端口径（= 文章数最多），映射到 articleCount；映射缺失等于排序参数失效。
+	sortBy := strings.TrimSpace(c.Query("sort_by"))
+	if strings.EqualFold(sortBy, "hot") {
+		sortBy = "articleCount"
+	}
+	// sort_order：实现只认大写 ASC，其余一律 DESC；而前端传的是 asc / desc 全小写。
+	// 这里统一转大写并收敛到两值，让 asc / ASC / Asc 都能生效，也与 swag 枚举 asc|desc 对齐。
+	sortOrd := strings.ToUpper(strings.TrimSpace(c.DefaultQuery("sort_order", "desc")))
+	if sortOrd != "ASC" {
+		sortOrd = "DESC"
+	}
 	return repository.TagListQuery{
 		Name:    name,
-		SortBy:  c.Query("sort_by"),
-		SortOrd: c.DefaultQuery("sort_order", "DESC"),
+		SortBy:  sortBy,
+		SortOrd: sortOrd,
 		Page:    page,
 		Limit:   limit,
 	}

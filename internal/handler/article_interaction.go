@@ -14,6 +14,7 @@ import (
 //
 //	@Summary	点赞文章
 //	@Tags		文章
+//	@Accept		json
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		id path string true "id" example(9f1d2e34-5678-4abc-9def-0123456789ab)
@@ -75,8 +76,8 @@ func (h *ArticleHandler) LikeCount(c *gin.Context) {
 //	@Tags		文章
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.ArticleDto}}
 //	@ID			ArticleController_getLikedArticles
 //	@Router		/article/liked [get]
@@ -155,8 +156,9 @@ func (h *ArticleHandler) FavoriteStatus(c *gin.Context) {
 //	@Tags		文章
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
+//	@Param		user_id query string false "查看指定用户的收藏（缺省看自己）" example(64b59ed4-1a2b-4c3d-8e9f-0123456789ab)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.ArticleDto}}
 //	@ID			ArticleController_getFavoritedArticles
 //	@Router		/article/favorited/list [get]
@@ -176,6 +178,7 @@ func (h *ArticleHandler) FavoritedList(c *gin.Context) {
 //
 //	@Summary	点踩文章
 //	@Tags		文章
+//	@Accept		json
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		id path string true "id" example(9f1d2e34-5678-4abc-9def-0123456789ab)
@@ -238,8 +241,8 @@ func (h *ArticleHandler) DislikeStatus(c *gin.Context) {
 //	@Tags		文章
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.ArticleDto}}
 //	@ID			ArticleController_getDislikedArticles
 //	@Router		/article/disliked/list [get]
@@ -259,6 +262,7 @@ func (h *ArticleHandler) DislikedList(c *gin.Context) {
 //
 //	@Summary	分享文章
 //	@Tags		文章
+//	@Accept		json
 //	@Produce	json
 //	@Param		id path string true "id" example(9f1d2e34-5678-4abc-9def-0123456789ab)
 //	@Param		body body dto.ArticleShareRequest false "分享渠道，缺省 link"
@@ -307,8 +311,8 @@ func (h *ArticleHandler) BrowseProgress(c *gin.Context) {
 //	@Tags		文章
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		page query int false "页码" example(1)
-//	@Param		limit query int false "每页条数" example(10)
+//	@Param		page query integer false "页码" example(1)
+//	@Param		limit query integer false "每页条数" example(10)
 //	@Param		order query string false "排序方向（默认 newest）" enums(newest, oldest) example(newest)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.BrowseHistoryDto}}
 //	@ID			ArticleController_getUserBrowseHistory
@@ -347,6 +351,7 @@ func (h *ArticleHandler) BrowseStats(c *gin.Context) {
 //	@Tags		文章
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Param		limit query integer false "返回条数，默认 10" example(10)
 //	@Success	200	{object}	dto.ResponseBody{data=[]dto.ArticleDto}
 //	@ID			ArticleController_getRecentBrowsedArticles
 //	@Router		/article/browse/recent [get]
@@ -363,6 +368,7 @@ func (h *ArticleHandler) BrowseRecent(c *gin.Context) {
 //
 //	@Summary	批量删除浏览记录
 //	@Tags		文章
+//	@Accept		json
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		body body dto.BatchDeleteBrowseRequest true "待删除的文章 ID 列表"

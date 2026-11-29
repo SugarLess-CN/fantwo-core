@@ -223,3 +223,113 @@ func TestPresetNotPolluted(t *testing.T) {
 		t.Errorf("With 污染了预定义错误码：%q → %q", before, after)
 	}
 }
+
+// TestFail_MessageArgs 带占位符的错误码要把实参交出去（2026-11-28 新增）。
+//
+// 防的 bug：message 自 2026-11-27 起只返 key（`upload.file_too_large`），
+// 而该 key 的文案是 "File too large: %.1fMB exceeds the %dMB limit"。
+// 前端拿 key 但不知道 `%s` 是什么，只能把占位符抹掉 → 显示「文件过大」，
+// 丢了「超了多少」这条唯一有用的信息。message_args 按占位符顺序给出实参。
+func TestFail_MessageArgs(t *testing.T) {
+	c, w := newCtx(http.MethodPost, "/api/v1/upload/file")
+	// 真实调用形态（internal/handler/upload.go 同款：先算百分比再取上限）
+	Fail(c, errcode.ErrBadRequest.WithKeyf(i18n.UploadFileTooLarge, 8.0, 7))
+
+	m := decode(t, w)
+	if got := m["message"].(string); got != string(i18n.UploadFileTooLarge) {
+		t.Errorf("message：得到 %q，期望 key %q", got, string(i18n.UploadFileTooLarge))
+	}
+	args, ok := m["message_args"].([]interface{})
+	if !ok {
+		t.Fatalf("message_args 不是数组（或字段缺失）：%v，body=%s", m["message_args"], w.Body.String())
+	}
+	if len(args) != 2 {
+		t.Fatalf("message_args 长度：得到 %d，期望 2（浮点与整数两个占位符）", len(args))
+	}
+	if got := args[0].(float64); got != 8.0 {
+		t.Errorf("message_args[0]：得到 %v，期望 8.0（对应文件名占位的浮点）", got)
+	}
+	if got := args[1].(float64); got != 7 {
+		t.Errorf("message_args[1]：得到 %v，期望 7（对应上限的整数位）", got)
+	}
+}
+
+// TestFail_NoMessageArgs 无占位符的错误码不得凭空长出 message_args 字段。
+//
+// 这是向后兼容的硬保证：加字段前后，绝大多数错误响应必须逐字节相同。
+func TestFail_NoMessageArgs(t *testing.T) {
+	c, w := newCtx(http.MethodGet, "/api/v1/user/profile")
+	Fail(c, errcode.ErrUnauthorized)
+
+	if strings.Contains(w.Body.String(), "message_args") {
+		t.Errorf("无占位符的响应不应出现 message_args 字段：%s", w.Body.String())
+	}
+	// 字段数仍是 4（message/status_code/trace_id/timestamp，data 省略）
+	m := decode(t, w)
+	if len(m) != 4 {
+		t.Errorf("响应体应恰好 4 个字段，实际 %d 个：%s", len(m), w.Body.String())
+	}
+}
+
+// TestSuccessMsg_MessageArgs 成功提示也能带实参（如「签到成功，+10 积分」）。
+func TestSuccessMsg_MessageArgs(t *testing.T) {
+	c, w := newCtx(http.MethodPost, "/api/v1/points/sign-in")
+	SuccessMsg(c, i18n.PointsSignInSuccess, gin.H{"success": true}, 10)
+
+	m := decode(t, w)
+	args, ok := m["message_args"].([]interface{})
+	if !ok || len(args) != 1 {
+		t.Fatalf("message_args：得到 %v，期望 [10]", m["message_args"])
+	}
+	if got := args[0].(float64); got != 10 {
+		t.Errorf("message_args[0]：得到 %v，期望 10", got)
+	}
+}
+
+// TestSuccessMsg_NoArgs_NoField 无实参时的成功响应不带 message_args。
+func TestSuccessMsg_NoArgs_NoField(t *testing.T) {
+	c, w := newCtx(http.MethodPost, "/api/v1/user/logout")
+	SuccessMsg(c, i18n.AuthLogoutSuccess, gin.H{"success": true})
+
+	if strings.Contains(w.Body.String(), "message_args") {
+		t.Errorf("无实参的成功响应不应出现 message_args：%s", w.Body.String())
+	}
+}
+
+// TestFail_RawMsgNoArgs RawMsg 覆盖文案时不重复给 args。
+//
+// Withf 已经把实参格式化进 RawMsg（如「8.0MB > 7MB」），前端直接展示 RawMsg 即可；
+// 再给一份 args 是重复表达，且与「RawMsg 优先」的语义冲突。
+func TestFail_RawMsgNoArgs(t *testing.T) {
+	c, w := newCtx(http.MethodPost, "/api/v1/upload/file")
+	Fail(c, errcode.ErrBadRequest.Withf("8.0MB > 7MB"))
+
+	m := decode(t, w)
+	if _, exists := m["message_args"]; exists {
+		t.Errorf("RawMsg 场景不应出现 message_args：%s", w.Body.String())
+	}
+	if got := m["message"].(string); got != "8.0MB > 7MB" {
+		t.Errorf("message：得到 %q，期望 RawMsg 原样", got)
+	}
+}
+
+// TestMsgArgs_NonScalarDowngraded 非标量实参必须降级，不得把内部结构塞进响应体。
+func TestMsgArgs_NonScalarDowngraded(t *testing.T) {
+	c, w := newCtx(http.MethodGet, "/api/v1/x")
+	// 模拟「有人误把 error / struct 当实参传进来」
+	Fail(c, errcode.ErrBadRequest.WithKeyf(i18n.CommonInvalidParam, struct{ Secret string }{"leak"}))
+
+	m := decode(t, w)
+	args, ok := m["message_args"].([]interface{})
+	if !ok || len(args) != 1 {
+		t.Fatalf("message_args：得到 %v，期望长度 1", m["message_args"])
+	}
+	if _, isString := args[0].(string); !isString {
+		t.Errorf("非标量实参应降级成字符串，实际 %T：%v", args[0], args[0])
+	}
+	// 降级后仍是 fmt.Sprint 的结果（含 {leak}），但**不是嵌套对象**——
+	// 这一条的实质是「不会把结构化数据当 JSON 对象透出」。
+	if _, isObj := args[0].(map[string]interface{}); isObj {
+		t.Errorf("非标量实参不得序列化成 JSON 对象：%v", args[0])
+	}
+}

@@ -99,7 +99,7 @@ func (h *AuthHandler) WechatWebCallback(c *gin.Context) {
 //	@Tags		用户认证
 //	@Produce	json
 //	@Success	302	"重定向到前端，token 由 Location 的 query 携带（响应体为空，不是 JSON）"
-//	@Header		302	{string}	Location	"前端回调地址?token=...&refreshToken=...（失败时带 error=...）"
+//	@Header		302	{string}	Location	"前端回调地址?token=<access>&error=<key>（失败时带 error；响应体为空，不返回 refresh_token）"
 //	@Deprecated
 //	@Router		/user/oauth/wechat/web/callback [get]
 //	@ID			WechatOAuthController_webRedirect
@@ -189,7 +189,7 @@ func (h *AuthHandler) QQWebCallback(c *gin.Context) {
 //	@Tags		用户认证
 //	@Produce	json
 //	@Success	302	"重定向到前端，token 由 Location 的 query 携带（响应体为空，不是 JSON）"
-//	@Header		302	{string}	Location	"前端回调地址?token=...&refreshToken=...（失败时带 error=...）"
+//	@Header		302	{string}	Location	"前端回调地址?token=<access>&error=<key>（失败时带 error；响应体为空，不返回 refresh_token）"
 //	@Deprecated
 //	@Router		/user/oauth/qq/web/callback [get]
 //	@ID			QqOAuthController_webRedirect

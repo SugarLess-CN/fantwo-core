@@ -135,10 +135,12 @@ func (h *UploadHandler) UploadFile(c *gin.Context) { h.upload(c, "") }
 
 // UploadAvatar POST /upload/avatar（固定 scene=avatar，不加水印）。
 //
-//	@Summary	上传头像（走图片审核）
+//	@Summary	上传头像（走图片审核，固定 scene=avatar，不加水印）
 //	@Tags		上传
+//	@Accept		multipart/form-data
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Param		file formData file true "头像文件本体"
 //	@Success	200	{object}	dto.ResponseBody{data=[]dto.UploadDto}
 //	@ID			UploadController_uploadAvatar
 //	@Router		/upload/avatar [post]

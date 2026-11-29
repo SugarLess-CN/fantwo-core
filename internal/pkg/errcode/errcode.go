@@ -92,6 +92,72 @@ func (e *Err) Msg() string {
 	return string(i18n.CommonInternal)
 }
 
+// MsgArgs 占位符实参（i18n 的 message_args 字段来源），只含可安全外传的标量。
+//
+// 为什么需要它：2026-11-27 起 message 只返回 key（如 `upload.file_too_large`），
+// 而 `docs/27` 里有 40 个 key 带 `%s` / `%d` / `%.1f` 占位符。前端拿到 key
+// 却不知道 `%s` 是什么，只能把占位符抹掉（实测前端就是这么兜的：
+// 「文件过大」而不是「8.0MB > 7MB」）。本方法把这些实参按**占位符出现顺序**
+// 交给前端，前端用 `message_args[0]`、`[1]` 填自己的本地化模板。
+//
+// 三条硬约束：
+//  1. **顺序即语义**：切片下标对应 i18n 文案里第 N 个占位符，不做键值映射
+//     （键值映射要求 call site 记住命名，本项目 67 处 WithKeyf 全是位置参数）。
+//  2. **只放标量**：string / 各类整数 / float / bool / nil 原样；其它类型
+//     （error、struct、指针、map、切片）统一 `fmt.Sprint` 降级成字符串 ——
+//     message_args 会进响应体，不能把内部结构泄漏出去（docs/19 §一之二 ⑧）。
+//  3. **RawMsg 优先时返回 nil**：With/Withf 用 RawMsg 覆盖文案的场景
+//     （含实测业务数据的动态字符串），前端本来就能直接展示 RawMsg，
+//     再给一份 args 属于重复表达。
+//
+// 向后兼容：Args 为空（绝大多数错误码）时返回 nil，response 层据此整个字段省略，
+// 老客户端的响应体一个字节都不变。
+func (e *Err) MsgArgs() []interface{} {
+	if e == nil || len(e.Args) == 0 {
+		return nil
+	}
+	if e.RawMsg != "" {
+		// RawMsg 已经把实参格式化进文案了（Withf），前端直接展示 RawMsg 即可。
+		return nil
+	}
+	out := make([]interface{}, 0, len(e.Args))
+	for _, a := range e.Args {
+		out = append(out, SafeArg(a))
+	}
+	return out
+}
+
+// SafeArg 把单个占位符实参收敛成可安全进 JSON 的形态。
+//
+// 导出原因：`internal/pkg/response` 的 SuccessMsg 也要做同一件事
+// （成功提示的 message 同样是 key + message_args 形态）。两处写两遍会漂移，
+// 所以判据只留这一份，两边都调它。
+//
+// 规则：标量（string / 整数 / 浮点 / bool / nil）原样；其它类型（error、
+// struct、指针、map、切片）统一 `fmt.Sprint` 降级 —— message_args 进响应体，
+// 不能把内部结构泄漏出去（docs/19 §一之二 ⑧）。
+func SafeArg(a interface{}) interface{} {
+	if isSafeArg(a) {
+		return a
+	}
+	return fmt.Sprint(a)
+}
+
+// isSafeArg 判断实参能否原样进 JSON（标量与 nil）。
+//
+// 不用 reflect：这里只需要区分「JSON 天然支持的类型」与「其它」，
+// 类型断言比反射快且读起来直观；未命中即降级成字符串。
+func isSafeArg(a interface{}) bool {
+	switch a.(type) {
+	case nil, string, bool,
+		int, int8, int16, int32, int64,
+		uint, uint8, uint16, uint32, uint64,
+		float32, float64:
+		return true
+	}
+	return false
+}
+
 // MsgText 翻译后的英文文案（仅后端日志、监控、Error() 使用，不进响应体）。
 //
 // 优先级：RawMsg > i18n 文案（带参数格式化）> key 原样返回（漏配时）。
