@@ -29,6 +29,36 @@ const docTemplate = `{
                 ],
                 "summary": "成就列表",
                 "operationId": "AchievementController_findAll",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "关键词（按名称/描述过滤）",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "created_at",
+                            "updated_at",
+                            "sort",
+                            "name"
+                        ],
+                        "type": "string",
+                        "description": "排序字段",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "description": "排序方向",
+                        "name": "sort_order",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -575,6 +605,29 @@ const docTemplate = `{
                         "example": 10,
                         "description": "每页条数",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键词",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "分类 ID",
+                        "name": "category_id",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "all",
+                            "image",
+                            "video"
+                        ],
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
                         "in": "query"
                     }
                 ],
@@ -2383,6 +2436,54 @@ const docTemplate = `{
                 ],
                 "summary": "轮播位列表（管理端）",
                 "operationId": "BannerController_findAll",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "active",
+                            "inactive"
+                        ],
+                        "type": "string",
+                        "description": "状态过滤（非管理员强制 active）",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "created_at",
+                            "updated_at",
+                            "sort",
+                            "title"
+                        ],
+                        "type": "string",
+                        "description": "排序字段",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "description": "排序方向",
+                        "name": "sort_order",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -5233,6 +5334,71 @@ const docTemplate = `{
                 ],
                 "summary": "装饰品商城列表",
                 "operationId": "DecorationController_findAll",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "avatar_frame",
+                            "comment_bubble",
+                            "achievement_badge"
+                        ],
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "active",
+                            "inactive"
+                        ],
+                        "type": "string",
+                        "description": "状态",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键词（名称/描述）",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "created_at",
+                            "updated_at",
+                            "sort",
+                            "name"
+                        ],
+                        "type": "string",
+                        "description": "排序字段",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "description": "排序方向",
+                        "name": "sort_order",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -5334,6 +5500,22 @@ const docTemplate = `{
                 ],
                 "summary": "我的成就徽章",
                 "operationId": "DecorationController_getMyAchievementBadges",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -5399,6 +5581,27 @@ const docTemplate = `{
                         "example": 10,
                         "description": "每页条数",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "active",
+                            "inactive"
+                        ],
+                        "type": "string",
+                        "description": "状态",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "avatar_frame",
+                            "comment_bubble",
+                            "achievement_badge"
+                        ],
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
                         "in": "query"
                     }
                 ],
@@ -6003,6 +6206,33 @@ const docTemplate = `{
                 ],
                 "summary": "我的装饰品",
                 "operationId": "DecorationController_getMyDecorations",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "avatar_frame",
+                            "comment_bubble",
+                            "achievement_badge"
+                        ],
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -6063,6 +6293,31 @@ const docTemplate = `{
                         "name": "user_id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "avatar_frame",
+                            "comment_bubble",
+                            "achievement_badge"
+                        ],
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -6261,6 +6516,96 @@ const docTemplate = `{
                 ],
                 "summary": "表情列表",
                 "operationId": "EmojiController_findAll",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键词（名称/描述）",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "分类",
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "按分类分组",
+                        "name": "grouped",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "是否公开",
+                        "name": "is_public",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "只看收藏",
+                        "name": "only_favorites",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "active",
+                            "inactive"
+                        ],
+                        "type": "string",
+                        "description": "状态",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "用户 ID",
+                        "name": "user_id",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "created_at",
+                            "updated_at",
+                            "sort",
+                            "name"
+                        ],
+                        "type": "string",
+                        "description": "排序字段",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "description": "排序方向",
+                        "name": "sort_order",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -6397,6 +6742,22 @@ const docTemplate = `{
                 ],
                 "summary": "我收藏的表情",
                 "operationId": "EmojiController_getFavorites",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -6444,6 +6805,44 @@ const docTemplate = `{
                 ],
                 "summary": "表情包列表",
                 "operationId": "EmojiPackController_findAll",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键词",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "active",
+                            "inactive"
+                        ],
+                        "type": "string",
+                        "description": "状态",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "用户 ID",
+                        "name": "user_id",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -6863,6 +7262,15 @@ const docTemplate = `{
                 ],
                 "summary": "热门表情",
                 "operationId": "EmojiController_getPopular",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "返回条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -6903,6 +7311,15 @@ const docTemplate = `{
                 ],
                 "summary": "我最近使用的表情",
                 "operationId": "EmojiController_getRecent",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "返回条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -7323,6 +7740,22 @@ const docTemplate = `{
                 ],
                 "summary": "我的邀请收益",
                 "operationId": "InviteController_getMyInviteEarnings",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -7360,6 +7793,39 @@ const docTemplate = `{
                 ],
                 "summary": "我的邀请码列表",
                 "operationId": "InviteController_getMyInvites",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键词（邀请码/备注）",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "active",
+                            "inactive",
+                            "used"
+                        ],
+                        "type": "string",
+                        "description": "状态",
+                        "name": "status",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -10435,6 +10901,22 @@ const docTemplate = `{
                         "description": "每页条数",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "earn",
+                            "spend"
+                        ],
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "来源",
+                        "name": "source",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -10502,6 +10984,28 @@ const docTemplate = `{
                         "example": 10,
                         "description": "每页条数",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "earn",
+                            "spend"
+                        ],
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "来源",
+                        "name": "source",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "用户 ID",
+                        "name": "user_id",
                         "in": "query"
                     }
                 ],
@@ -10625,6 +11129,22 @@ const docTemplate = `{
                         "example": 10,
                         "description": "每页条数",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "earn",
+                            "spend"
+                        ],
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "来源",
+                        "name": "source",
                         "in": "query"
                     }
                 ],
@@ -11469,6 +11989,84 @@ const docTemplate = `{
                 ],
                 "summary": "举报列表（管理端）",
                 "operationId": "ReportController_findAll",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 1,
+                        "description": "页码，默认 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "每页条数，默认 20",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "关键词（举报内容/备注）",
+                        "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "article",
+                            "comment",
+                            "user"
+                        ],
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                        ],
+                        "type": "string",
+                        "description": "状态",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "分类",
+                        "name": "category",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "举报人 ID",
+                        "name": "reporter_id",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "created_at",
+                            "updated_at",
+                            "sort",
+                            "title"
+                        ],
+                        "type": "string",
+                        "description": "排序字段",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "description": "排序方向",
+                        "name": "sort_order",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -12775,22 +13373,29 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "example": "alice",
-                        "description": "用户名/昵称关键字 example(alice)",
+                        "description": "用户名/昵称关键字",
                         "name": "keyword",
                         "in": "query"
                     },
                     {
                         "type": "integer",
                         "example": 1,
-                        "description": "页码 example(1)",
+                        "description": "页码",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
                         "example": 10,
-                        "description": "每页条数 example(10)",
+                        "description": "每页条数",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "testuser1",
+                        "description": "用户名",
+                        "name": "username",
                         "in": "query"
                     }
                 ],
@@ -12896,6 +13501,13 @@ const docTemplate = `{
                         "example": "2026-12-31",
                         "description": "结束日期 YYYY-MM-DD",
                         "name": "end_date",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 7,
+                        "description": "统计天数，默认 7",
+                        "name": "days",
                         "in": "query"
                     }
                 ],
@@ -13490,6 +14102,28 @@ const docTemplate = `{
                         "description": "每页条数",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "created_at",
+                            "updated_at",
+                            "size",
+                            "original_name"
+                        ],
+                        "type": "string",
+                        "description": "排序字段",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "asc",
+                            "desc"
+                        ],
+                        "type": "string",
+                        "description": "排序方向",
+                        "name": "sort_order",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -13839,6 +14473,20 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/dto.MigrationProcessRequest"
                         }
+                    },
+                    {
+                        "type": "integer",
+                        "example": 100,
+                        "description": "每批处理条数，默认 100",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "example": false,
+                        "description": "只统计不写库",
+                        "name": "dry_run",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -14034,6 +14682,13 @@ const docTemplate = `{
                         "example": "风景",
                         "description": "用户名关键字",
                         "name": "keyword",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "testuser1",
+                        "description": "用户名",
+                        "name": "username",
                         "in": "query"
                     }
                 ],
@@ -14286,6 +14941,16 @@ const docTemplate = `{
                         "example": "PUBLISHED",
                         "description": "申请状态",
                         "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "personal",
+                            "enterprise"
+                        ],
+                        "type": "string",
+                        "description": "认证类型",
+                        "name": "type",
                         "in": "query"
                     }
                 ],
@@ -15332,6 +15997,26 @@ const docTemplate = `{
                 "summary": "[已删除 2026-11-28] GitHub 回调（重定向模式）",
                 "operationId": "UserController_githubOAuthRedirectCallback",
                 "deprecated": true,
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "平台授权码",
+                        "name": "code",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "防 CSRF state（/url 签发）",
+                        "name": "state",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "平台错误码（用户拒绝授权时）",
+                        "name": "error",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "302": {
                         "description": "重定向到前端，token 由 Location 的 query 携带（响应体为空，不是 JSON）",
@@ -15485,6 +16170,26 @@ const docTemplate = `{
                 "summary": "[已删除 2026-11-28] QQ 网页回调（重定向模式，302 回前端带 token）",
                 "operationId": "QqOAuthController_webRedirect",
                 "deprecated": true,
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "平台授权码",
+                        "name": "code",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "防 CSRF state（/url 签发）",
+                        "name": "state",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "平台错误码（用户拒绝授权时）",
+                        "name": "error",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "302": {
                         "description": "重定向到前端，token 由 Location 的 query 携带（响应体为空，不是 JSON）",
@@ -15641,6 +16346,26 @@ const docTemplate = `{
                 "summary": "[已删除 2026-11-28] 微信扫码回调（重定向模式，302 回前端带 token）",
                 "operationId": "WechatOAuthController_webRedirect",
                 "deprecated": true,
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "平台授权码",
+                        "name": "code",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "防 CSRF state（/url 签发）",
+                        "name": "state",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "平台错误码（用户拒绝授权时）",
+                        "name": "error",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "302": {
                         "description": "重定向到前端，token 由 Location 的 query 携带（响应体为空，不是 JSON）",
@@ -16380,6 +17105,13 @@ const docTemplate = `{
                         "description": "每页条数",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "example": 30,
+                        "description": "统计天数，默认 30",
+                        "name": "days",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -16546,6 +17278,16 @@ const docTemplate = `{
                         "example": 10,
                         "description": "每页条数",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "earn",
+                            "spend"
+                        ],
+                        "type": "string",
+                        "description": "类型",
+                        "name": "type",
                         "in": "query"
                     }
                 ],
@@ -16866,6 +17608,13 @@ const docTemplate = `{
                         "description": "每页条数",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "testuser1",
+                        "description": "用户名关键字",
+                        "name": "keyword",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -16970,6 +17719,13 @@ const docTemplate = `{
                         "example": 10,
                         "description": "每页条数",
                         "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "testuser1",
+                        "description": "用户名关键字",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],

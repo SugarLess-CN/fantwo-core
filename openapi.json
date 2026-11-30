@@ -346,9 +346,44 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键词（按名称/描述过滤）",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "description": "排序字段",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created_at",
+                "updated_at",
+                "sort",
+                "name"
+              ]
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "description": "排序方向",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -3767,6 +3802,35 @@
               "example": 10
             },
             "example": 10
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键词",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "description": "分类 ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "image",
+                "video"
+              ]
+            }
           },
           {
             "name": "id",
@@ -15587,9 +15651,68 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态过滤（非管理员强制 active）",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive"
+              ]
+            }
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "description": "排序字段",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created_at",
+                "updated_at",
+                "sort",
+                "title"
+              ]
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "description": "排序方向",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -34457,9 +34580,89 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "avatar_frame",
+                "comment_bubble",
+                "achievement_badge"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive"
+              ]
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键词（名称/描述）",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "description": "排序字段",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created_at",
+                "updated_at",
+                "sort",
+                "name"
+              ]
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "description": "排序方向",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -35129,9 +35332,30 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -35488,6 +35712,31 @@
               "example": 10
             },
             "example": 10
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "avatar_frame",
+                "comment_bubble",
+                "achievement_badge"
+              ]
+            }
           }
         ],
         "description": "",
@@ -39831,9 +40080,43 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "avatar_frame",
+                "comment_bubble",
+                "achievement_badge"
+              ]
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -40181,6 +40464,39 @@
               "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
             },
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "avatar_frame",
+                "comment_bubble",
+                "achievement_badge"
+              ]
+            }
           }
         ],
         "description": "",
@@ -41536,9 +41852,124 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键词（名称/描述）",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "分类",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "grouped",
+            "in": "query",
+            "description": "按分类分组",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "is_public",
+            "in": "query",
+            "description": "是否公开",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "only_favorites",
+            "in": "query",
+            "description": "只看收藏",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "用户 ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "description": "排序字段",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created_at",
+                "updated_at",
+                "sort",
+                "name"
+              ]
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "description": "排序方向",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -42537,9 +42968,30 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -42876,9 +43328,58 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键词",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive"
+              ]
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "用户 ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -45603,9 +46104,20 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "返回条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -45932,9 +46444,20 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "返回条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -48958,9 +49481,30 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -49297,9 +49841,51 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键词（邀请码/备注）",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "inactive",
+                "used"
+              ]
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -69249,6 +69835,26 @@
               "example": 10
             },
             "example": 10
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "earn",
+                "spend"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "来源",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "description": "",
@@ -69609,6 +70215,34 @@
               "example": 10
             },
             "example": 10
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "earn",
+                "spend"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "来源",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "用户 ID",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "description": "",
@@ -70316,6 +70950,26 @@
               "example": 10
             },
             "example": 10
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "earn",
+                "spend"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "description": "来源",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "description": "",
@@ -74921,9 +75575,106 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，默认 1",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "关键词（举报内容/备注）",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "article",
+                "comment",
+                "user"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "状态",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "description": "分类",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reporter_id",
+            "in": "query",
+            "description": "举报人 ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "description": "排序字段",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created_at",
+                "updated_at",
+                "sort",
+                "title"
+              ]
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "description": "排序方向",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -83255,7 +84006,7 @@
           {
             "name": "keyword",
             "in": "query",
-            "description": "用户名/昵称关键字 example(alice)",
+            "description": "用户名/昵称关键字",
             "schema": {
               "type": "string",
               "example": "alice"
@@ -83265,7 +84016,7 @@
           {
             "name": "page",
             "in": "query",
-            "description": "页码 example(1)",
+            "description": "页码",
             "schema": {
               "type": "integer",
               "example": 1
@@ -83275,12 +84026,22 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "每页条数 example(10)",
+            "description": "每页条数",
             "schema": {
               "type": "integer",
               "example": 10
             },
             "example": 10
+          },
+          {
+            "name": "username",
+            "in": "query",
+            "description": "用户名",
+            "schema": {
+              "type": "string",
+              "example": "testuser1"
+            },
+            "example": "testuser1"
           }
         ],
         "description": "",
@@ -83944,6 +84705,16 @@
               "example": "2026-12-31"
             },
             "example": "2026-12-31"
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "description": "统计天数，默认 7",
+            "schema": {
+              "type": "integer",
+              "example": 7
+            },
+            "example": 7
           }
         ],
         "description": "",
@@ -87779,6 +88550,32 @@
               "example": 10
             },
             "example": 10
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "description": "排序字段",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created_at",
+                "updated_at",
+                "size",
+                "original_name"
+              ]
+            }
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "description": "排序方向",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
           }
         ],
         "description": "",
@@ -90159,9 +90956,30 @@
           },
           "description": "limit/dryRun（query 同名参数并存，body 优先）"
         },
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每批处理条数，默认 100",
+            "schema": {
+              "type": "integer",
+              "example": 100
+            },
+            "example": 100
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "只统计不写库",
+            "schema": {
+              "type": "boolean",
+              "example": false
+            },
+            "example": false
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -91526,6 +92344,16 @@
               "example": "风景"
             },
             "example": "风景"
+          },
+          {
+            "name": "username",
+            "in": "query",
+            "description": "用户名",
+            "schema": {
+              "type": "string",
+              "example": "testuser1"
+            },
+            "example": "testuser1"
           }
         ],
         "description": "",
@@ -93168,6 +93996,18 @@
               "example": "PUBLISHED"
             },
             "example": "PUBLISHED"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "认证类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "personal",
+                "enterprise"
+              ]
+            }
           }
         ],
         "description": "",
@@ -100608,9 +101448,34 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "description": "平台授权码",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "防 CSRF state（/url 签发）",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "description": "平台错误码（用户拒绝授权时）",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -101860,9 +102725,34 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "description": "平台授权码",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "防 CSRF state（/url 签发）",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "description": "平台错误码（用户拒绝授权时）",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -103112,9 +104002,34 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "description": "平台授权码",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "防 CSRF state（/url 签发）",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "description": "平台错误码（用户拒绝授权时）",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "description": "",
         "deprecated": false,
-        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -107973,6 +108888,16 @@
               "example": 10
             },
             "example": 10
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "description": "统计天数，默认 30",
+            "schema": {
+              "type": "integer",
+              "example": 30
+            },
+            "example": 30
           }
         ],
         "description": "",
@@ -109296,6 +110221,18 @@
               "example": 10
             },
             "example": 10
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "类型",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "earn",
+                "spend"
+              ]
+            }
           }
         ],
         "description": "",
@@ -111268,6 +112205,16 @@
             "example": 10
           },
           {
+            "name": "keyword",
+            "in": "query",
+            "description": "用户名关键字",
+            "schema": {
+              "type": "string",
+              "example": "testuser1"
+            },
+            "example": "testuser1"
+          },
+          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -111965,6 +112912,16 @@
               "example": 10
             },
             "example": 10
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "用户名关键字",
+            "schema": {
+              "type": "string",
+              "example": "testuser1"
+            },
+            "example": "testuser1"
           },
           {
             "name": "id",

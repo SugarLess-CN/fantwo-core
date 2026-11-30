@@ -72,6 +72,10 @@ func (h *OpsHandler) InviteUse(c *gin.Context) {
 //	@Tags		邀请
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Param		page query int false "页码，默认 1" example(1)
+//	@Param		limit query int false "每页条数，默认 20" example(20)
+//	@Param		keyword query string false "关键词（邀请码/备注）"
+//	@Param		status query string false "状态" Enums(active, inactive, used)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.InviteDto}}
 //	@ID			InviteController_getMyInvites
 //	@Router		/invite/my [get]
@@ -117,6 +121,8 @@ func (h *OpsHandler) InviteStats(c *gin.Context) {
 //	@Tags		邀请
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Param		page query int false "页码，默认 1" example(1)
+//	@Param		limit query int false "每页条数，默认 20" example(20)
 //	@Success	200	{object}	dto.ResponseBody{data=dto.InviteStatsDto}
 //	@ID			InviteController_getMyInviteEarnings
 //	@Router		/invite/earnings [get]

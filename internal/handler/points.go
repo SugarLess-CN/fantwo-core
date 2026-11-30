@@ -105,6 +105,8 @@ func (h *OpsHandler) PointsBalance(c *gin.Context) {
 //	@Security	BearerAuth
 //	@Param		page query int false "页码" example(1)
 //	@Param		limit query int false "每页条数" example(10)
+//	@Param		type query string false "类型" Enums(earn, spend)
+//	@Param		source query string false "来源"
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.PointsTransactionDto}}
 //	@ID			PointsController_getTransactions
 //	@Router		/points/transactions [get]
@@ -137,6 +139,9 @@ func (h *OpsHandler) PointsTransactions(c *gin.Context) {
 //	@Security	BearerAuth
 //	@Param		page query int false "页码" example(1)
 //	@Param		limit query int false "每页条数" example(10)
+//	@Param		type query string false "类型" Enums(earn, spend)
+//	@Param		source query string false "来源"
+//	@Param		user_id query string false "用户 ID"
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.PointsTransactionDto}}
 //	@ID			PointsController_getAllTransactions
 //	@Router		/points/transactions/all [get]
@@ -166,6 +171,8 @@ func (h *OpsHandler) PointsTxAll(c *gin.Context) {
 //	@Param		user_id path string true "用户 ID（路径参数 `user_id`）" example(9f1d2e34-5678-4abc-9def-0123456789ab)
 //	@Param		page query int false "页码" example(1)
 //	@Param		limit query int false "每页条数" example(10)
+//	@Param		type query string false "类型" Enums(earn, spend)
+//	@Param		source query string false "来源"
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.PointsTransactionDto}}
 //	@ID			PointsController_getUserTransactions
 //	@Router		/points/users/{user_id}/transactions [get]

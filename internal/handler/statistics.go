@@ -49,6 +49,7 @@ func (h *StatisticsHandler) Overview(c *gin.Context) {
 //	@Security	BearerAuth
 //	@Param		start_date query string false "起始日期 YYYY-MM-DD" example(2026-01-01)
 //	@Param		end_date query string false "结束日期 YYYY-MM-DD" example(2026-12-31)
+//	@Param		days query int false "统计天数，默认 7" example(7)
 //	@Success	200	{object}	dto.ResponseBody{data=dto.StatisticsTrendsDto}
 //	@ID			StatisticsController_getTrends
 //	@Router		/statistics/trends [get]

@@ -49,6 +49,8 @@ func NewUploadHandler(svc *infra.Infra) *UploadHandler { return &UploadHandler{s
 //	@Security	BearerAuth
 //	@Param		page query int false "页码" example(1)
 //	@Param		limit query int false "每页条数" example(10)
+//	@Param		sort_by query string false "排序字段" Enums(created_at, updated_at, size, original_name)
+//	@Param		sort_order query string false "排序方向" Enums(asc, desc)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.UploadDto}}
 //	@ID			UploadController_findAll
 //	@Router		/upload [get]
@@ -282,6 +284,8 @@ func (h *UploadHandler) MigrationStats(c *gin.Context) {
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		body body dto.MigrationProcessRequest false "limit/dryRun（query 同名参数并存，body 优先）"
+//	@Param		limit query int false "每批处理条数，默认 100" example(100)
+//	@Param		dry_run query bool false "只统计不写库" example(false)
 //	@Success	200	{object}	dto.ResponseBody{data=dto.MigrationProcessResultDto}
 //	@ID			UploadController_processUncompressedImages
 //	@Router		/upload/migration/process [post]

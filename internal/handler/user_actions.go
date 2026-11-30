@@ -102,6 +102,7 @@ func (h *UserActionHandler) FollowingCount(c *gin.Context) {
 //	@Produce	json
 //	@Param		page query int false "页码" example(1)
 //	@Param		limit query int false "每页条数" example(10)
+//	@Param		keyword query string false "用户名关键字" example(testuser1)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.UserDto}}
 //	@ID			UserController_getFollowers
 //	@Router		/user/{id}/followers [get]
@@ -125,6 +126,7 @@ func (h *UserActionHandler) Followers(c *gin.Context) {
 //	@Produce	json
 //	@Param		page query int false "页码" example(1)
 //	@Param		limit query int false "每页条数" example(10)
+//	@Param		keyword query string false "用户名关键字" example(testuser1)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.UserDto}}
 //	@ID			UserController_getFollowings
 //	@Router		/user/{id}/followings [get]
@@ -167,6 +169,7 @@ func (h *UserActionHandler) SignIn(c *gin.Context) {
 //	@Security	BearerAuth
 //	@Param		page query int false "页码" example(1)
 //	@Param		limit query int false "每页条数" example(10)
+//	@Param		days query int false "统计天数，默认 30" example(30)
 //	@Success	200	{object}	dto.ResponseBody{data=[]dto.SignInRecordDto}
 //	@ID			UserController_getSignInRecords
 //	@Router		/user/sign-in/records [get]
@@ -224,6 +227,7 @@ func (h *UserActionHandler) WalletBalance(c *gin.Context) {
 //	@Security	BearerAuth
 //	@Param		page query int false "页码" example(1)
 //	@Param		limit query int false "每页条数" example(10)
+//	@Param		type query string false "类型" Enums(earn, spend)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.WalletTransactionDto}}
 //	@ID			UserController_getWalletTransactions
 //	@Router		/user/wallet/transactions [get]
@@ -385,6 +389,7 @@ func (h *UserActionHandler) CertIdentityOf(c *gin.Context) {
 //	@Param		page query int false "页码" example(1)
 //	@Param		limit query int false "每页条数" example(10)
 //	@Param		status query string false "申请状态" example(PUBLISHED)
+//	@Param		type query string false "认证类型" Enums(personal, enterprise)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.CertificationDto}}
 //	@ID			UserController_findApplications
 //	@Router		/user/certification/admin/applications [get]

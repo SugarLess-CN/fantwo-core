@@ -16,6 +16,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/SugarLess-CN/fantwo-core/internal/middleware"
+	"github.com/SugarLess-CN/fantwo-core/internal/pkg/errcode"
 	"github.com/SugarLess-CN/fantwo-core/internal/repository"
 )
 
@@ -43,6 +44,16 @@ func New(opt Option) *gin.Engine {
 	// 这样管理员改完角色后，对方下一次请求就生效（不用重新登录）。
 	// opt.DB 为 nil（降级/测试）时自动禁用，中间件回退到 JWT 快照。
 	middleware.SetPermissionSource(r, middleware.NewPermissionSource(opt.DB, repository.NewRoleRepo(), opt.Logger))
+
+	// 未注册路径：统一响应体，不再让 gin 返回裸文本 "404 page not found"。
+	// 前端按 status_code / message 判逻辑，裸文本会让它拿不到任何字段。
+	r.NoRoute(func(c *gin.Context) {
+		response.Fail(c, errcode.ErrNotFound)
+	})
+	// 方法不对：同一路径注册了 GET 却用 POST 打进来 → 405。
+	r.NoMethod(func(c *gin.Context) {
+		response.Fail(c, errcode.ErrMethodNotAllowed)
+	})
 
 	// 健康检查（不走 /api/v1 前缀，便于探针直连）
 	r.GET("/health", health)

@@ -248,6 +248,7 @@ func (h *UserHandler) FavoriteDetail(c *gin.Context) {
 //	@Param		page query int false "页码，默认 1" example(1)
 //	@Param		limit query int false "每页条数，默认 10" example(10)
 //	@Param		keyword query string false "用户名关键字" example(风景)
+//	@Param		username query string false "用户名" example(testuser1)
 //	@Success		200		{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.UserDto}}
 //	@ID			UserController_findAll
 //	@Router			/user [get]
@@ -569,9 +570,10 @@ var _ = dto.ResponseBody{}
 //	@Summary	搜索用户
 //	@Tags		搜索
 //	@Produce	json
-//	@Param		keyword query string false "用户名/昵称关键字 example(alice)"
-//	@Param		page query int false "页码 example(1)"
-//	@Param		limit query int false "每页条数 example(10)"
+//	@Param		keyword query string false "用户名/昵称关键字" example(alice)
+//	@Param		page query int false "页码" example(1)
+//	@Param		limit query int false "每页条数" example(10)
+//	@Param		username query string false "用户名" example(testuser1)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.UserSearchItemDto}}
 //	@ID			SearchController_searchUsers
 //	@Router		/search/users [get]

@@ -44,6 +44,15 @@ func (h *OpsHandler) ReportCreate(c *gin.Context) {
 //	@Tags		举报
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Param		page query int false "页码，默认 1" example(1)
+//	@Param		limit query int false "每页条数，默认 20" example(20)
+//	@Param		keyword query string false "关键词（举报内容/备注）"
+//	@Param		type query string false "类型" Enums(article, comment, user)
+//	@Param		status query string false "状态" Enums(pending, approved, rejected)
+//	@Param		category query string false "分类"
+//	@Param		reporter_id query string false "举报人 ID"
+//	@Param		sort_by query string false "排序字段" Enums(created_at, updated_at, sort, title)
+//	@Param		sort_order query string false "排序方向" Enums(asc, desc)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.ReportDto}}
 //	@ID			ReportController_findAll
 //	@Router		/report [get]

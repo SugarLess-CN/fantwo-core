@@ -42,6 +42,13 @@ func (h *OpsHandler) DecorationCreate(c *gin.Context) {
 //	@Tags		装饰品
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Param		page query int false "页码，默认 1" example(1)
+//	@Param		limit query int false "每页条数，默认 20" example(20)
+//	@Param		type query string false "类型" Enums(avatar_frame, comment_bubble, achievement_badge)
+//	@Param		status query string false "状态" Enums(active, inactive)
+//	@Param		keyword query string false "关键词（名称/描述）"
+//	@Param		sort_by query string false "排序字段" Enums(created_at, updated_at, sort, name)
+//	@Param		sort_order query string false "排序方向" Enums(asc, desc)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.DecorationDto}}
 //	@ID			DecorationController_findAll
 //	@Router		/decoration [get]
@@ -134,6 +141,9 @@ func (h *OpsHandler) DecorationDelete(c *gin.Context) {
 //	@Tags		装饰品
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Param		page query int false "页码，默认 1" example(1)
+//	@Param		limit query int false "每页条数，默认 20" example(20)
+//	@Param		type query string false "类型" Enums(avatar_frame, comment_bubble, achievement_badge)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.UserDecorationDto}}
 //	@ID			DecorationController_getMyDecorations
 //	@Router		/decoration/user/my [get]
@@ -158,6 +168,9 @@ func (h *OpsHandler) DecorationMyList(c *gin.Context) {
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		user_id path string true "用户 ID（路径参数 `user_id`）" example(9f1d2e34-5678-4abc-9def-0123456789ab)
+//	@Param		page query int false "页码，默认 1" example(1)
+//	@Param		limit query int false "每页条数，默认 20" example(20)
+//	@Param		type query string false "类型" Enums(avatar_frame, comment_bubble, achievement_badge)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.UserDecorationDto}}
 //	@ID			DecorationController_getUserDecorations
 //	@Router		/decoration/user/{user_id} [get]
@@ -177,6 +190,8 @@ func (h *OpsHandler) DecorationUserList(c *gin.Context) {
 //	@Tags		装饰品
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Param		page query int false "页码，默认 1" example(1)
+//	@Param		limit query int false "每页条数，默认 20" example(20)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.UserDecorationDto}}
 //	@ID			DecorationController_getMyAchievementBadges
 //	@Router		/decoration/achievement-badges/my [get]
@@ -373,6 +388,8 @@ func (h *OpsHandler) DecorationActivityCreate(c *gin.Context) {
 //	@Security	BearerAuth
 //	@Param		page query int false "页码" example(1)
 //	@Param		limit query int false "每页条数" example(10)
+//	@Param		status query string false "状态" Enums(active, inactive)
+//	@Param		type query string false "类型" Enums(avatar_frame, comment_bubble, achievement_badge)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.DecorationActivityDto}}
 //	@ID			DecorationController_findAllActivities
 //	@Router		/decoration/activity [get]

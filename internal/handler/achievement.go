@@ -39,6 +39,9 @@ func (h *OpsHandler) AchievementCreate(c *gin.Context) {
 //	@Summary	成就列表
 //	@Tags		成就
 //	@Produce	json
+//	@Param		keyword query string false "关键词（按名称/描述过滤）"
+//	@Param		sort_by query string false "排序字段" Enums(created_at, updated_at, sort, name)
+//	@Param		sort_order query string false "排序方向" Enums(asc, desc)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.AchievementDto}}
 //	@ID			AchievementController_findAll
 //	@Router		/achievement [get]

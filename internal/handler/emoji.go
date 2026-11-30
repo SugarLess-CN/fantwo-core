@@ -91,6 +91,18 @@ func (h *OpsHandler) EmojiUpload(c *gin.Context) {
 //	@Summary	表情列表
 //	@Tags		表情包
 //	@Produce	json
+//	@Param		page query int false "页码，默认 1" example(1)
+//	@Param		limit query int false "每页条数，默认 20" example(20)
+//	@Param		keyword query string false "关键词（名称/描述）"
+//	@Param		category query string false "分类"
+//	@Param		grouped query bool false "按分类分组"
+//	@Param		is_public query bool false "是否公开"
+//	@Param		only_favorites query bool false "只看收藏"
+//	@Param		status query string false "状态" Enums(active, inactive)
+//	@Param		type query string false "类型"
+//	@Param		user_id query string false "用户 ID"
+//	@Param		sort_by query string false "排序字段" Enums(created_at, updated_at, sort, name)
+//	@Param		sort_order query string false "排序方向" Enums(asc, desc)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.EmojiDto}}
 //	@ID			EmojiController_findAll
 //	@Router		/emoji [get]
@@ -213,6 +225,7 @@ func (h *OpsHandler) EmojiCategories(c *gin.Context) {
 //	@Summary	热门表情
 //	@Tags		表情包
 //	@Produce	json
+//	@Param		limit query int false "返回条数，默认 20" example(20)
 //	@Success	200	{object}	dto.ResponseBody{data=[]dto.EmojiDto}
 //	@ID			EmojiController_getPopular
 //	@Router		/emoji/popular/list [get]
@@ -231,6 +244,7 @@ func (h *OpsHandler) EmojiPopular(c *gin.Context) {
 //	@Tags		表情包
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Param		limit query int false "返回条数，默认 20" example(20)
 //	@Success	200	{object}	dto.ResponseBody{data=[]dto.EmojiDto}
 //	@ID			EmojiController_getRecent
 //	@Router		/emoji/recent/list [get]
@@ -253,6 +267,8 @@ func (h *OpsHandler) EmojiRecent(c *gin.Context) {
 //	@Tags		表情包
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Param		page query int false "页码，默认 1" example(1)
+//	@Param		limit query int false "每页条数，默认 20" example(20)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.EmojiDto}}
 //	@ID			EmojiController_getFavorites
 //	@Router		/emoji/favorites/list [get]
@@ -367,6 +383,11 @@ func (h *OpsHandler) EmojiPackCreate(c *gin.Context) {
 //	@Summary	表情包列表
 //	@Tags		表情包
 //	@Produce	json
+//	@Param		page query int false "页码，默认 1" example(1)
+//	@Param		limit query int false "每页条数，默认 20" example(20)
+//	@Param		keyword query string false "关键词"
+//	@Param		status query string false "状态" Enums(active, inactive)
+//	@Param		user_id query string false "用户 ID"
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.EmojiPackDto}}
 //	@ID			EmojiPackController_findAll
 //	@Router		/emoji/packs [get]

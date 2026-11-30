@@ -379,6 +379,9 @@ func (h *AuthHandler) GithubCallback(c *gin.Context) {
 //	@Summary	[已删除 2026-11-28] GitHub 回调（重定向模式）
 //	@Tags		用户认证
 //	@Produce	json
+//	@Param		code query string false "平台授权码"
+//	@Param		state query string false "防 CSRF state（/url 签发）"
+//	@Param		error query string false "平台错误码（用户拒绝授权时）"
 //	@Success	302	"重定向到前端，token 由 Location 的 query 携带（响应体为空，不是 JSON）"
 //	@Header		302	{string}	Location	"前端回调地址?token=<access>&error=<key>（失败时带 error；响应体为空，不返回 refresh_token）"
 //	@ID			UserController_githubOAuthRedirectCallback

@@ -197,6 +197,8 @@ var (
 	ErrForbidden = &Err{BizCode: BizForbidden, HTTP: http.StatusForbidden, Key: i18n.CommonForbidden}
 	// ErrNotFound 资源不存在（404 / 10004）。
 	ErrNotFound = &Err{BizCode: BizNotFound, HTTP: http.StatusNotFound, Key: i18n.CommonNotFound}
+	// ErrMethodNotAllowed 方法不允许（405 / 10004）。
+	ErrMethodNotAllowed = &Err{BizCode: BizNotFound, HTTP: http.StatusMethodNotAllowed, Key: i18n.CommonMethodNotAllowed}
 	// ErrConflict 资源冲突（409 / 10005）。
 	ErrConflict = &Err{BizCode: BizConflict, HTTP: http.StatusConflict, Key: i18n.CommonConflict}
 	// ErrTooManyRequests 限流（429 / 10006）。

@@ -7056,6 +7056,27 @@ paths:
   /achievement:
     get:
       operationId: AchievementController_findAll
+      parameters:
+      - description: 关键词（按名称/描述过滤）
+        in: query
+        name: keyword
+        type: string
+      - description: 排序字段
+        enum:
+        - created_at
+        - updated_at
+        - sort
+        - name
+        in: query
+        name: sort_by
+        type: string
+      - description: 排序方向
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_order
+        type: string
       produces:
       - application/json
       responses:
@@ -7864,6 +7885,22 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 关键词
+        in: query
+        name: keyword
+        type: string
+      - description: 分类 ID
+        in: query
+        name: category_id
+        type: string
+      - description: 类型
+        enum:
+        - all
+        - image
+        - video
+        in: query
+        name: type
+        type: string
       produces:
       - application/json
       responses:
@@ -8426,6 +8463,40 @@ paths:
   /banners:
     get:
       operationId: BannerController_findAll
+      parameters:
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
+      - description: 状态过滤（非管理员强制 active）
+        enum:
+        - active
+        - inactive
+        in: query
+        name: status
+        type: string
+      - description: 排序字段
+        enum:
+        - created_at
+        - updated_at
+        - sort
+        - title
+        in: query
+        name: sort_by
+        type: string
+      - description: 排序方向
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_order
+        type: string
       produces:
       - application/json
       responses:
@@ -10083,6 +10154,52 @@ paths:
   /decoration:
     get:
       operationId: DecorationController_findAll
+      parameters:
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
+      - description: 类型
+        enum:
+        - avatar_frame
+        - comment_bubble
+        - achievement_badge
+        in: query
+        name: type
+        type: string
+      - description: 状态
+        enum:
+        - active
+        - inactive
+        in: query
+        name: status
+        type: string
+      - description: 关键词（名称/描述）
+        in: query
+        name: keyword
+        type: string
+      - description: 排序字段
+        enum:
+        - created_at
+        - updated_at
+        - sort
+        - name
+        in: query
+        name: sort_by
+        type: string
+      - description: 排序方向
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_order
+        type: string
       produces:
       - application/json
       responses:
@@ -10225,6 +10342,17 @@ paths:
   /decoration/achievement-badges/my:
     get:
       operationId: DecorationController_getMyAchievementBadges
+      parameters:
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -10263,6 +10391,21 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 状态
+        enum:
+        - active
+        - inactive
+        in: query
+        name: status
+        type: string
+      - description: 类型
+        enum:
+        - avatar_frame
+        - comment_bubble
+        - achievement_badge
+        in: query
+        name: type
+        type: string
       produces:
       - application/json
       responses:
@@ -10589,6 +10732,24 @@ paths:
         name: user_id
         required: true
         type: string
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
+      - description: 类型
+        enum:
+        - avatar_frame
+        - comment_bubble
+        - achievement_badge
+        in: query
+        name: type
+        type: string
       produces:
       - application/json
       responses:
@@ -10636,6 +10797,25 @@ paths:
   /decoration/user/my:
     get:
       operationId: DecorationController_getMyDecorations
+      parameters:
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
+      - description: 类型
+        enum:
+        - avatar_frame
+        - comment_bubble
+        - achievement_badge
+        in: query
+        name: type
+        type: string
       produces:
       - application/json
       responses:
@@ -10663,6 +10843,68 @@ paths:
   /emoji:
     get:
       operationId: EmojiController_findAll
+      parameters:
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
+      - description: 关键词（名称/描述）
+        in: query
+        name: keyword
+        type: string
+      - description: 分类
+        in: query
+        name: category
+        type: string
+      - description: 按分类分组
+        in: query
+        name: grouped
+        type: boolean
+      - description: 是否公开
+        in: query
+        name: is_public
+        type: boolean
+      - description: 只看收藏
+        in: query
+        name: only_favorites
+        type: boolean
+      - description: 状态
+        enum:
+        - active
+        - inactive
+        in: query
+        name: status
+        type: string
+      - description: 类型
+        in: query
+        name: type
+        type: string
+      - description: 用户 ID
+        in: query
+        name: user_id
+        type: string
+      - description: 排序字段
+        enum:
+        - created_at
+        - updated_at
+        - sort
+        - name
+        in: query
+        name: sort_by
+        type: string
+      - description: 排序方向
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_order
+        type: string
       produces:
       - application/json
       responses:
@@ -10901,6 +11143,17 @@ paths:
   /emoji/favorites/list:
     get:
       operationId: EmojiController_getFavorites
+      parameters:
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -10928,6 +11181,32 @@ paths:
   /emoji/packs:
     get:
       operationId: EmojiPackController_findAll
+      parameters:
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
+      - description: 关键词
+        in: query
+        name: keyword
+        type: string
+      - description: 状态
+        enum:
+        - active
+        - inactive
+        in: query
+        name: status
+        type: string
+      - description: 用户 ID
+        in: query
+        name: user_id
+        type: string
       produces:
       - application/json
       responses:
@@ -11174,6 +11453,12 @@ paths:
   /emoji/popular/list:
     get:
       operationId: EmojiController_getPopular
+      parameters:
+      - description: 返回条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -11194,6 +11479,12 @@ paths:
   /emoji/recent/list:
     get:
       operationId: EmojiController_getRecent
+      parameters:
+      - description: 返回条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -11298,6 +11589,17 @@ paths:
   /invite/earnings:
     get:
       operationId: InviteController_getMyInviteEarnings
+      parameters:
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
       produces:
       - application/json
       responses:
@@ -11318,6 +11620,29 @@ paths:
   /invite/my:
     get:
       operationId: InviteController_getMyInvites
+      parameters:
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
+      - description: 关键词（邀请码/备注）
+        in: query
+        name: keyword
+        type: string
+      - description: 状态
+        enum:
+        - active
+        - inactive
+        - used
+        in: query
+        name: status
+        type: string
       produces:
       - application/json
       responses:
@@ -13085,6 +13410,17 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 类型
+        enum:
+        - earn
+        - spend
+        in: query
+        name: type
+        type: string
+      - description: 来源
+        in: query
+        name: source
+        type: string
       produces:
       - application/json
       responses:
@@ -13123,6 +13459,21 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 类型
+        enum:
+        - earn
+        - spend
+        in: query
+        name: type
+        type: string
+      - description: 来源
+        in: query
+        name: source
+        type: string
+      - description: 用户 ID
+        in: query
+        name: user_id
+        type: string
       produces:
       - application/json
       responses:
@@ -13194,6 +13545,17 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 类型
+        enum:
+        - earn
+        - spend
+        in: query
+        name: type
+        type: string
+      - description: 来源
+        in: query
+        name: source
+        type: string
       produces:
       - application/json
       responses:
@@ -13682,6 +14044,61 @@ paths:
   /report:
     get:
       operationId: ReportController_findAll
+      parameters:
+      - description: 页码，默认 1
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - description: 每页条数，默认 20
+        example: 20
+        in: query
+        name: limit
+        type: integer
+      - description: 关键词（举报内容/备注）
+        in: query
+        name: keyword
+        type: string
+      - description: 类型
+        enum:
+        - article
+        - comment
+        - user
+        in: query
+        name: type
+        type: string
+      - description: 状态
+        enum:
+        - pending
+        - approved
+        - rejected
+        in: query
+        name: status
+        type: string
+      - description: 分类
+        in: query
+        name: category
+        type: string
+      - description: 举报人 ID
+        in: query
+        name: reporter_id
+        type: string
+      - description: 排序字段
+        enum:
+        - created_at
+        - updated_at
+        - sort
+        - title
+        in: query
+        name: sort_by
+        type: string
+      - description: 排序方向
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_order
+        type: string
       produces:
       - application/json
       responses:
@@ -14447,21 +14864,26 @@ paths:
     get:
       operationId: SearchController_searchUsers
       parameters:
-      - description: 用户名/昵称关键字 example(alice)
+      - description: 用户名/昵称关键字
         example: alice
         in: query
         name: keyword
         type: string
-      - description: 页码 example(1)
+      - description: 页码
         example: 1
         in: query
         name: page
         type: integer
-      - description: 每页条数 example(10)
+      - description: 每页条数
         example: 10
         in: query
         name: limit
         type: integer
+      - description: 用户名
+        example: testuser1
+        in: query
+        name: username
+        type: string
       produces:
       - application/json
       responses:
@@ -14518,6 +14940,11 @@ paths:
         in: query
         name: end_date
         type: string
+      - description: 统计天数，默认 7
+        example: 7
+        in: query
+        name: days
+        type: integer
       produces:
       - application/json
       responses:
@@ -14869,6 +15296,22 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 排序字段
+        enum:
+        - created_at
+        - updated_at
+        - size
+        - original_name
+        in: query
+        name: sort_by
+        type: string
+      - description: 排序方向
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_order
+        type: string
       produces:
       - application/json
       responses:
@@ -15094,6 +15537,16 @@ paths:
         name: body
         schema:
           $ref: '#/definitions/dto.MigrationProcessRequest'
+      - description: 每批处理条数，默认 100
+        example: 100
+        in: query
+        name: limit
+        type: integer
+      - description: 只统计不写库
+        example: false
+        in: query
+        name: dry_run
+        type: boolean
       produces:
       - application/json
       responses:
@@ -15179,6 +15632,11 @@ paths:
         example: 风景
         in: query
         name: keyword
+        type: string
+      - description: 用户名
+        example: testuser1
+        in: query
+        name: username
         type: string
       produces:
       - application/json
@@ -15372,6 +15830,11 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 用户名关键字
+        example: testuser1
+        in: query
+        name: keyword
+        type: string
       produces:
       - application/json
       responses:
@@ -15433,6 +15896,11 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 用户名关键字
+        example: testuser1
+        in: query
+        name: keyword
+        type: string
       produces:
       - application/json
       responses:
@@ -15619,6 +16087,13 @@ paths:
         example: PUBLISHED
         in: query
         name: status
+        type: string
+      - description: 认证类型
+        enum:
+        - personal
+        - enterprise
+        in: query
+        name: type
         type: string
       produces:
       - application/json
@@ -16217,6 +16692,19 @@ paths:
     get:
       deprecated: true
       operationId: UserController_githubOAuthRedirectCallback
+      parameters:
+      - description: 平台授权码
+        in: query
+        name: code
+        type: string
+      - description: 防 CSRF state（/url 签发）
+        in: query
+        name: state
+        type: string
+      - description: 平台错误码（用户拒绝授权时）
+        in: query
+        name: error
+        type: string
       produces:
       - application/json
       responses:
@@ -16312,6 +16800,19 @@ paths:
     get:
       deprecated: true
       operationId: QqOAuthController_webRedirect
+      parameters:
+      - description: 平台授权码
+        in: query
+        name: code
+        type: string
+      - description: 防 CSRF state（/url 签发）
+        in: query
+        name: state
+        type: string
+      - description: 平台错误码（用户拒绝授权时）
+        in: query
+        name: error
+        type: string
       produces:
       - application/json
       responses:
@@ -16409,6 +16910,19 @@ paths:
     get:
       deprecated: true
       operationId: WechatOAuthController_webRedirect
+      parameters:
+      - description: 平台授权码
+        in: query
+        name: code
+        type: string
+      - description: 防 CSRF state（/url 签发）
+        in: query
+        name: state
+        type: string
+      - description: 平台错误码（用户拒绝授权时）
+        in: query
+        name: error
+        type: string
       produces:
       - application/json
       responses:
@@ -16844,6 +17358,11 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 统计天数，默认 30
+        example: 30
+        in: query
+        name: days
+        type: integer
       produces:
       - application/json
       responses:
@@ -16937,6 +17456,13 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: 类型
+        enum:
+        - earn
+        - spend
+        in: query
+        name: type
+        type: string
       produces:
       - application/json
       responses:

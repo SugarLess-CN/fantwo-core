@@ -181,6 +181,9 @@ func (h *ArticleHandler) HotSearch(c *gin.Context) {
 //	@Produce	json
 //	@Param		page query integer false "页码" example(1)
 //	@Param		limit query integer false "每页条数" example(10)
+//	@Param		keyword query string false "关键词"
+//	@Param		category_id query string false "分类 ID"
+//	@Param		type query string false "类型" Enums(all, image, video)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.ArticleDto}}
 //	@ID			ArticleController_findByAuthor
 //	@Router		/article/author/{id} [get]
