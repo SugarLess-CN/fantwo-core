@@ -244,6 +244,12 @@ def _build_200_example(path, method, schema):
                     "email": "test@picart.com", "avatar": "",
                     "roles": ["user"], "points_balance": 150,
                     "created_at": now, "updated_at": now}
+        # 热搜词必须在 article 分支**之前**判定（2026-11-28 收口修复）：
+        # "/article/hot-search" 含 "article" 会被文章分支吃掉，示例写成文章列表；
+        # 实际接口返回的是热词对象数组，示例错了前端照抄就解析不出内容。
+        if 'hot-search' in pp or 'hot_search' in pp or pp.endswith('/hot'):
+            return [{"keyword": "风景", "count": 12},
+                    {"keyword": "美食", "count": 9}]
         if 'article' in pp:
             if '{id}' in p or '{article_id}' in p:
                 return {"id": "4be83182-c0f1", "title": "Sample Article",
@@ -274,6 +280,12 @@ def _build_200_example(path, method, schema):
         if 'role' in pp or 'permission' in pp: return {"list": [], "total": 0}
         if 'decoration' in pp: return {"list": [], "total": 0}
         if 'emoji' in pp: return {"list": [], "total": 0}
+        # 私信列表/历史：游标分页 {data,list,meta}（2026-11-28 收口修复）：
+        # 老分支只给 {list,total} 是**旧结构残留**，真实接口的 ConversationListDto /
+        # PrivateHistoryDto 含 data/list/meta 三个字段，示例漏掉 data 和 meta 会误导前端。
+        if 'private/conversations' in pp or 'private/conversations/' in pp or 'private/' in pp:
+            return {"data": [], "list": [],
+                    "meta": {"limit": 20, "has_more": False, "next_cursor": ""}}
         if 'message' in pp: return {"list": [], "total": 0}
         if 'stats' in pp: return {"overview": {}, "trends": []}
         if 'banner' in pp or 'banners' in pp: return {"list": [], "total": 0}
