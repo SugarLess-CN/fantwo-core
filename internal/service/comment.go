@@ -12,6 +12,7 @@ import (
 	"github.com/SugarLess-CN/fantwo-core/internal/repository"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // ---------- 评论请求 DTO ----------
@@ -207,19 +208,34 @@ func (s *CommentService) Create(ctx context.Context, actor Actor, req CreateComm
 		}
 		c.ParentID = req.ParentID
 		c.RootID = resolveCommentRootID(parent)
-	} else {
-		// 一级评论：分配楼层号
-		max, err := s.repo.MaxFloor(ctx, req.ArticleID)
-		if err != nil {
-			s.log.Error("查询楼层失败", zap.Error(err))
-			return nil, errcode.ErrInternal
-		}
-		c.Floor = nextCommentFloor(max)
 	}
 
 	err := s.repo.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		repo := s.repo.WithTx(tx)
 		articleRepo := repository.NewArticleRepository(tx)
+
+		// 一级评论：在事务内分配楼层号（2026-11-30 修复并发安全）
+		//
+		// 原实现 MaxFloor 在事务外查 → 两个并发一级评论读到同样的 MAX(floor)
+		// → 都写 max+1 → 楼层重复。对齐原仓库 comment.service.ts:565-570：
+		// 顶层评论加 setLock("pessimistic_write") 锁 article 行再算 floor。
+		// 回复不锁（不需要分配楼层号，不互相阻塞）。
+		if c.RootID == nil {
+			// 锁 article 行（SELECT ... FOR UPDATE），防并发分配相同楼层
+			var article model.Article
+			if err := tx.WithContext(ctx).
+				Clauses(clause.Locking{Strength: "UPDATE"}).
+				Where("id = ?", req.ArticleID).
+				First(&article).Error; err != nil {
+				return err
+			}
+			max, err := repo.MaxFloor(ctx, req.ArticleID)
+			if err != nil {
+				return err
+			}
+			c.Floor = nextCommentFloor(max)
+		}
+
 		if err := repo.Create(ctx, c); err != nil {
 			return err
 		}
