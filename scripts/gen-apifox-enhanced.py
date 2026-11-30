@@ -267,7 +267,7 @@ def _build_200_example(path, method, schema):
         if 'upload' in pp:
             if 'config' in pp: return {"storage": {"type": "local"}, "max_size": {"image": {"mb": 20}}}
             return {"id": "up-1", "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png", "size": 1024}
+                    "url": "/uploads/2026/11/24/file.png", "size": 1024}
         if 'search' in pp: return {"list": [], "meta": {"total": 0, "page": 1, "limit": 10, "total_pages": 0}}
         if 'points' in pp: return {"balance": 150, "transactions": []}
         if 'order' in pp or 'payment' in pp: return {"id": "ord-1", "status": "PENDING", "amount": 10}
@@ -291,8 +291,28 @@ def _build_200_example(path, method, schema):
     if data_schema and not data:
         data = {k: _fake_value(v) for k, v in data_schema.items()}
 
+    # 形状对齐 schema（2026-11-28 收口修复）：
+    # 有 21 个接口的 schema 是 `data: T[]`，但 fake_data 按关键词返回的是**对象**，
+    # 示例就成了 `"data": {...}` —— 交接单 §三.2 点名的问题（前端照示例调试会取错层级）。
+    # 这里按 schema 里的 data 类型强制规整，比在每个 fake_data 分支里判断更可靠。
+    if _schema_data_is_array(schema) and isinstance(data, dict):
+        data = [data]
+
     return {"data": data, "message": "Success", "status_code": 0,
             "trace_id": trace, "timestamp": ts}
+
+
+def _schema_data_is_array(schema):
+    """判断响应 schema 里的 `data` 是不是数组类型（兼容 allOf 包装）。"""
+    if not isinstance(schema, dict):
+        return False
+    # 常见形态：swag 的 ResponseBody 被转成 allOf[ResponseBody, {properties:{data:[...]}}]
+    for cand in (schema, *[x for x in (schema.get('allOf') or []) if isinstance(x, dict)]):
+        props = cand.get('properties') or {}
+        d = props.get('data')
+        if isinstance(d, dict) and d.get('type') == 'array':
+            return True
+    return False
 
 
 def _fake_value(prop):

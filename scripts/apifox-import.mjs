@@ -34,7 +34,17 @@ async function apifoxImport(openapiDoc) {
   const url = `${API_BASE}/v1/projects/${PROJECT_ID}/import-openapi`;
   const body = JSON.stringify({
     input: JSON.stringify(openapiDoc),  // 关键：字符串不是对象
-    // endpointOverwriteBehavior：接口按方法+路径合并（保留 Apifox 里手工加的说明/示例）
+    // endpointOverwriteBehavior：**必须 OVERWRITE_EXISTING**（2026-11-28 修正）。
+    //
+    // 曾经用 AUTO_MERGE「保留 Apifox 里手工加的说明/示例」，副作用是：
+    // **代码里生成的示例改了，Apifox 永远同步不过去** —— 实测 /upload/avatar
+    // 的 200 示例在 Apifox 侧一直是旧的 `data: {...}` + `/api/v1/uploads/...`，
+    // 而代码里已改成 `data: [...]` + `/uploads/...`。
+    // 示例会被前端当契约照抄，同步不过去等于前端永远看到过时结构。
+    //
+    // 决策依据：**代码是唯一事实源**。我们的 spec 全部由 swag + 转换器生成，
+    // 不存在「Apifox 侧手工维护」的东西需要保护。在 Apifox 界面手改的内容
+    // 下次导入会丢 —— 这是预期行为，改代码才是正确路径。
     //
     // schemaOverwriteBehavior 必须显式给 OVERWRITE_EXISTING —— 这是 DTO 同步的关键。
     // 不写它时 Apifox 用默认策略，实测**不会更新已存在的数据模型**：
@@ -44,7 +54,7 @@ async function apifoxImport(openapiDoc) {
     // 选 OVERWRITE_EXISTING 的理由：schema 由 swag 从代码生成，代码是唯一事实源，
     // 不存在「Apifox 侧手工改过 schema 需要保护」的场景。
     options: {
-      endpointOverwriteBehavior: 'AUTO_MERGE',
+      endpointOverwriteBehavior: 'OVERWRITE_EXISTING',
       schemaOverwriteBehavior: 'OVERWRITE_EXISTING',
       updateFolderOfChangedEndpoint: true,
     },

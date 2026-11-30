@@ -4890,23 +4890,25 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [
-                      {
-                        "id": "4be83182",
-                        "title": "Sample Article",
-                        "author_name": "testuser1",
-                        "likes": 5,
-                        "created_at": "2026-11-24T12:00:00+08:00"
+                  "data": [
+                    {
+                      "list": [
+                        {
+                          "id": "4be83182",
+                          "title": "Sample Article",
+                          "author_name": "testuser1",
+                          "likes": 5,
+                          "created_at": "2026-11-24T12:00:00+08:00"
+                        }
+                      ],
+                      "meta": {
+                        "total": 15,
+                        "page": 1,
+                        "limit": 10,
+                        "total_pages": 2
                       }
-                    ],
-                    "meta": {
-                      "total": 15,
-                      "page": 1,
-                      "limit": 10,
-                      "total_pages": 2
                     }
-                  },
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -7387,23 +7389,25 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [
-                      {
-                        "id": "4be83182",
-                        "title": "Sample Article",
-                        "author_name": "testuser1",
-                        "likes": 5,
-                        "created_at": "2026-11-24T12:00:00+08:00"
+                  "data": [
+                    {
+                      "list": [
+                        {
+                          "id": "4be83182",
+                          "title": "Sample Article",
+                          "author_name": "testuser1",
+                          "likes": 5,
+                          "created_at": "2026-11-24T12:00:00+08:00"
+                        }
+                      ],
+                      "meta": {
+                        "total": 15,
+                        "page": 1,
+                        "limit": 10,
+                        "total_pages": 2
                       }
-                    ],
-                    "meta": {
-                      "total": 15,
-                      "page": 1,
-                      "limit": 10,
-                      "total_pages": 2
                     }
-                  },
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -8121,23 +8125,25 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [
-                      {
-                        "id": "4be83182",
-                        "title": "Sample Article",
-                        "author_name": "testuser1",
-                        "likes": 5,
-                        "created_at": "2026-11-24T12:00:00+08:00"
+                  "data": [
+                    {
+                      "list": [
+                        {
+                          "id": "4be83182",
+                          "title": "Sample Article",
+                          "author_name": "testuser1",
+                          "likes": 5,
+                          "created_at": "2026-11-24T12:00:00+08:00"
+                        }
+                      ],
+                      "meta": {
+                        "total": 15,
+                        "page": 1,
+                        "limit": 10,
+                        "total_pages": 2
                       }
-                    ],
-                    "meta": {
-                      "total": 15,
-                      "page": 1,
-                      "limit": 10,
-                      "total_pages": 2
                     }
-                  },
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -8461,15 +8467,17 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "id": "4be83182-c0f1",
-                    "title": "Sample Article",
-                    "content": "Article content here.",
-                    "status": "PUBLISHED",
-                    "likes": 5,
-                    "comment_count": 3,
-                    "created_at": "2026-11-24T12:00:00+08:00"
-                  },
+                  "data": [
+                    {
+                      "id": "4be83182-c0f1",
+                      "title": "Sample Article",
+                      "content": "Article content here.",
+                      "status": "PUBLISHED",
+                      "likes": 5,
+                      "comment_count": 3,
+                      "created_at": "2026-11-24T12:00:00+08:00"
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -26471,9 +26479,11 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "success": true
-                  },
+                  "data": [
+                    {
+                      "success": true
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -27787,9 +27797,11 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "success": true
-                  },
+                  "data": [
+                    {
+                      "success": true
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -36196,10 +36208,12 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [],
-                    "total": 0
-                  },
+                  "data": [
+                    {
+                      "list": [],
+                      "total": 0
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -41905,10 +41919,12 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [],
-                    "total": 0
-                  },
+                  "data": [
+                    {
+                      "list": [],
+                      "total": 0
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -45308,10 +45324,12 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [],
-                    "total": 0
-                  },
+                  "data": [
+                    {
+                      "list": [],
+                      "total": 0
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -45635,10 +45653,12 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [],
-                    "total": 0
-                  },
+                  "data": [
+                    {
+                      "list": [],
+                      "total": 0
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -45962,7 +45982,7 @@
                   "data": {
                     "id": "up-1",
                     "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
+                    "url": "/uploads/2026/11/24/file.png",
                     "size": 1024
                   },
                   "message": "Success",
@@ -58211,11 +58231,13 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "id": "ord-1",
-                    "status": "PENDING",
-                    "amount": 10
-                  },
+                  "data": [
+                    {
+                      "id": "ord-1",
+                      "status": "PENDING",
+                      "amount": 10
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -62850,10 +62872,12 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [],
-                    "total": 0
-                  },
+                  "data": [
+                    {
+                      "list": [],
+                      "total": 0
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -63510,10 +63534,12 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [],
-                    "total": 0
-                  },
+                  "data": [
+                    {
+                      "list": [],
+                      "total": 0
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -64852,10 +64878,12 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "balance": 150,
-                    "transactions": []
-                  },
+                  "data": [
+                    {
+                      "balance": 150,
+                      "transactions": []
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -68202,10 +68230,12 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "balance": 150,
-                    "transactions": []
-                  },
+                  "data": [
+                    {
+                      "balance": 150,
+                      "transactions": []
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -76568,10 +76598,12 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [],
-                    "total": 0
-                  },
+                  "data": [
+                    {
+                      "list": [],
+                      "total": 0
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -77228,10 +77260,12 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "list": [],
-                    "total": 0
-                  },
+                  "data": [
+                    {
+                      "list": [],
+                      "total": 0
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -87397,7 +87431,7 @@
                   "data": {
                     "id": "up-1",
                     "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
+                    "url": "/uploads/2026/11/24/file.png",
                     "size": 1024
                   },
                   "message": "Success",
@@ -87744,12 +87778,14 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "id": "up-1",
-                    "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
-                    "size": 1024
-                  },
+                  "data": [
+                    {
+                      "id": "up-1",
+                      "path": "uploads/2026/11/24/file.png",
+                      "url": "/uploads/2026/11/24/file.png",
+                      "size": 1024
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -88416,7 +88452,7 @@
                   "data": {
                     "id": "up-1",
                     "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
+                    "url": "/uploads/2026/11/24/file.png",
                     "size": 1024
                   },
                   "message": "Success",
@@ -88753,12 +88789,14 @@
                   ]
                 },
                 "example": {
-                  "data": {
-                    "id": "up-1",
-                    "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
-                    "size": 1024
-                  },
+                  "data": [
+                    {
+                      "id": "up-1",
+                      "path": "uploads/2026/11/24/file.png",
+                      "url": "/uploads/2026/11/24/file.png",
+                      "size": 1024
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -89107,7 +89145,7 @@
                   "data": {
                     "id": "up-1",
                     "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
+                    "url": "/uploads/2026/11/24/file.png",
                     "size": 1024
                   },
                   "message": "Success",
@@ -89445,7 +89483,7 @@
                   "data": {
                     "id": "up-1",
                     "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
+                    "url": "/uploads/2026/11/24/file.png",
                     "size": 1024
                   },
                   "message": "Success",
@@ -89782,7 +89820,7 @@
                   "data": {
                     "id": "up-1",
                     "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
+                    "url": "/uploads/2026/11/24/file.png",
                     "size": 1024
                   },
                   "message": "Success",
@@ -90119,7 +90157,7 @@
                   "data": {
                     "id": "up-1",
                     "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
+                    "url": "/uploads/2026/11/24/file.png",
                     "size": 1024
                   },
                   "message": "Success",
@@ -90445,7 +90483,7 @@
                   "data": {
                     "id": "up-1",
                     "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
+                    "url": "/uploads/2026/11/24/file.png",
                     "size": 1024
                   },
                   "message": "Success",
@@ -90782,7 +90820,7 @@
                   "data": {
                     "id": "up-1",
                     "path": "uploads/2026/11/24/file.png",
-                    "url": "/api/v1/uploads/2026/11/24/file.png",
+                    "url": "/uploads/2026/11/24/file.png",
                     "size": 1024
                   },
                   "message": "Success",
@@ -94803,7 +94841,9 @@
                   ]
                 },
                 "example": {
-                  "data": {},
+                  "data": [
+                    {}
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -107585,7 +107625,9 @@
                   ]
                 },
                 "example": {
-                  "data": {},
+                  "data": [
+                    {}
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
