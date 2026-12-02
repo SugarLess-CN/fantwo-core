@@ -34,22 +34,35 @@ import (
 // service 层只声明「按用户/全体推送」两个原语，具体落到 gorilla hub。
 type MsgPublisher struct {
 	Gateway *ws.MsgGateway
+	// SIO socket.io 网关（2026-12-02）。两种协议的连接各自在各自的房间系统里，
+	// **互不可见** —— 推送必须两边都发，否则 App（socket.io）收不到 REST 发出的私信。
+	SIO *ws.SIOGateway
 }
 
-// SendToUser 定向推送。
+// SendToUser 定向推送（两种协议都发）。
 func (p *MsgPublisher) SendToUser(userID, event string, data interface{}) {
-	if p == nil || p.Gateway == nil {
+	if p == nil {
 		return
 	}
-	p.Gateway.SendToUser(userID, event, data)
+	if p.Gateway != nil {
+		p.Gateway.SendToUser(userID, event, data)
+	}
+	if p.SIO != nil {
+		p.SIO.SendToUser(userID, event, data)
+	}
 }
 
-// Broadcast 全体推送。
+// Broadcast 全体推送（两种协议都发）。
 func (p *MsgPublisher) Broadcast(event string, data interface{}) {
-	if p == nil || p.Gateway == nil {
+	if p == nil {
 		return
 	}
-	p.Gateway.Broadcast(event, data)
+	if p.Gateway != nil {
+		p.Gateway.Broadcast(event, data)
+	}
+	if p.SIO != nil {
+		p.SIO.Broadcast(event, data)
+	}
 }
 
 // MsgWSAuth 由 jwtx 签发的 token 还原连接态用户（WS 鉴权，对齐源端 handleConnection）。

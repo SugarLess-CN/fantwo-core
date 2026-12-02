@@ -75,20 +75,65 @@ func NewMsgGateway(hub *Hub, auth MsgAuthFunc, dispatch MsgDispatchFunc, presenc
 	return &MsgGateway{Hub: hub, Auth: auth, Dispatch: dispatch, Presence: presence}
 }
 
+// MsgEmitter 连接级推送后端。原生 WebSocket 与 socket.io 各实现一份，
+// 让 MsgContext 的推送原语与传输协议解耦（2026-12-02 socket.io 适配）。
+type MsgEmitter interface {
+	// Emit 回帧给当前连接。
+	Emit(event string, data interface{})
+	// Join / Leave 操作当前连接的房间。
+	Join(room string)
+	Leave(room string)
+}
+
 // MsgContext 单次客户端事件的处理上下文（提供推送原语给 Dispatch 实现）。
+//
+// 传输无关：Emit/Join/Leave 经 MsgEmitter 分发，原生 WebSocket 与 socket.io 共用同一套
+// Dispatch 业务代码（handler/message_ws.go 不感知协议）。
 type MsgContext struct {
 	gateway *MsgGateway
 	client  *Client
+	emitter MsgEmitter
+	Hub     *Hub
 	User    MsgUser
+	// DeviceID 连接带来的设备标识（presence 心跳续期用）；两种协议都填。
+	DeviceID string
 }
 
 // Emit 回帧给当前连接（对应 socket.on 收到的事件）。
 func (x *MsgContext) Emit(event string, data interface{}) {
+	if x.emitter == nil {
+		return
+	}
+	x.emitter.Emit(event, data)
+}
+
+// Join 当前连接加入房间。
+func (x *MsgContext) Join(room string) {
+	if x.emitter == nil {
+		return
+	}
+	x.emitter.Join(room)
+}
+
+// Leave 当前连接离开房间。
+func (x *MsgContext) Leave(room string) {
+	if x.emitter == nil {
+		return
+	}
+	x.emitter.Leave(room)
+}
+
+// wsEmitter 原生 WebSocket 的推送后端。
+type wsEmitter struct{ client *Client }
+
+func (e wsEmitter) Emit(event string, data interface{}) {
 	select {
-	case x.client.send <- Frame{Event: event, Data: data}:
+	case e.client.send <- Frame{Event: event, Data: data}:
 	default: // 发送缓冲满则丢弃（慢消费者）
 	}
 }
+func (e wsEmitter) Join(room string)  { e.client.hub.JoinRoom(e.client, room) }
+func (e wsEmitter) Leave(room string) { e.client.hub.leaveRoom(e.client, room) }
 
 // EmitError 回 error 帧（对齐源端 {message, code}）。
 func (x *MsgContext) EmitError(code, message string) {
@@ -97,26 +142,26 @@ func (x *MsgContext) EmitError(code, message string) {
 
 // SendToUser 定向推送（多端全部命中，等价 socket.io .to(uid).emit）。
 func (x *MsgContext) SendToUser(userID, event string, data interface{}) {
-	if x.gateway == nil || x.gateway.Hub == nil || userID == "" {
+	if x.Hub == nil || userID == "" {
 		return
 	}
-	x.gateway.Hub.SendToUser(userID, Frame{Event: event, Data: data})
+	x.Hub.SendToUser(userID, Frame{Event: event, Data: data})
 }
 
 // Broadcast 全体推送（等价 socket.io server.emit）。
 func (x *MsgContext) Broadcast(event string, data interface{}) {
-	if x.gateway == nil || x.gateway.Hub == nil {
+	if x.Hub == nil {
 		return
 	}
-	x.gateway.Hub.Broadcast(Frame{Event: event, Data: data})
+	x.Hub.Broadcast(Frame{Event: event, Data: data})
 }
 
 // SendToRoom 房间推送（presence 房间用）。
 func (x *MsgContext) SendToRoom(room, event string, data interface{}) {
-	if x.gateway == nil || x.gateway.Hub == nil || room == "" {
+	if x.Hub == nil || room == "" {
 		return
 	}
-	x.gateway.Hub.SendToRoom(room, Frame{Event: event, Data: data})
+	x.Hub.SendToRoom(room, Frame{Event: event, Data: data})
 }
 
 // SendToUser 网关级定向推送（供 service 的 MessagePublisher 适配器复用）。
@@ -200,7 +245,10 @@ func (g *MsgGateway) readLoop(client *Client, user MsgUser) {
 		}
 	}()
 
-	ctx := &MsgContext{gateway: g, client: client, User: user}
+	ctx := &MsgContext{
+		gateway: g, client: client, User: user,
+		Hub: g.Hub, emitter: wsEmitter{client: client}, DeviceID: client.DeviceID,
+	}
 
 	for {
 		var in InFrame

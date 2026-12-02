@@ -48,6 +48,19 @@ func RegisterMessageRoutes(v1 *gin.RouterGroup, engine *gin.Engine, opt Option) 
 
 	// 2) WS 端点（token 走 query/header，源端同语义；不走 JWT 中间件）
 	v1.GET("/ws-message", gateway.Handler)
+	// socket.io 协议端点（2026-12-02 用户指定：后端支持 socket.io）。
+	//
+	// App 连的是 /socket.io/?EIO=4（socket.io v4 线协议），与原生 WebSocket 帧格式不同。
+	// 复用同一个 hub / Auth / Dispatch / Presence —— 业务代码一份，两种协议的客户端都能连，
+	// 且 REST 发私信时 Hub.SendToUser 能同时推到两边。
+	//
+	// 必须用 Any：Engine.IO 握手先走 HTTP 长轮询（GET + POST /socket.io/），再升级 WebSocket。
+	sio := ws.NewSIOGateway(hub, gateway.Auth, gateway.Dispatch, presenceAdapter{presenceSvc}, "/socket.io/")
+	publisher.SIO = sio
+	// 只注册通配这一条：gin 不允许 "/socket.io/" 与 "/socket.io/*path" 并存（启动 panic），
+	// 而 *path 可匹配空串，/socket.io/ 与 /socket.io/?EIO=4 都能命中。
+	engine.Any("/socket.io/*path", gin.WrapH(sio.Handler()))
+
 	// 兼容原客户端：根路径 /ws-message（原 NestJS namespace 位置）。
 	// 注意必须拿 engine 注册 —— 实测 v1.Group("..") 会被 gin 拼成 /api/ws-message，
 	// 不是根路径，别用那个写法。

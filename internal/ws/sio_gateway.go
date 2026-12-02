@@ -1,0 +1,308 @@
+// Package ws —— socket.io 适配器（2026-12-02 用户指定：后端支持 socket.io）。
+//
+// 为什么需要它：移动端连的是 `/socket.io/?EIO=4`（socket.io v4 协议），
+// 而本包此前只有原生 WebSocket 网关（/ws-message，自定义 {"event","data"} 帧）。
+// 两者**线协议不同**：socket.io 先走 Engine.IO 握手（握手包 / 心跳 / 升级），
+// 再在其上跑 Socket.IO 的 packet。原生 WebSocket 服务端收到这些帧只会解析失败。
+// 线上实测：App 连 /socket.io/ 重试十几次全 404 → WS 从未连上 → 私信发不出去。
+//
+// 设计原则：**业务逻辑零改动**。本文件只做「协议转换 + 连接生命周期」，
+// 复用 MsgGateway 的三个回调（Auth / Dispatch / Presence）与同一个 Hub：
+//   - 鉴权：socket.io 的 handshake.auth.token / handshake.query.token
+//   - 房间：socket.io 原生房间（socket.Join），等价原生的 Hub.JoinRoom
+//   - 定向推送：Hub.SendToUser —— 让 REST 发私信时的推送同时到达两种协议的客户端
+//   - 事件：客户端 emit(event, payload[, ack]) → Dispatch；ack 对应源端 @SubscribeMessage 的 return
+//
+// 线程安全：socket.io 回调在库的 goroutine 里执行；Hub 的 channel 是线程安全的。
+package ws
+
+import (
+	"encoding/json"
+	"strings"
+	"sync"
+	"time"
+
+	"net/http"
+
+	"github.com/zishang520/socket.io/servers/socket/v3"
+)
+
+// SIOGateway socket.io 协议的消息网关。
+type SIOGateway struct {
+	Hub      *Hub
+	Auth     MsgAuthFunc
+	Dispatch MsgDispatchFunc
+	Presence MsgPresenceHook
+
+	io     *socket.Server
+	nsp    socket.Namespace
+	mu     sync.Mutex
+	bySock map[string]*sioConn // socketID → 连接态（断开时清理用）
+}
+
+// sioConn 单条 socket.io 连接的登记信息。
+type sioConn struct {
+	socketID string
+	userID   string
+	deviceID string
+}
+
+// NewSIOGateway 构造 socket.io 网关。path 是 Engine.IO 路径（原 NestJS 默认 /socket.io/）。
+func NewSIOGateway(hub *Hub, auth MsgAuthFunc, dispatch MsgDispatchFunc, presence MsgPresenceHook, path string) *SIOGateway {
+	if path == "" {
+		path = "/socket.io/"
+	}
+	g := &SIOGateway{
+		Hub: hub, Auth: auth, Dispatch: dispatch, Presence: presence,
+		bySock: make(map[string]*sioConn),
+	}
+	g.io = socket.NewServer(nil, nil)
+	// 对齐原 NestJS @WebSocketGateway({ namespace: "/ws-message", path: "/socket.io/" })：
+	// App 连 /socket.io/ 后在 handshake 里带 namespace "/ws-message"。
+	g.nsp = g.io.Of("/ws-message", nil)
+
+	// 连接级中间件：鉴权在 connection 事件之前完成，失败则拒绝（客户端收到 connect_error）。
+	g.nsp.Use(func(s *socket.Socket, next func(*socket.ExtendedError)) {
+		hs := s.Handshake()
+		token := handshakeToken(hs)
+		if token == "" {
+			next(socket.NewExtendedError("Please log in first", map[string]any{"status_code": 401}))
+			return
+		}
+		user, ok := g.Auth(token)
+		if !ok {
+			next(socket.NewExtendedError("Invalid token", map[string]any{"status_code": 401}))
+			return
+		}
+		// 把鉴权结果挂在 socket 上，connection 回调里取回（库设计如此，避免重复校验）
+		s.SetData(MsgUser(user))
+		next(nil)
+	})
+
+	g.nsp.On("connection", func(args ...any) {
+		if len(args) == 0 {
+			return
+		}
+		s, ok := args[0].(*socket.Socket)
+		if !ok {
+			return
+		}
+		g.onConnect(s)
+	})
+	return g
+}
+
+// Handler 返回 http.Handler，由路由层挂到 path（gin 的 r.Any(path, gin.WrapH)）。
+//
+// 必须用 Any 而不是 GET：Engine.IO 先用 HTTP 长轮询握手再升级 WebSocket，
+// 轮询阶段会打 POST /socket.io/（EIO=4&transport=polling）。
+func (g *SIOGateway) Handler() http.Handler {
+	return g.io.ServeHandler(nil)
+}
+
+// handshakeToken 从 socket.io handshake 取 token：auth.token → Authorization → query.token。
+// 与原生网关 extractToken 的优先级一致。
+func handshakeToken(hs *socket.Handshake) string {
+	if hs == nil {
+		return ""
+	}
+	if v, ok := hs.Auth["token"].(string); ok && strings.TrimSpace(v) != "" {
+		return strings.TrimSpace(strings.TrimPrefix(v, "Bearer "))
+	}
+	if v, ok := hs.Auth["authorization"].(string); ok && v != "" {
+		return strings.TrimSpace(strings.TrimPrefix(v, "Bearer "))
+	}
+	if v, ok := hs.Headers["Authorization"].(string); ok && v != "" {
+		return strings.TrimSpace(strings.TrimPrefix(v, "Bearer "))
+	}
+	switch q := hs.Query["token"].(type) {
+	case string:
+		return strings.TrimSpace(q)
+	case []string:
+		if len(q) > 0 {
+			return strings.TrimSpace(q[0])
+		}
+	}
+	return ""
+}
+
+// onConnect 连接建立：登记、入用户房间、上线广播、回 connected 帧、绑定事件。
+func (g *SIOGateway) onConnect(s *socket.Socket) {
+	user, _ := s.Data().(MsgUser)
+	socketID := string(s.Id())
+	deviceID := ""
+	if hs := s.Handshake(); hs != nil {
+		if v, ok := hs.Headers["Device-Id"].(string); ok {
+			deviceID = v
+		}
+	}
+
+	g.mu.Lock()
+	g.bySock[socketID] = &sioConn{socketID: socketID, userID: user.ID, deviceID: deviceID}
+	g.mu.Unlock()
+
+	// 用户专属房间（源端 client.join(String(user.id))）：定向推送靶向它
+	s.Join(socket.Room(UserRoom(user.ID)))
+
+	if g.Presence != nil {
+		if becameOnline, payload := g.Presence.Connected(user.ID, socketID, deviceID); becameOnline {
+			g.nsp.To(socket.Room(PresenceRoom(user.ID))).Emit(EventUserStatusChanged, payload)
+		}
+	}
+
+	// connected 帧：字段与原生网关逐字一致
+	_ = s.Emit(EventConnected, ConnectedPayload{
+		Message: "连接成功",
+		User: ConnectedUserInfo{
+			ID: user.ID, Username: user.Username, Nickname: user.Nickname, Avatar: user.Avatar,
+		},
+	})
+
+	s.On("disconnect", func(args ...any) { g.onDisconnect(s, user) })
+
+	// 用通配监听把所有客户端事件收拢：连接类事件在网关闭环，业务事件转 Dispatch。
+	s.OnAny(func(args ...any) {
+		if len(args) == 0 {
+			return
+		}
+		ev, _ := args[0].(string)
+		if ev == "" || ev == "disconnect" {
+			return
+		}
+		// 最后一个参数若是回调则作为 ack（对应 @SubscribeMessage 的 return 值）
+		var ack func([]any, error)
+		payload := json.RawMessage(nil)
+		if len(args) >= 3 {
+			if f, ok := args[len(args)-1].(func([]any, error)); ok {
+				ack = f
+				payload = toJSON(args[1])
+			}
+		} else if len(args) == 2 {
+			payload = toJSON(args[1])
+		}
+		g.handle(&MsgContext{
+			Hub: g.Hub, User: user, emitter: sioEmitter{g: g, s: s}, DeviceID: deviceID,
+		}, ev, payload, ack)
+	})
+}
+
+// onDisconnect 断开：注销、下线广播。
+func (g *SIOGateway) onDisconnect(s *socket.Socket, user MsgUser) {
+	socketID := string(s.Id())
+	g.mu.Lock()
+	delete(g.bySock, socketID)
+	g.mu.Unlock()
+	if g.Presence != nil {
+		if becameOffline, uid, payload := g.Presence.Disconnected(socketID); becameOffline {
+			g.nsp.To(socket.Room(PresenceRoom(uid))).Emit(EventUserStatusChanged, payload)
+		}
+	}
+}
+
+// sioEmitter socket.io 的推送后端（实现 MsgEmitter，与 wsEmitter 对等）。
+type sioEmitter struct {
+	g *SIOGateway
+	s *socket.Socket
+}
+
+func (e sioEmitter) Emit(event string, data interface{}) { _ = e.s.Emit(event, data) }
+func (e sioEmitter) Join(room string)                    { e.s.Join(socket.Room(room)) }
+func (e sioEmitter) Leave(room string)                   { e.s.Leave(socket.Room(room)) }
+
+// handle 连接类事件闭环 + 业务事件转 Dispatch（分支与原生网关 handle 一致）。
+func (g *SIOGateway) handle(x *MsgContext, event string, data json.RawMessage, ack func([]any, error)) {
+	switch event {
+	case EventPing:
+		if g.Presence != nil {
+			g.Presence.Touch(x.User.ID, x.DeviceID)
+		}
+		pong := PongPayload{Message: "pong", UserID: x.User.ID, Timestamp: time.Now().Format(time.RFC3339)}
+		x.Emit(EventPong, pong)
+		if ack != nil {
+			ack([]any{pong}, nil)
+		}
+		return
+
+	case EventJoin:
+		x.Join(UserRoom(x.User.ID))
+		x.Emit(EventJoined, JoinedPayload{UserID: x.User.ID, Message: "成功加入房间", Room: UserRoom(x.User.ID)})
+		return
+
+	case EventLeave:
+		x.Leave(UserRoom(x.User.ID))
+		x.Emit(EventLeaved, JoinedPayload{UserID: x.User.ID, Message: "成功离开房间", Room: UserRoom(x.User.ID)})
+		return
+
+	case EventGetProfile:
+		x.Emit(EventProfile, ProfilePayload{ID: x.User.ID, Username: x.User.Username, Nickname: x.User.Nickname, Avatar: x.User.Avatar})
+		return
+
+	case EventSubscribe, EventGetUserStatus:
+		var in UserStatusInput
+		_ = json.Unmarshal(data, &in)
+		if in.UserID == "" {
+			x.EmitError(ErrCodeStatusUserIDRequired, "userId is required")
+			return
+		}
+		if event == EventSubscribe {
+			x.Join(PresenceRoom(in.UserID))
+		}
+		var payload UserStatusPayload
+		if g.Presence != nil {
+			payload = g.Presence.Presence(in.UserID)
+		}
+		x.Emit(EventUserStatus, payload)
+		return
+
+	case EventUnsubscribe:
+		var in UserStatusInput
+		_ = json.Unmarshal(data, &in)
+		if in.UserID == "" {
+			x.EmitError(ErrCodeStatusUserIDRequired, "userId is required")
+			return
+		}
+		x.Leave(PresenceRoom(in.UserID))
+		return
+	}
+
+	// 业务事件：交给 handler 层注入的 Dispatch（与原生网关同一段代码）
+	if g.Dispatch == nil {
+		return
+	}
+	res, errCode := g.Dispatch(x, event, data)
+	if errCode != "" {
+		if ack != nil {
+			ack([]any{ErrorPayload{Message: errCode, Code: errCode}}, nil)
+		} else {
+			x.EmitError(errCode, errCode)
+		}
+		return
+	}
+	if ack != nil && res != nil {
+		ack([]any{res}, nil)
+	}
+}
+
+// toJSON 任意值 → RawMessage；失败给空对象（不中断事件处理）。
+func toJSON(v any) json.RawMessage {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return json.RawMessage("{}")
+	}
+	return b
+}
+
+// SendToUser 网关级定向推送（供 MessagePublisher 适配器复用，与原生网关同名方法）。
+func (g *SIOGateway) SendToUser(userID, event string, data interface{}) {
+	_ = g.nsp.To(socket.Room(UserRoom(userID))).Emit(event, data)
+}
+
+// Broadcast 网关级全体推送。
+func (g *SIOGateway) Broadcast(event string, data interface{}) {
+	_ = g.nsp.Emit(event, data)
+}
+
+// SendToRoom 网关级房间推送。
+func (g *SIOGateway) SendToRoom(room, event string, data interface{}) {
+	_ = g.nsp.To(socket.Room(room)).Emit(event, data)
+}

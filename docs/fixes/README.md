@@ -20,6 +20,7 @@
 | F-012 | [权限改为数据库实时读取](F-012-权限改为数据库实时读取.md) | 权限判定原先只比对 JWT 里的签发快照，管理员改完角色对方必须重登才生效。改为每次从数据库实时读（5 秒进程内缓存 + 变更处主动失效），JWT 只负责「你是谁」；查库失败回退 token 快照避免全站 403 | P1 | 2026-11-28 | ✅ 已重构 |
 | F-013 | [上传去重串场景](F-013-上传去重串场景.md) | `/upload/file`（带水印）与 `/upload/avatar`（无水印）按 hash 单键去重，导致同一张图第二个接口复用第一个的记录 → 头像带水印；且 DB 唯一索引是单列 `(hash)`，改成复合 `(hash, scene)` 时若不删旧索引会变 500。修：去重键加 scene + 迁移显式换索引 + scene 提前归一化 | P1 | 2026-11-28 | ✅ 已修复 |
 | F-014 | [转换器丢请求体](F-014-转换器丢请求体.md) | `swagger2_to_oas3` 要求 consumes 含 application/json 才出 requestBody，35 个操作没写 `@Accept json` → 请求体整个消失（旧产物 requestBody=0）；formData 从未转 multipart → 上传无法传文件；参数 type 留在顶层 + 路径参数缺失 = 非法 OAS3。修：三处根因 + 新增 `scripts/gen-openapi.py` 固化链路（requestBody 0→119、paths 248/322→260/334） | P1 | 2026-11-28 | ✅ 已修复 |
+| F-015 | [后端只有原生WS而App用socket.io](F-015-后端只有原生WS而App用socket.io.md) | App 连 `/socket.io/?EIO=4`（socket.io v4），Go 侧只有原生 WebSocket，线协议不同 → 握手必 404 → 私信发不出去、会话列表恒空。修：引入 `zishang520/socket.io` v3（MIT），新增 `SIOGateway` 复用同一套 Auth/Dispatch/Presence，抽 `MsgEmitter` 让业务代码零改动，双协议推送。真 socket.io 客户端端到端 12/12 | P0 | 2026-12-02 | ✅ 已修复 |
 
 ---
 
