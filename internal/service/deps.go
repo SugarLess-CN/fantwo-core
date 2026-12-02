@@ -42,6 +42,8 @@ type Deps struct {
 	// Cfg 系统配置读取（复用基础设施域 ConfigService：进程内缓存 → Redis → DB）。
 	// DB/Redis 为 nil 时 GetString 返回默认值，正好构成「未配置即降级」语义。
 	Cfg ConfigReader
+	// Thumbs 缩略图批量解析器（2026-12-02）：用户头像/背景带四档缩略图。nil 安全。
+	Thumbs *ThumbnailResolver
 	// DBUnavailable 降级提示：DB 为 nil 时业务端点返回 503。
 }
 

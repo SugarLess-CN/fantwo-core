@@ -16,6 +16,44 @@ import (
 
 // ---------- 标签 DTO ----------
 
+// attachTagThumbnails 批量填充标签头像/背景/封面的缩略图。
+func (s *TagService) attachTagThumbnails(ctx context.Context, views []TagView) {
+	r := resolverOr(nil)
+	if r == nil || len(views) == 0 {
+		return
+	}
+	urls := make([]string, 0, len(views)*3)
+	for i := range views {
+		if views[i].Avatar != "" {
+			urls = append(urls, views[i].Avatar)
+		}
+		if views[i].Background != "" {
+			urls = append(urls, views[i].Background)
+		}
+		if views[i].Cover != "" {
+			urls = append(urls, views[i].Cover)
+		}
+	}
+	if len(urls) == 0 {
+		return
+	}
+	m := r.Batch(ctx, urls)
+	setPtr := func(url string, dst **dto.ThumbnailsDto) {
+		if url == "" {
+			return
+		}
+		if th, ok := m[stripToRelPath(url)]; ok && !th.IsEmpty() {
+			t := th
+			*dst = &t
+		}
+	}
+	for i := range views {
+		setPtr(views[i].Avatar, &views[i].AvatarThumbnails)
+		setPtr(views[i].Background, &views[i].BackgroundThumbnails)
+		setPtr(views[i].Cover, &views[i].CoverThumbnails)
+	}
+}
+
 // CreateTagRequest 创建标签。
 type CreateTagRequest struct {
 	Name        string  `json:"name" binding:"required,max=50"`
@@ -117,6 +155,7 @@ func (s *TagService) List(ctx context.Context, actor Actor, q repository.TagList
 	for _, r := range rows {
 		out = append(out, toTagView(r, followed[r.ID]))
 	}
+	s.attachTagThumbnails(ctx, out)
 	return out, total, nil
 }
 
@@ -142,6 +181,7 @@ func (s *TagService) Recommended(ctx context.Context, actor Actor, page, limit i
 	for _, r := range rows {
 		out = append(out, toTagView(r, followed[r.ID]))
 	}
+	s.attachTagThumbnails(ctx, out)
 	return out, total, nil
 }
 
@@ -167,6 +207,7 @@ func (s *TagService) Hot(ctx context.Context, actor Actor, limit int) ([]TagView
 	for _, r := range rows {
 		out = append(out, toTagView(r, followed[r.ID]))
 	}
+	s.attachTagThumbnails(ctx, out)
 	return out, nil
 }
 
@@ -392,6 +433,7 @@ func (s *TagService) FollowedList(ctx context.Context, actor Actor, targetUserID
 			out = append(out, toTagView(t, followed[id]))
 		}
 	}
+	s.attachTagThumbnails(ctx, out)
 	return out, total, nil
 }
 

@@ -31,20 +31,22 @@ type EmojiDto struct {
 	CreatedAt string `json:"created_at" format:"date-time" example:"2026-11-25T10:00:00Z"`
 	UpdatedAt string `json:"updated_at" format:"date-time" example:"2026-11-25T10:00:05Z"`
 
-	Name     string `json:"name" example:"开心"`
-	URL      string `json:"url" example:"https://cdn.example.com/emoji/happy.png"`
-	Code     string `json:"code" example:":smile:"`
-	Type     string `json:"type" example:"user"` // system / user
-	UserID   string `json:"user_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
-	Category string `json:"category" example:"表情"`
-	Tags     string `json:"tags" example:"开心,日常"` // 逗号分隔（原实现如此）
-	UseCount int64  `json:"use_count" example:"128"`
-	IsPublic bool   `json:"is_public" example:"true"`
-	Status   string `json:"status" example:"active"` // active / inactive / deleted
-	Width    int    `json:"width" example:"240"`
-	Height   int    `json:"height" example:"240"`
-	FileSize int64  `json:"file_size" example:"8192"`
-	MimeType string `json:"mime_type" example:"image/png"`
+	Name string `json:"name" example:"开心"`
+	URL  string `json:"url" example:"https://cdn.example.com/emoji/happy.png"`
+	// URLThumbnails 表情图缩略图；无则不传（外链表情通常没有）。
+	URLThumbnails *ThumbnailsDto `json:"url_thumbnails,omitempty"`
+	Code          string         `json:"code" example:":smile:"`
+	Type          string         `json:"type" example:"user"` // system / user
+	UserID        string         `json:"user_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
+	Category      string         `json:"category" example:"表情"`
+	Tags          string         `json:"tags" example:"开心,日常"` // 逗号分隔（原实现如此）
+	UseCount      int64          `json:"use_count" example:"128"`
+	IsPublic      bool           `json:"is_public" example:"true"`
+	Status        string         `json:"status" example:"active"` // active / inactive / deleted
+	Width         int            `json:"width" example:"240"`
+	Height        int            `json:"height" example:"240"`
+	FileSize      int64          `json:"file_size" example:"8192"`
+	MimeType      string         `json:"mime_type" example:"image/png"`
 }
 
 // ---------------------------------------------------------------------------

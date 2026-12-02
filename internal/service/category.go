@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/SugarLess-CN/fantwo-core/internal/dto"
 	"github.com/SugarLess-CN/fantwo-core/internal/model"
@@ -50,27 +49,13 @@ type UpdateCategoryRequest struct {
 //   - 字符串：值类型，空时 ""（ParentID 曾是指针且无 omitempty → 响应里出现 null）
 //   - 数组：Children 非 nil，空时 []（不再用 omitempty 省略）
 //   - 时间：CreatedAt/UpdatedAt 必填，值类型不变
-type CategoryView struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-	// 字符串字段：空时 ""，不出现 null
-	Description string `json:"description"`
-	// ParentID 为空表示「这是一级分类」。用 "" 而不是 null：
-	// 前端判断 `if (cat.parentId)` 时 "" 与 null 都是 falsy，行为一致，但类型可信。
-	ParentID     string `json:"parent_id"`
-	Link         string `json:"link"`
-	Avatar       string `json:"avatar"`
-	Background   string `json:"background"`
-	Cover        string `json:"cover"`
-	Sort         int    `json:"sort"`
-	Status       string `json:"status"`
-	ArticleCount int    `json:"article_count"`
-	FollowCount  int    `json:"follow_count"`
-	// 数组：空时 [] 而不是省略
-	Children  []CategoryView `json:"children"`
-	CreatedAt time.Time      `json:"created_at"`
-	UpdatedAt time.Time      `json:"updated_at"`
-}
+//
+// CategoryView 分类视图 —— **dto.CategoryDto 的别名**（2026-12-02 收敛契约漂移）。
+//
+// 此前是独立结构体：swagger 声明 dto.CategoryDto、运行时抛 CategoryView，
+// 两份定义各自演进 —— 加缩略图字段时就会「文档有、实现没有」。
+// 改成别名后物理同一份，字段只维护 dto 一处。
+type CategoryView = dto.CategoryDto
 
 // CategoryService 分类业务逻辑（对齐原 NestJS CategoryService）。
 type CategoryService struct {
@@ -132,10 +117,65 @@ func (s *CategoryService) Create(ctx context.Context, req CreateCategoryRequest)
 		return nil, errcode.ErrInternal
 	}
 	v := toCategoryView(*c)
-	return &v, nil
+	one := []CategoryView{v}
+	s.attachCategoryThumbnails(ctx, one)
+	return &one[0], nil
 }
 
 // List 分类列表（对齐 GET /category）。
+
+// attachCategoryThumbnails 批量填充分类头像/背景/封面的缩略图（含 children）。
+//
+// 与文章/评论同一口径：一次 Batch 覆盖整页，不做逐条查询。
+func (s *CategoryService) attachCategoryThumbnails(ctx context.Context, views []CategoryView) {
+	r := resolverOr(nil)
+	if r == nil || len(views) == 0 {
+		return
+	}
+	urls := make([]string, 0, len(views)*3)
+	collect := func(v *CategoryView) {
+		if v.Avatar != "" {
+			urls = append(urls, v.Avatar)
+		}
+		if v.Background != "" {
+			urls = append(urls, v.Background)
+		}
+		if v.Cover != "" {
+			urls = append(urls, v.Cover)
+		}
+	}
+	for i := range views {
+		collect(&views[i])
+		for j := range views[i].Children {
+			collect(&views[i].Children[j])
+		}
+	}
+	if len(urls) == 0 {
+		return
+	}
+	m := r.Batch(ctx, urls)
+	setPtr := func(url string, dst **dto.ThumbnailsDto) {
+		if url == "" {
+			return
+		}
+		if th, ok := m[stripToRelPath(url)]; ok && !th.IsEmpty() {
+			t := th
+			*dst = &t
+		}
+	}
+	fill := func(v *CategoryView) {
+		setPtr(v.Avatar, &v.AvatarThumbnails)
+		setPtr(v.Background, &v.BackgroundThumbnails)
+		setPtr(v.Cover, &v.CoverThumbnails)
+	}
+	for i := range views {
+		fill(&views[i])
+		for j := range views[i].Children {
+			fill(&views[i].Children[j])
+		}
+	}
+}
+
 // withTree=true 时返回两级树（父分类的 children 内嵌子分类）。
 func (s *CategoryService) List(ctx context.Context, q repository.CategoryListQuery, withTree bool) ([]CategoryView, int64, *errcode.Err) {
 	if q.Page <= 0 {
@@ -154,7 +194,9 @@ func (s *CategoryService) List(ctx context.Context, q repository.CategoryListQue
 			s.log.Error("查询分类树失败", zap.Error(err))
 			return nil, 0, errcode.ErrInternal
 		}
-		return buildCategoryTree(all), int64(len(all)), nil
+		tree := buildCategoryTree(all)
+		s.attachCategoryThumbnails(ctx, tree)
+		return tree, int64(len(all)), nil
 	}
 
 	// 默认行为对齐原仓库 category.service.ts findAll：
@@ -184,6 +226,7 @@ func (s *CategoryService) List(ctx context.Context, q repository.CategoryListQue
 		}
 		out = append(out, v)
 	}
+	s.attachCategoryThumbnails(ctx, out)
 	return out, total, nil
 }
 

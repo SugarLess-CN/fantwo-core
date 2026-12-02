@@ -125,7 +125,7 @@ func (h *OpsHandler) EmojiList(c *gin.Context) {
 		response.Fail(c, errcode.ErrUnauthorized)
 		return
 	}
-	lr, err := h.Emoji.List(q, currentUserID(c))
+	lr, err := h.Emoji.List(c.Request.Context(), q, currentUserID(c))
 	if err != nil {
 		fail(c, err)
 		return

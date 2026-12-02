@@ -48,15 +48,19 @@ type UserDto struct {
 	// ---- 字符串字段：值类型，空时 ""（不是 null、不是省略）----
 	// 见 docs/21-JSON序列化规范.md §一。model 层保持 *string（数据库要区分 NULL），
 	// 转换发生在 service.buildUserView → strOrEmpty()。
-	Nickname     string `json:"nickname" example:"爱丽丝"`
-	Avatar       string `json:"avatar" example:"https://cdn.example.com/a.png"`
-	Description  string `json:"description" example:"喜欢拍风景"`
-	Background   string `json:"background" example:"https://cdn.example.com/bg.png"`
-	Address      string `json:"address" example:"杭州"`
-	Gender       string `json:"gender" example:"FEMALE"`
-	Email        string `json:"email" example:"a***@example.com"`
-	Phone        string `json:"phone" example:"138****8000"`
-	MyInviteCode string `json:"my_invite_code" example:"AB12CD"`
+	Nickname string `json:"nickname" example:"爱丽丝"`
+	Avatar   string `json:"avatar" example:"https://cdn.example.com/a.png"`
+	// AvatarThumbnails 头像的缩略图集合（2026-12-02）。无缩略图时**整个字段不传**。
+	AvatarThumbnails *ThumbnailsDto `json:"avatar_thumbnails,omitempty"`
+	// BackgroundThumbnails 个人主页背景图的缩略图集合。无缩略图时不传。
+	BackgroundThumbnails *ThumbnailsDto `json:"background_thumbnails,omitempty"`
+	Description          string         `json:"description" example:"喜欢拍风景"`
+	Background           string         `json:"background" example:"https://cdn.example.com/bg.png"`
+	Address              string         `json:"address" example:"杭州"`
+	Gender               string         `json:"gender" example:"FEMALE"`
+	Email                string         `json:"email" example:"a***@example.com"`
+	Phone                string         `json:"phone" example:"138****8000"`
+	MyInviteCode         string         `json:"my_invite_code" example:"AB12CD"`
 
 	// ---- 时间字段：空时不传（时间没有"空"的自然表示，见规范 §一）----
 	BirthDate         *string `json:"birth_date,omitempty" format:"date-time" example:"1998-06-01T00:00:00Z"`

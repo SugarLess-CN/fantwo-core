@@ -26,7 +26,36 @@ func MigrateInfra(db *gorm.DB) error {
 	if err := db.AutoMigrate(InfraModels()...); err != nil {
 		return err
 	}
-	return fixUploadHashIndex(db)
+	if err := fixUploadHashIndex(db); err != nil {
+		return err
+	}
+	return ensureUploadPathNormIndex(db)
+}
+
+// ensureUploadPathNormIndex 建「归一化 path」表达式索引，供缩略图批量解析用。
+//
+// 为什么需要：缩略图解析要把图片 URL 映射回 uploads 行（取 thumbnails jsonb），
+// 一篇文章列表就是几十个图片 —— 必须 IN 批量查且走索引。
+// 但库里 `path` 是历史遗留的 Windows 反斜杠 + 带 uploads/ 前缀
+// （`uploads\2026\11\19\..\hash.png`），而归一化入参是不带前缀的正斜杠路径，
+// 两边形状不同 → 只能在 SQL 侧用表达式归一化后比较，普通 btree 索引因此失效，
+// 必须建**表达式索引**。
+//
+// ⚠️ 表达式必须与 internal/service/thumbnail_resolver.go 的 thumbnailNormExpr
+// **逐字一致**，改一处必须同步另一处，否则查询退回全表扫（EXPLAIN 可验证）。
+func ensureUploadPathNormIndex(db *gorm.DB) error {
+	if db == nil {
+		return nil
+	}
+	// ⚠️ 表达式与 internal/service/thumbnail_resolver.go 的 thumbnailNormExpr 逐字一致。
+	// 老索引（用 '^/?uploads/' 那版）必须先删：表达式变了同名索引不会自动重建。
+	if err := db.Exec(`DROP INDEX IF EXISTS idx_uploads_path_norm`).Error; err != nil {
+		return err
+	}
+	return db.Exec(`
+		CREATE INDEX idx_uploads_path_norm
+		ON uploads (regexp_replace(ltrim(replace(path, '\', '/'), '/'), '^uploads/', ''))
+	`).Error
 }
 
 // fixUploadHashIndex 把 uploads 的单列唯一索引 hash 换成复合唯一 (hash, scene)。

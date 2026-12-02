@@ -60,7 +60,7 @@ func (h *OpsHandler) BannerList(c *gin.Context) {
 	}
 	// 对齐原实现：无 banner:manage 权限的用户只能看到 active
 	q.Status = service.EffectiveBannerStatus(q.Status, isAdmin(c))
-	lr, err := h.Banner.List(q)
+	lr, err := h.Banner.List(c.Request.Context(), q)
 	if err != nil {
 		fail(c, err)
 		return

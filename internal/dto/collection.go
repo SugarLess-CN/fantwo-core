@@ -30,7 +30,11 @@ type CollectionDto struct {
 	// 改前是 *string + omitempty（空时省略），两种都不是 null，但规范要求 ""。
 	Description string `json:"description" example:"风景合集"`
 	Avatar      string `json:"avatar" example:"https://cdn.example.com/col.png"`
-	Cover       string `json:"cover" example:"https://cdn.example.com/cover.png"`
+	// AvatarThumbnails 头像缩略图；无则不传。
+	AvatarThumbnails *ThumbnailsDto `json:"avatar_thumbnails,omitempty"`
+	Cover            string         `json:"cover" example:"https://cdn.example.com/cover.png"`
+	// CoverThumbnails 封面缩略图；无则不传。
+	CoverThumbnails *ThumbnailsDto `json:"cover_thumbnails,omitempty"`
 
 	IsPublic  bool   `json:"is_public" example:"true"`
 	Sort      int    `json:"sort" example:"3"`

@@ -170,6 +170,7 @@ func (s *UserService) Profile(ctx context.Context, userID string) (*dto.UserProf
 		return nil, errcode.ErrInternal
 	}
 	base := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
+	s.attachUserThumbnails(ctx, base)
 	base.Config = s.configOf(ctx, userID)
 	// 自己看自己：is_followed 恒 false（不能出现「关注自己」）；装扮显示自己戴的。
 	base.EquippedDecorations = s.userDecorationsOne(userID)
@@ -360,7 +361,9 @@ func (s *UserService) UpdateProfile(ctx context.Context, userID string, in Updat
 	if !wasComplete && isProfileComplete(user) {
 		publishProfileCompleted(userID)
 	}
-	return buildUserView(user, true, isMembershipActive(user), s.d.Cfg), nil
+	v := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
+	s.attachUserThumbnails(ctx, v)
+	return v, nil
 }
 
 // UpdateContactInput 修改联系方式入参（docs/28 §二 A4）。
@@ -429,6 +432,7 @@ func (s *UserService) UpdateContact(ctx context.Context, userID string, in Updat
 		return nil, errcode.ErrInternal
 	}
 	view := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
+	s.attachUserThumbnails(ctx, view)
 	view.Config = s.configOf(ctx, userID)
 	return view, nil
 }
@@ -482,6 +486,7 @@ func (s *UserService) FindUser(ctx context.Context, id string, actor Actor) (*Us
 		return nil, errcode.ErrInternal
 	}
 	view := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
+	s.attachUserThumbnails(ctx, view)
 	// ⚠️ 该端点是**公开**的（OptionalAuth，对齐原 JS 的 @NoAuth），所以敏感字段必须按「是不是自己」收：
 	//   · Config（佣金比例 / 隐私开关 / 通知偏好）—— 只有自己看自己才给；
 	//   · Wallet（真实余额）—— 只有自己看自己才给，他人一律 0。
@@ -536,6 +541,8 @@ func (s *UserService) ListUsers(ctx context.Context, in ListUsersInput) ([]*User
 	}
 	// 批量补齐列表项的关注态与佩戴装扮（各一次查询，不随行数增长）。
 	s.attachListContext(ctx, views, in.Actor)
+	// 头像缩略图：整页一次批量解析
+	s.attachUserThumbnails(ctx, views...)
 	return views, total, nil
 }
 
@@ -711,7 +718,9 @@ func (s *UserService) CreateUser(ctx context.Context, in CreateUserInput) (*User
 	if err != nil {
 		return nil, errcode.ErrInternal
 	}
-	return buildUserView(user, false, isMembershipActive(user), s.d.Cfg), nil
+	v := buildUserView(user, false, isMembershipActive(user), s.d.Cfg)
+	s.attachUserThumbnails(ctx, v)
+	return v, nil
 }
 
 // UpdateUserInput 管理员更新用户入参（20 字段，指针语义 nil 不改）。
@@ -970,6 +979,7 @@ func (s *UserService) UpdateUser(ctx context.Context, id string, in UpdateUserIn
 		publishProfileCompleted(id)
 	}
 	view := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
+	s.attachUserThumbnails(ctx, view)
 	view.Config = s.configOf(ctx, id) // 详情类返回，与 GET /user/{id} 一致
 	return view, nil
 }
@@ -1348,6 +1358,53 @@ var (
 // 有 Deps 的地方一律走 ViewUserWithConfig。
 func ViewUser(u *model.User, masked bool) *UserView {
 	return buildUserView(u, masked, isMembershipActive(u), nil)
+}
+
+// attachUserThumbnails 批量填充用户头像/背景的缩略图（整页一次查询）。
+//
+// 交给调用方在列表/详情返回前调用；包级 buildUserView 没有 DB 访问能力，
+// 所以缩略图只能在有 Deps 的方法里补。
+func (s *UserService) attachUserThumbnails(ctx context.Context, views ...*UserView) {
+	if s == nil || s.d == nil || len(views) == 0 {
+		return
+	}
+	r := resolverOr(s.d.Thumbs)
+	if r == nil {
+		return
+	}
+	urls := make([]string, 0, len(views)*2)
+	for _, v := range views {
+		if v == nil {
+			continue
+		}
+		if v.Avatar != "" {
+			urls = append(urls, v.Avatar)
+		}
+		if v.Background != "" {
+			urls = append(urls, v.Background)
+		}
+	}
+	if len(urls) == 0 {
+		return
+	}
+	m := r.Batch(ctx, urls)
+	for _, v := range views {
+		if v == nil {
+			continue
+		}
+		if v.Avatar != "" {
+			if th, ok := m[stripToRelPath(v.Avatar)]; ok && !th.IsEmpty() {
+				t := th
+				v.AvatarThumbnails = &t
+			}
+		}
+		if v.Background != "" {
+			if th, ok := m[stripToRelPath(v.Background)]; ok && !th.IsEmpty() {
+				t := th
+				v.BackgroundThumbnails = &t
+			}
+		}
+	}
 }
 
 // ViewUserWithConfig 带配置的用户视图构造（图片地址按 upload_url 拼绝对地址）。

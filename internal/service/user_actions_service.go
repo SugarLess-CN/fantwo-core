@@ -160,6 +160,8 @@ func (s *UserService) listRelatedUsers(ctx context.Context, ids []string, in Fol
 	// 关注/粉丝列表的每一行都要带 is_followed + 佩戴装扮 —— 否则按钮全显示「未关注」，
 	// 用户点一次才准（交接单 §二.3）。批量装配，两次查询覆盖整页。
 	s.attachListContext(ctx, views, Actor{UserID: in.ViewerID})
+	// 头像缩略图：整页一次批量解析（关注/粉丝等列表同样带）
+	s.attachUserThumbnails(ctx, views...)
 	return views, total, nil
 }
 

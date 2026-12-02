@@ -112,6 +112,19 @@ func (cs *ContentHandlers) BindConfigReader(c service.ConfigReader) {
 	}
 }
 
+// BindThumbnailResolver 注入缩略图解析器（2026-12-02）。
+//
+// 让文章 cover / images 带上四档缩略图（thumb/small/medium/large）。
+// 解析器是批量 IN 查询，整页图片一次查完，不做逐图查询。
+func (cs *ContentHandlers) BindThumbnailResolver(r *service.ThumbnailResolver) {
+	if cs == nil || r == nil {
+		return
+	}
+	if cs.Article != nil && cs.Article.svc != nil {
+		cs.Article.svc.SetThumbnailResolver(r)
+	}
+}
+
 // 注入后：文章「请求发布」会落 PENDING 并提交审核、评论创建后立即提交审核；
 // 审核结果经 article.status.changed / comment.status.changed 事件回写（content_events.go）。
 func (cs *ContentHandlers) BindAudit(auditor *service.AuditService) {

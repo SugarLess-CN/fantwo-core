@@ -10,6 +10,7 @@ package service
 import (
 	"time"
 
+	"context"
 	"github.com/SugarLess-CN/fantwo-core/internal/dto"
 	"github.com/SugarLess-CN/fantwo-core/internal/model"
 	"github.com/SugarLess-CN/fantwo-core/internal/pkg/errcode"
@@ -162,7 +163,7 @@ func (s *EmojiService) getModel(id, viewerID string) (*model.Emoji, error) {
 }
 
 // List 表情列表。grouped=true 时按分类分组返回。
-func (s *EmojiService) List(q model.EmojiQuery, viewerID string) (*ListResult, error) {
+func (s *EmojiService) List(ctx context.Context, q model.EmojiQuery, viewerID string) (*ListResult, error) {
 	q.Page, q.Limit = normPage(q.Page, q.Limit)
 	list, total, err := s.emojis.List(s.DB, q, viewerID)
 	if err != nil {
@@ -171,7 +172,9 @@ func (s *EmojiService) List(q model.EmojiQuery, viewerID string) (*ListResult, e
 	if q.Grouped != nil && *q.Grouped {
 		return &ListResult{PageData: groupByCategory(list)}, nil
 	}
-	return &ListResult{PageData: pageData(emojiViews(list), total, q.Page, q.Limit)}, nil
+	views := emojiViews(list)
+	s.attachEmojiThumbnails(ctx, views)
+	return &ListResult{PageData: pageData(views, total, q.Page, q.Limit)}, nil
 }
 
 // groupByCategory 按分类聚合成 {分类: [表情]}（对齐原 grouped 语义）。
@@ -575,6 +578,37 @@ func emojiViewPtr(e *model.Emoji) *dto.EmojiDto {
 }
 
 // emojiViews 表情切片 → dto 切片。恒返回非 nil 切片（空时 [] 而不是 null）。
+
+// attachEmojiThumbnails 批量填充表情图缩略图（2026-12-02）。
+//
+// 注意：表情多为外链（图床 / 第三方），外链在 uploads 表里查不到 → 无缩略图，
+// 字段不传即可；只有本站上传的表情才会有。
+func (s *EmojiService) attachEmojiThumbnails(ctx context.Context, views []dto.EmojiDto) {
+	r := resolverOr(nil)
+	if r == nil || len(views) == 0 {
+		return
+	}
+	urls := make([]string, 0, len(views))
+	for i := range views {
+		if views[i].URL != "" {
+			urls = append(urls, views[i].URL)
+		}
+	}
+	if len(urls) == 0 {
+		return
+	}
+	m := r.Batch(ctx, urls)
+	for i := range views {
+		if views[i].URL == "" {
+			continue
+		}
+		if th, ok := m[stripToRelPath(views[i].URL)]; ok && !th.IsEmpty() {
+			t := th
+			views[i].URLThumbnails = &t
+		}
+	}
+}
+
 func emojiViews(list []model.Emoji) []dto.EmojiDto {
 	out := make([]dto.EmojiDto, 0, len(list))
 	for _, e := range list {

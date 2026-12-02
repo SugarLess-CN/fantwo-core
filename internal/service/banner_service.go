@@ -2,6 +2,8 @@
 package service
 
 import (
+	"context"
+	"github.com/SugarLess-CN/fantwo-core/internal/dto"
 	"github.com/SugarLess-CN/fantwo-core/internal/model"
 	"github.com/SugarLess-CN/fantwo-core/internal/pkg/errcode"
 	"github.com/SugarLess-CN/fantwo-core/internal/pkg/i18n"
@@ -68,13 +70,62 @@ func (s *BannerService) Get(id string) (*model.Banner, error) {
 }
 
 // List 管理端列表（status 过滤；非管理员由 handler 强制 status=active）。
-func (s *BannerService) List(q model.BannerQuery) (*ListResult, error) {
+func (s *BannerService) List(ctx context.Context, q model.BannerQuery) (*ListResult, error) {
 	q.Page, q.Limit = normPage(q.Page, q.Limit)
 	list, total, err := s.banners.List(s.DB, q)
 	if err != nil {
 		return nil, err
 	}
-	return &ListResult{PageData: pageData(list, total, q.Page, q.Limit)}, nil
+	views := bannerViews(list)
+	s.attachBannerThumbnails(ctx, views)
+	return &ListResult{PageData: pageData(views, total, q.Page, q.Limit)}, nil
+}
+
+// attachBannerThumbnails 批量填充轮播图缩略图（2026-12-02）。
+func (s *BannerService) attachBannerThumbnails(ctx context.Context, views []dto.BannerDto) {
+	r := resolverOr(nil)
+	if r == nil || len(views) == 0 {
+		return
+	}
+	urls := make([]string, 0, len(views))
+	for i := range views {
+		if views[i].ImageURL != "" {
+			urls = append(urls, views[i].ImageURL)
+		}
+	}
+	if len(urls) == 0 {
+		return
+	}
+	m := r.Batch(ctx, urls)
+	for i := range views {
+		if views[i].ImageURL == "" {
+			continue
+		}
+		if th, ok := m[stripToRelPath(views[i].ImageURL)]; ok && !th.IsEmpty() {
+			t := th
+			views[i].ImageThumbnails = &t
+		}
+	}
+}
+
+// bannerViews 实体 → DTO（图片地址拼 upload_url）。
+func bannerViews(list []model.Banner) []dto.BannerDto {
+	out := make([]dto.BannerDto, 0, len(list))
+	for i := range list {
+		b := &list[i]
+		out = append(out, dto.BannerDto{
+			ID:          b.ID,
+			Title:       b.Title,
+			Description: b.Description,
+			ImageURL:    normalizeUploadURL(nil, b.ImageURL),
+			LinkURL:     b.LinkURL,
+			SortOrder:   b.SortOrder,
+			Status:      b.Status,
+			CreatedAt:   b.CreatedAt,
+			UpdatedAt:   b.UpdatedAt,
+		})
+	}
+	return out
 }
 
 // Active 前台公开列表（只返回启用中，按 sort_order 升序）。

@@ -52,8 +52,14 @@ type TagDto struct {
 	// 会让前端拿到 undefined；docs/21 §一 要求 ""）
 	Description string `json:"description" example:"前端相关"`
 	Avatar      string `json:"avatar" example:"https://cdn.example.com/tag.png"`
-	Background  string `json:"background" example:"https://cdn.example.com/bg.png"`
-	Cover       string `json:"cover" example:"https://cdn.example.com/cover.jpg"`
+	// AvatarThumbnails 头像缩略图；无则不传。
+	AvatarThumbnails *ThumbnailsDto `json:"avatar_thumbnails,omitempty"`
+	Background       string         `json:"background" example:"https://cdn.example.com/bg.png"`
+	// BackgroundThumbnails 背景图缩略图；无则不传。
+	BackgroundThumbnails *ThumbnailsDto `json:"background_thumbnails,omitempty"`
+	Cover                string         `json:"cover" example:"https://cdn.example.com/cover.jpg"`
+	// CoverThumbnails 封面缩略图；无则不传。
+	CoverThumbnails *ThumbnailsDto `json:"cover_thumbnails,omitempty"`
 
 	Sort         int  `json:"sort" example:"9"`
 	ArticleCount int  `json:"article_count" example:"42"`
@@ -106,10 +112,16 @@ type CategoryDto struct {
 	ParentID    string `json:"parent_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
 	Link        string `json:"link" example:"https://example.com"`
 	Avatar      string `json:"avatar" example:"https://cdn.example.com/a.png"`
-	Background  string `json:"background" example:"https://cdn.example.com/bg.png"`
-	Cover       string `json:"cover" example:"https://cdn.example.com/cover.png"`
-	Sort        int    `json:"sort" example:"1"`
-	Status      string `json:"status" example:"ENABLED"`
+	// AvatarThumbnails 头像缩略图；无则整个字段不传。
+	AvatarThumbnails *ThumbnailsDto `json:"avatar_thumbnails,omitempty"`
+	Background       string         `json:"background" example:"https://cdn.example.com/bg.png"`
+	// BackgroundThumbnails 背景图缩略图；无则不传。
+	BackgroundThumbnails *ThumbnailsDto `json:"background_thumbnails,omitempty"`
+	Cover                string         `json:"cover" example:"https://cdn.example.com/cover.png"`
+	// CoverThumbnails 封面缩略图；无则不传。
+	CoverThumbnails *ThumbnailsDto `json:"cover_thumbnails,omitempty"`
+	Sort            int            `json:"sort" example:"1"`
+	Status          string         `json:"status" example:"ENABLED"`
 
 	ArticleCount int `json:"article_count" example:"128"`
 	FollowCount  int `json:"follow_count" example:"16"`
@@ -160,9 +172,11 @@ type BannerDto struct {
 	Title       string `json:"title" example:"双十一活动"`
 	Description string `json:"description" example:"一句话说明"`
 	ImageURL    string `json:"image_url" example:"https://cdn.example.com/banner.png"`
-	LinkURL     string `json:"link_url" example:"https://example.com/activity"`
-	SortOrder   int    `json:"sort_order" example:"1"`
-	Status      string `json:"status" example:"active"`
+	// ImageThumbnails 轮播图缩略图；无则不传。
+	ImageThumbnails *ThumbnailsDto `json:"image_thumbnails,omitempty"`
+	LinkURL         string         `json:"link_url" example:"https://example.com/activity"`
+	SortOrder       int            `json:"sort_order" example:"1"`
+	Status          string         `json:"status" example:"active"`
 
 	CreatedAt time.Time `json:"created_at" format:"date-time"`
 	UpdatedAt time.Time `json:"updated_at" format:"date-time"`

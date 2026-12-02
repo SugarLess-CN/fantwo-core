@@ -18311,6 +18311,14 @@ const docTemplate = `{
                     "type": "string",
                     "example": "https://cdn.example.com/cover.jpg"
                 },
+                "cover_thumbnails": {
+                    "description": "CoverThumbnails 封面的缩略图；无缩略图时**整个字段不传**（docs/21 对象规则）。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "created_at": {
                     "type": "string",
                     "example": "2026-11-25T10:00:00Z"
@@ -18341,6 +18349,13 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "type": "string"
+                    }
+                },
+                "images_thumbnails": {
+                    "description": "ImagesThumbnails 与 images **按下标一一对应**（等长）的缩略图集合。\n\n为什么按下标而不是按 URL 做 map：前端渲染列表就是遍历 images，\n下标对齐零成本；用 URL 当 key 既丑又要多一次查找。\n某张图没有缩略图（外链 / 压缩关闭）时该位置是四档全空的对象，不是 null（docs/21）。",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ThumbnailsDto"
                     }
                 },
                 "is_disliked": {
@@ -18766,6 +18781,14 @@ const docTemplate = `{
                     "type": "string",
                     "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
                 },
+                "image_thumbnails": {
+                    "description": "ImageThumbnails 轮播图缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "image_url": {
                     "type": "string",
                     "example": "https://cdn.example.com/banner.png"
@@ -19090,9 +19113,25 @@ const docTemplate = `{
                     "type": "string",
                     "example": "https://cdn.example.com/a.png"
                 },
+                "avatar_thumbnails": {
+                    "description": "AvatarThumbnails 头像缩略图；无则整个字段不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "background": {
                     "type": "string",
                     "example": "https://cdn.example.com/bg.png"
+                },
+                "background_thumbnails": {
+                    "description": "BackgroundThumbnails 背景图缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
                 },
                 "children": {
                     "description": "Children 子分类（tree=true 或详情时填充；叶节点是 [] 不是 null）。",
@@ -19104,6 +19143,14 @@ const docTemplate = `{
                 "cover": {
                     "type": "string",
                     "example": "https://cdn.example.com/cover.png"
+                },
+                "cover_thumbnails": {
+                    "description": "CoverThumbnails 封面缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
                 },
                 "created_at": {
                     "type": "string",
@@ -19343,9 +19390,25 @@ const docTemplate = `{
                     "type": "string",
                     "example": "https://cdn.example.com/col.png"
                 },
+                "avatar_thumbnails": {
+                    "description": "AvatarThumbnails 头像缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "cover": {
                     "type": "string",
                     "example": "https://cdn.example.com/cover.png"
+                },
+                "cover_thumbnails": {
+                    "description": "CoverThumbnails 封面缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
                 },
                 "created_at": {
                     "description": "时间必有值（DB 记录的 created_at / updated_at），用 RFC3339 字符串。",
@@ -19406,9 +19469,25 @@ const docTemplate = `{
                     "type": "string",
                     "example": "https://cdn.example.com/col.png"
                 },
+                "avatar_thumbnails": {
+                    "description": "AvatarThumbnails 头像缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "cover": {
                     "type": "string",
                     "example": "https://cdn.example.com/cover.png"
+                },
+                "cover_thumbnails": {
+                    "description": "CoverThumbnails 封面缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
                 },
                 "created_at": {
                     "description": "时间必有值（DB 记录的 created_at / updated_at），用 RFC3339 字符串。",
@@ -19570,6 +19649,13 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "type": "string"
+                    }
+                },
+                "images_thumbnails": {
+                    "description": "ImagesThumbnails 与 images **按下标一一对应**（等长）的缩略图集合。无缩略图的位置是四档全空对象。",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ThumbnailsDto"
                     }
                 },
                 "is_liked": {
@@ -20952,6 +21038,14 @@ const docTemplate = `{
                     "type": "string",
                     "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
                 },
+                "image_thumbnails": {
+                    "description": "ImageThumbnails 装饰图缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "image_url": {
                     "type": "string",
                     "example": "https://cdn.example.com/deco/frame.png"
@@ -21251,6 +21345,14 @@ const docTemplate = `{
                 "url": {
                     "type": "string",
                     "example": "https://cdn.example.com/emoji/happy.png"
+                },
+                "url_thumbnails": {
+                    "description": "URLThumbnails 表情图缩略图；无则不传（外链表情通常没有）。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
                 },
                 "use_count": {
                     "type": "integer",
@@ -21879,9 +21981,25 @@ const docTemplate = `{
                     "type": "string",
                     "example": "https://cdn.example.com/a.png"
                 },
+                "avatar_thumbnails": {
+                    "description": "AvatarThumbnails 头像的缩略图集合（2026-12-02）。无缩略图时**整个字段不传**。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "background": {
                     "type": "string",
                     "example": "https://cdn.example.com/bg.png"
+                },
+                "background_thumbnails": {
+                    "description": "BackgroundThumbnails 个人主页背景图的缩略图集合。无缩略图时不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
                 },
                 "birth_date": {
                     "description": "---- 时间字段：空时不传（时间没有\"空\"的自然表示，见规范 §一）----",
@@ -25064,13 +25182,37 @@ const docTemplate = `{
                     "type": "string",
                     "example": "https://cdn.example.com/tag.png"
                 },
+                "avatar_thumbnails": {
+                    "description": "AvatarThumbnails 头像缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "background": {
                     "type": "string",
                     "example": "https://cdn.example.com/bg.png"
                 },
+                "background_thumbnails": {
+                    "description": "BackgroundThumbnails 背景图缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "cover": {
                     "type": "string",
                     "example": "https://cdn.example.com/cover.jpg"
+                },
+                "cover_thumbnails": {
+                    "description": "CoverThumbnails 封面缩略图；无则不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
                 },
                 "created_at": {
                     "type": "string",
@@ -25113,6 +25255,31 @@ const docTemplate = `{
                 "followed": {
                     "type": "boolean",
                     "example": true
+                }
+            }
+        },
+        "dto.ThumbnailsDto": {
+            "type": "object",
+            "properties": {
+                "large": {
+                    "description": "Large 长边 1920px 缩略图（大图查看）。",
+                    "type": "string",
+                    "example": "https://cdn.example.com/uploads/2026/11/25/abc-large.jpg"
+                },
+                "medium": {
+                    "description": "Medium 长边 1024px 缩略图（详情页）。",
+                    "type": "string",
+                    "example": "https://cdn.example.com/uploads/2026/11/25/abc-medium.jpg"
+                },
+                "small": {
+                    "description": "Small 长边 480px 缩略图（卡片）。",
+                    "type": "string",
+                    "example": "https://cdn.example.com/uploads/2026/11/25/abc-small.jpg"
+                },
+                "thumb": {
+                    "description": "Thumb 长边 200px 缩略图（列表小图 / 头像位）。",
+                    "type": "string",
+                    "example": "https://cdn.example.com/uploads/2026/11/25/abc-thumb.jpg"
                 }
             }
         },
@@ -26767,9 +26934,25 @@ const docTemplate = `{
                     "type": "string",
                     "example": "https://cdn.example.com/a.png"
                 },
+                "avatar_thumbnails": {
+                    "description": "AvatarThumbnails 头像的缩略图集合（2026-12-02）。无缩略图时**整个字段不传**。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "background": {
                     "type": "string",
                     "example": "https://cdn.example.com/bg.png"
+                },
+                "background_thumbnails": {
+                    "description": "BackgroundThumbnails 个人主页背景图的缩略图集合。无缩略图时不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
                 },
                 "birth_date": {
                     "description": "---- 时间字段：空时不传（时间没有\"空\"的自然表示，见规范 §一）----",
@@ -26928,9 +27111,25 @@ const docTemplate = `{
                     "type": "string",
                     "example": "https://cdn.example.com/a.png"
                 },
+                "avatar_thumbnails": {
+                    "description": "AvatarThumbnails 头像的缩略图集合（2026-12-02）。无缩略图时**整个字段不传**。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
+                },
                 "background": {
                     "type": "string",
                     "example": "https://cdn.example.com/bg.png"
+                },
+                "background_thumbnails": {
+                    "description": "BackgroundThumbnails 个人主页背景图的缩略图集合。无缩略图时不传。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ThumbnailsDto"
+                        }
+                    ]
                 },
                 "birth_date": {
                     "description": "---- 时间字段：空时不传（时间没有\"空\"的自然表示，见规范 §一）----",

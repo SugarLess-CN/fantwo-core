@@ -102,6 +102,8 @@ type CommentService struct {
 	auditor CommentAuditor
 	// cfg 配置读取器（upload_url）：评论作者头像拼域名用。nil 安全。
 	cfg ConfigReader
+	// thumbs 缩略图批量解析器（2026-12-02）：评论 images 带四档缩略图。nil 安全。
+	thumbs *ThumbnailResolver
 }
 
 // ArticleOwnerChecker 文章归属校验器（评论置顶/管理需知道文章作者）。
@@ -154,6 +156,9 @@ func (s *CommentService) SetAuditor(a CommentAuditor) { s.auditor = a }
 
 // SetConfigReader 注入配置读取器（2026-12-02）：评论/回复作者头像拼 upload_url 域名。
 func (s *CommentService) SetConfigReader(c ConfigReader) { s.cfg = c }
+
+// SetThumbnailResolver 注入缩略图解析器（2026-12-02）：评论图片带四档缩略图。
+func (s *CommentService) SetThumbnailResolver(r *ThumbnailResolver) { s.thumbs = r }
 
 // submitAudit 提交评论审核（未接入审核域时静默跳过）。
 func (s *CommentService) submitAudit(c *model.Comment) {
@@ -486,6 +491,7 @@ func (s *CommentService) FindCommentDetail(ctx context.Context, id string, actor
 			v.Replies = append(v.Replies, renderComment(r, rc))
 		}
 	}
+	s.attachThumbnails(ctx, []CommentView{v})
 	return &v, nil
 }
 
@@ -517,6 +523,7 @@ func (s *CommentService) FindAllComments(ctx context.Context, actor Actor, q Com
 	for _, c := range rows {
 		out = append(out, renderComment(c, rc))
 	}
+	s.attachThumbnails(ctx, out)
 	return out, total, nil
 }
 
@@ -756,6 +763,8 @@ func (s *CommentService) buildTree(ctx context.Context, roots []model.Comment, a
 			views[idx].Replies = append(views[idx].Replies, renderComment(r, rc))
 		}
 	}
+	// 缩略图：整棵树（含 replies）一次批量解析。
+	s.attachThumbnails(ctx, views)
 	return views
 }
 
@@ -769,7 +778,59 @@ func (s *CommentService) BuildView(ctx context.Context, c model.Comment, actor A
 		}
 	}
 	v := buildCommentView(c, authorMap, map[string]bool{c.ID: liked}, s.cfg)
-	return &v
+	// 缩略图：单条也走同一批量通道（一次查询，N=1）
+	one := []CommentView{v}
+	s.attachThumbnails(ctx, one)
+	return &one[0]
+}
+
+// attachThumbnails 批量填充评论图片的缩略图（含 replies），整页一次查询。
+//
+// 与文章同一口径：images_thumbnails 与 images 等长，无缩略图的位置是四档全空对象。
+func (s *CommentService) attachThumbnails(ctx context.Context, views []CommentView) {
+	r := resolverOr(s.thumbs)
+	if r == nil || len(views) == 0 {
+		return
+	}
+	urls := make([]string, 0, len(views)*2)
+	collect := func(v *CommentView) {
+		urls = append(urls, v.Images...)
+		if v.Author != nil && v.Author.Avatar != "" {
+			urls = append(urls, v.Author.Avatar)
+		}
+	}
+	for i := range views {
+		collect(&views[i])
+		for j := range views[i].Replies {
+			collect(&views[i].Replies[j])
+		}
+	}
+	if len(urls) == 0 {
+		return
+	}
+	m := r.Batch(ctx, urls)
+	fill := func(v *CommentView) {
+		if v.Author != nil && v.Author.Avatar != "" {
+			if th, ok := m[stripToRelPath(v.Author.Avatar)]; ok && !th.IsEmpty() {
+				a := th
+				v.Author.AvatarThumbnails = &a
+			}
+		}
+		if len(v.Images) == 0 {
+			return
+		}
+		th := make([]dto.ThumbnailsDto, 0, len(v.Images))
+		for _, u := range v.Images {
+			th = append(th, m[stripToRelPath(u)])
+		}
+		v.ImagesThumbnails = th
+	}
+	for i := range views {
+		fill(&views[i])
+		for j := range views[i].Replies {
+			fill(&views[i].Replies[j])
+		}
+	}
 }
 
 // buildCommentView 纯组装（不含跨域查询）。

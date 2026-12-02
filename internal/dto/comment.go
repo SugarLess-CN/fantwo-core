@@ -39,6 +39,8 @@ type CommentDto struct {
 	ID      string   `json:"id" example:"5c6d7e8f-0000-4a1b-9c2d-000000000003"`
 	Content string   `json:"content" example:"拍得真好"`
 	Images  []string `json:"images"`
+	// ImagesThumbnails 与 images **按下标一一对应**（等长）的缩略图集合。无缩略图的位置是四档全空对象。
+	ImagesThumbnails []ThumbnailsDto `json:"images_thumbnails"`
 
 	Likes      int    `json:"likes" example:"2"`
 	ReplyCount int    `json:"reply_count" example:"0"`

@@ -122,6 +122,42 @@ func (s *CollectionService) Create(ctx context.Context, actor Actor, req CreateC
 }
 
 // List 合集列表（对齐 GET /collection）。
+
+// attachCollectionThumbnails 批量填充合集头像/封面缩略图（2026-12-02）。
+func (s *CollectionService) attachCollectionThumbnails(ctx context.Context, views []CollectionView) {
+	r := resolverOr(nil)
+	if r == nil || len(views) == 0 {
+		return
+	}
+	urls := make([]string, 0, len(views)*2)
+	for i := range views {
+		if views[i].Avatar != "" {
+			urls = append(urls, views[i].Avatar)
+		}
+		if views[i].Cover != "" {
+			urls = append(urls, views[i].Cover)
+		}
+	}
+	if len(urls) == 0 {
+		return
+	}
+	m := r.Batch(ctx, urls)
+	for i := range views {
+		if views[i].Avatar != "" {
+			if th, ok := m[stripToRelPath(views[i].Avatar)]; ok && !th.IsEmpty() {
+				t := th
+				views[i].AvatarThumbnails = &t
+			}
+		}
+		if views[i].Cover != "" {
+			if th, ok := m[stripToRelPath(views[i].Cover)]; ok && !th.IsEmpty() {
+				t := th
+				views[i].CoverThumbnails = &t
+			}
+		}
+	}
+}
+
 func (s *CollectionService) List(ctx context.Context, actor Actor, q repository.CollectionListQuery) ([]CollectionView, int64, *errcode.Err) {
 	if actor.Anonymous() {
 		return nil, 0, errcode.ErrUnauthorized
@@ -152,6 +188,7 @@ func (s *CollectionService) List(ctx context.Context, actor Actor, q repository.
 	if total < 0 {
 		total = 0
 	}
+	s.attachCollectionThumbnails(ctx, out)
 	return out, total, nil
 }
 

@@ -33,20 +33,22 @@ type DecorationDto struct {
 	CreatedAt string `json:"created_at" format:"date-time" example:"2026-11-25T10:00:00Z"`
 	UpdatedAt string `json:"updated_at" format:"date-time" example:"2026-11-25T10:00:05Z"`
 
-	Name          string  `json:"name" example:"金色边框"`
-	Type          string  `json:"type" example:"AVATAR_FRAME"` // AVATAR_FRAME / COMMENT_BUBBLE / ACHIEVEMENT_BADGE
-	Description   string  `json:"description" example:"限时活动的头像框"`
-	ImageURL      string  `json:"image_url" example:"https://cdn.example.com/deco/frame.png"`
-	PreviewURL    string  `json:"preview_url" example:"https://cdn.example.com/deco/frame-preview.png"`
-	Rarity        string  `json:"rarity" example:"COMMON"`          // COMMON / RARE / EPIC / LEGENDARY
-	BubbleColor   string  `json:"bubble_color" example:"#FFD700"`   // 仅评论气泡用
-	ObtainMethod  string  `json:"obtain_method" example:"PURCHASE"` // PURCHASE / ACTIVITY / GIFT / ACHIEVEMENT / DEFAULT
-	IsPurchasable bool    `json:"is_purchasable" example:"true"`
-	Price         float64 `json:"price" example:"9.9"`
-	IsPermanent   bool    `json:"is_permanent" example:"false"`
-	ValidDays     int     `json:"valid_days" example:"30"`
-	Sort          int     `json:"sort" example:"0"`
-	Status        string  `json:"status" example:"ACTIVE"` // ACTIVE / INACTIVE
+	Name        string `json:"name" example:"金色边框"`
+	Type        string `json:"type" example:"AVATAR_FRAME"` // AVATAR_FRAME / COMMENT_BUBBLE / ACHIEVEMENT_BADGE
+	Description string `json:"description" example:"限时活动的头像框"`
+	ImageURL    string `json:"image_url" example:"https://cdn.example.com/deco/frame.png"`
+	// ImageThumbnails 装饰图缩略图；无则不传。
+	ImageThumbnails *ThumbnailsDto `json:"image_thumbnails,omitempty"`
+	PreviewURL      string         `json:"preview_url" example:"https://cdn.example.com/deco/frame-preview.png"`
+	Rarity          string         `json:"rarity" example:"COMMON"`          // COMMON / RARE / EPIC / LEGENDARY
+	BubbleColor     string         `json:"bubble_color" example:"#FFD700"`   // 仅评论气泡用
+	ObtainMethod    string         `json:"obtain_method" example:"PURCHASE"` // PURCHASE / ACTIVITY / GIFT / ACHIEVEMENT / DEFAULT
+	IsPurchasable   bool           `json:"is_purchasable" example:"true"`
+	Price           float64        `json:"price" example:"9.9"`
+	IsPermanent     bool           `json:"is_permanent" example:"false"`
+	ValidDays       int            `json:"valid_days" example:"30"`
+	Sort            int            `json:"sort" example:"0"`
+	Status          string         `json:"status" example:"ACTIVE"` // ACTIVE / INACTIVE
 
 	// 归属来源（反查唯一来源；非来源方向时为空串，不是 null）
 	ActivityID    string `json:"activity_id" example:""`

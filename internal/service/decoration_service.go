@@ -9,6 +9,7 @@ package service
 import (
 	"time"
 
+	"context"
 	"errors"
 	"github.com/SugarLess-CN/fantwo-core/internal/dto"
 	"github.com/SugarLess-CN/fantwo-core/internal/model"
@@ -115,13 +116,42 @@ func (s *DecorationService) getModel(id string) (*model.Decoration, error) {
 }
 
 // List 装饰品列表。
-func (s *DecorationService) List(q model.DecorationQuery, viewerID string) (*ListResult, error) {
+func (s *DecorationService) List(ctx context.Context, q model.DecorationQuery, viewerID string) (*ListResult, error) {
 	q.Page, q.Limit = normPage(q.Page, q.Limit)
 	list, total, err := s.decorations.List(s.DB, q)
 	if err != nil {
 		return nil, err
 	}
-	return &ListResult{PageData: pageData(s.shopViews(viewerID, list), total, q.Page, q.Limit)}, nil
+	views := s.shopViews(viewerID, list)
+	s.attachDecorationThumbnails(ctx, views)
+	return &ListResult{PageData: pageData(views, total, q.Page, q.Limit)}, nil
+}
+
+// attachDecorationThumbnails 批量填充装饰图缩略图（2026-12-02）。
+func (s *DecorationService) attachDecorationThumbnails(ctx context.Context, views []dto.DecorationDto) {
+	r := resolverOr(nil)
+	if r == nil || len(views) == 0 {
+		return
+	}
+	urls := make([]string, 0, len(views))
+	for i := range views {
+		if views[i].ImageURL != "" {
+			urls = append(urls, views[i].ImageURL)
+		}
+	}
+	if len(urls) == 0 {
+		return
+	}
+	m := r.Batch(ctx, urls)
+	for i := range views {
+		if views[i].ImageURL == "" {
+			continue
+		}
+		if th, ok := m[stripToRelPath(views[i].ImageURL)]; ok && !th.IsEmpty() {
+			t := th
+			views[i].ImageThumbnails = &t
+		}
+	}
 }
 
 // ListResult 分页结果包装（handler 直接塞进统一响应）。
