@@ -428,6 +428,53 @@ func (s *ArticleService) Update(ctx context.Context, id string, actor Actor, req
 			}
 		}
 
+		// 状态迁移的计数对称（2026-12-02 修复：编辑已发布文章后个人主页帖子数 +1）
+		//
+		// 对齐原仓库 article.service.ts:1582-1604：
+		//   oldStatus !== PUBLISHED && effectiveStatus === PUBLISHED → 计数 +1
+		//   oldStatus === PUBLISHED && effectiveStatus !== PUBLISHED → 计数 -1
+		//
+		// 为什么必须减：已发布文章编辑后重新送审（PENDING），审核通过时
+		// handleArticleStatusChanged 会 +1。若这里不减，同一篇文章每编辑一次
+		// users.article_count 就 +1（分类/标签同理）。
+		//
+		// 放在分类/标签迁移**之后**：此时分类已换成新的，对称调整作用于新分类，
+		// 不会与上面的迁移重复减旧分类。
+		if newStatus, ok := fields["status"].(string); ok {
+			oldPublished := a.Status == model.ArticleStatusPublished
+			newPublished := newStatus == model.ArticleStatusPublished
+			if oldPublished != newPublished {
+				delta := 1
+				if !newPublished {
+					delta = -1
+				}
+				if a.AuthorID != nil {
+					if err := repository.NewUserRepo().IncrCounter(tx, *a.AuthorID, "article_count", delta); err != nil {
+						return err
+					}
+				}
+				// 分类：用迁移后的新分类（fields 里有就用新的，否则用原分类）
+				effectiveCat := a.CategoryID
+				if newCat, ok := fields["category_id"]; ok {
+					if v, isStr := newCat.(string); isStr && v != "" {
+						effectiveCat = &v
+					} else if newCat == nil {
+						effectiveCat = nil
+					}
+				}
+				if effectiveCat != nil {
+					if err := catRepo.IncrCounter(ctx, *effectiveCat, "article_count", delta); err != nil {
+						return err
+					}
+				}
+				if tagIDs, err := repo.ArticleTagIDs(ctx, id); err == nil && len(tagIDs) > 0 {
+					if err := tagRepo.IncrCounters(ctx, tagIDs, "article_count", delta); err != nil {
+						return err
+					}
+				}
+			}
+		}
+
 		// 下载资源：传了才替换（nil = 不改，空数组 = 清空）。
 		//
 		// 这个语义很重要：PATCH 里「没传 downloads」和「传了空数组」是两件事，
