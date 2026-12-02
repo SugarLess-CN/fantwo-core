@@ -137,10 +137,15 @@ func (s *MessageService) ready() *errcode.Err {
 }
 
 // UserProfileVO 连接鉴权用的用户简要信息（WS connected / getProfile 帧）。
+// UserProfileVO 用户简要信息（WS connected 帧 / getProfile 用）。
+//
+// 2026-12-02：字符串字段改值类型（空时 ""，docs/21），avatar 经 normalizeUploadURL
+// 拼 upload_url 域名 —— 此前直接把 DB 里的相对路径原样吐出，WS 鉴权链路成了
+// 「全站图片路径拼接」的漏网之鱼（它不是视图组装函数，扫描器没识别到）。
 type UserProfileVO struct {
-	Username string  `json:"username"`
-	Nickname *string `json:"nickname"`
-	Avatar   *string `json:"avatar"`
+	Username string `json:"username"`
+	Nickname string `json:"nickname"`
+	Avatar   string `json:"avatar"`
 }
 
 // Profile 取用户简要信息（WS 鉴权与 getProfile 用；用户不存在返回错误）。
@@ -152,7 +157,11 @@ func (s *MessageService) Profile(userID string) (*UserProfileVO, error) {
 	if err := s.DB.Select("username", "nickname", "avatar").Where("id = ?", userID).First(&u).Error; err != nil {
 		return nil, err
 	}
-	return &UserProfileVO{Username: u.Username, Nickname: u.Nickname, Avatar: u.Avatar}, nil
+	return &UserProfileVO{
+		Username: u.Username,
+		Nickname: strOrEmpty(u.Nickname),
+		Avatar:   normalizeUploadURL(nil, strOrEmpty(u.Avatar)),
+	}, nil
 }
 
 // Create 创建消息（全员 / 部分 / 个人）。

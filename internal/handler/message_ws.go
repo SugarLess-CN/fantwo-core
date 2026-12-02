@@ -86,7 +86,11 @@ func MsgWSAuth(signer *jwtx.Signer, users *service.MessageService) ws.MsgAuthFun
 				return ws.MsgUser{}, false
 			}
 			u.Username = profile.Username
+			// 昵称空时兜底用户名（与 author 解析器同一口径）
 			u.Nickname = profile.Nickname
+			if u.Nickname == "" {
+				u.Nickname = profile.Username
+			}
 			u.Avatar = profile.Avatar
 		}
 		return u, true

@@ -137,12 +137,15 @@ type ConnectedPayload struct {
 	User    ConnectedUserInfo `json:"user"`
 }
 
+// ConnectedUserInfo（2026-12-02：nickname/avatar 改值类型，空时 "" 而非 null —— docs/21；
+// 顺手关掉 docs/32 §八 登记的「connected/profile 的 nickname/avatar 返 null」遗留项）。
+//
 // ConnectedUserInfo connected 里的用户片段（源端只给四个字段）。
 type ConnectedUserInfo struct {
-	ID       string  `json:"id"`
-	Username string  `json:"username"`
-	Nickname *string `json:"nickname"`
-	Avatar   *string `json:"avatar"`
+	ID       string `json:"id"`
+	Username string `json:"username"`
+	Nickname string `json:"nickname"`
+	Avatar   string `json:"avatar"`
 }
 
 // ErrorPayload error 事件载荷（源端统一 {message, code}）。
@@ -193,8 +196,8 @@ type UserStatusPayload struct {
 
 // ProfilePayload getProfile 载荷（源端只给四个字段）。
 type ProfilePayload struct {
-	ID       string  `json:"id"`
-	Username string  `json:"username"`
-	Nickname *string `json:"nickname"`
-	Avatar   *string `json:"avatar"`
+	ID       string `json:"id"`
+	Username string `json:"username"`
+	Nickname string `json:"nickname"`
+	Avatar   string `json:"avatar"`
 }

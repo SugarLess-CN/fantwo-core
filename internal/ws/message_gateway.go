@@ -25,8 +25,8 @@ import (
 type MsgUser struct {
 	ID          string
 	Username    string
-	Nickname    *string
-	Avatar      *string
+	Nickname    string
+	Avatar      string
 	Permissions []string
 }
 
