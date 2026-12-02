@@ -28,6 +28,7 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
+	"math"
 )
 
 //go:embed assets/watermark.otf
@@ -38,11 +39,19 @@ const (
 	wmDefaultPosition = "bottom-right"
 	wmDefaultOpacity  = 0.55
 	wmDefaultTemplate = "{nickname}"
-	// wmAutoFontSizeDivisor 自适应字号：短边 / 该除数（下限 wmMinFontSize）
-	wmAutoFontSizeDivisor = 30
-	wmMinFontSize         = 16
-	wmMaxFontSize         = 96
-	wmDefaultMargin       = 0 // 0 = 按字号推算（字号/2）
+	// 自适应字号：**按图片宽度**取比例，clamp 到 [min, max]。
+	//
+	// 对齐原仓库 watermark.service.ts 的 DEFAULT_WATERMARK_CONFIG：
+	//   fontSizeRatio: 0.035 / minFontSize: 14 / maxFontSize: 72 / margin: 16
+	//
+	// 此前的实现是「短边 / 30 + min16/max96 + margin=字号/2」，
+	// 在常见的 3:2 图上算出来比原仓库**小约 38%**（1200×800：26px vs 42px），
+	// 视觉上水印过小、几乎不可读。且按短边算会让竖图的字比横图还小 ——
+	// 水印的可读性应该跟图片的**宽度**走（文字是横向排布的）。
+	wmAutoFontSizeRatio = 0.035
+	wmMinFontSize       = 14
+	wmMaxFontSize       = 72
+	wmDefaultMargin     = 16 // 固定像素边距（原仓库同值），不再随字号浮动
 )
 
 // fontCache 解析后的字体（进程内单例；opentype.Font 不可变，可并发复用）。
@@ -93,7 +102,8 @@ func drawWatermark(src image.Image, opt WatermarkOptions) (image.Image, error) {
 
 	size := opt.FontSize
 	if size <= 0 {
-		size = minInt(w, h) / wmAutoFontSizeDivisor
+		// 按宽度取比例（对齐原仓库 resolveFontSize：imageWidth * fontSizeRatio）
+		size = int(math.Round(float64(w) * wmAutoFontSizeRatio))
 	}
 	size = clampInt(size, wmMinFontSize, wmMaxFontSize)
 
@@ -109,7 +119,7 @@ func drawWatermark(src image.Image, opt WatermarkOptions) (image.Image, error) {
 
 	margin := opt.Margin
 	if margin <= 0 {
-		margin = size / 2
+		margin = wmDefaultMargin
 	}
 
 	textWidth := font.MeasureString(face, text).Ceil()
