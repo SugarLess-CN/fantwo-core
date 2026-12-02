@@ -20,7 +20,13 @@ import (
 // RegisterMessageRoutes 注册消息域全部路由（19 个 REST 操作 + 1 个 WS 端点）。
 //
 // DB 为 nil 时仍注册（handler 内 ready() 返回 503），保证路由表稳定、前端可探测。
-func RegisterMessageRoutes(v1 *gin.RouterGroup, opt Option) {
+// RegisterMessageRoutes 消息域路由。
+//
+// engine 用于在**根路径**挂 /ws-message：原 NestJS 的 namespace 在根路径（不在 /api/v1 下），
+// 移动端连的就是 /ws-message。此前只注册了 /api/v1/ws-message → 客户端 404 →
+// WS 连不上 → 消息发不出去、会话列表恒空（2026-12-02 线上实测）。
+// 两条路径都注册，新老客户端都能连。
+func RegisterMessageRoutes(v1 *gin.RouterGroup, engine *gin.Engine, opt Option) {
 	// 1) WS 网关：先建 hub 与业务回调，再交给 service 作推送通道
 	hub := ws.NewHub()
 	go hub.Run()
@@ -42,6 +48,12 @@ func RegisterMessageRoutes(v1 *gin.RouterGroup, opt Option) {
 
 	// 2) WS 端点（token 走 query/header，源端同语义；不走 JWT 中间件）
 	v1.GET("/ws-message", gateway.Handler)
+	// 兼容原客户端：根路径 /ws-message（原 NestJS namespace 位置）。
+	// 注意必须拿 engine 注册 —— 实测 v1.Group("..") 会被 gin 拼成 /api/ws-message，
+	// 不是根路径，别用那个写法。
+	if engine != nil {
+		engine.GET("/ws-message", gateway.Handler)
+	}
 
 	// 3) REST：登录态统一由中间件保证（DB 不可用时 handler 返回 503）
 	auth := v1.Group("", middleware.JWTAuthV2(opt.Signer, authtoken.NewRedisStore(opt.Redis)))

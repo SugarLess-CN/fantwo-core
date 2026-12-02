@@ -13,12 +13,12 @@ import "github.com/gin-gonic/gin"
 
 // RegisterAll 汇总注册各业务域路由。
 // 每接一个域，在此追加一行。当前尚未接入任何域（等待各成员产出）。
-func RegisterAll(v1 *gin.RouterGroup, opt Option) {
+func RegisterAll(v1 *gin.RouterGroup, engine *gin.Engine, opt Option) {
 	// 用户/认证/RBAC/message 域
 	RegisterUserRoutes(v1, opt)
 	// RegisterRoleRoutes(v1, opt)
 	// RegisterPermissionRoutes(v1, opt)
-	RegisterMessageRoutes(v1, opt)
+	RegisterMessageRoutes(v1, engine, opt)
 
 	// 内容域
 	RegisterArticleRoutes(v1, opt)
