@@ -43,6 +43,7 @@
 | 20 | [T-42 交接单第四版补齐](20-T42-交接单第四版补齐.md) | 前端交接单 backend-api-gaps.md 全量落地：转换器三根因（requestBody 0→120、multipart 3、paths 248/322→260/334）+ 内容域 5 组 enum 与 3 处实现修正 + message_args 全链路 + 私信三字段过渡 + docs/32 socket 契约（真机抓帧）。`verify-t42.py` **29/0** | 2026-11-28 |
 | 21 | [T-43 全站缩略图字段](21-T43-全站缩略图字段.md) | 所有返回图片的字段加四档缩略图对象（thumb/small/medium/large）。新增 `dto.ThumbnailsDto` + `service.ThumbnailResolver`（批量 IN 查询、分批 500、失败静默降级）+ 表达式索引 `idx_uploads_path_norm`。**踩坑**：正则里的 `?` 被 GORM 当占位符，参数塞进 SQL 字符串导致解析静默全失败（编译过、单测过，真机才暴露）。7 个域真机验证 | 2026-12-02 |
 | 22 | [T-44 作者独立模型](22-T44-作者独立模型.md) | 用户指定以 user 为基础重新设计 author 模型、去敏感。新增 `dto.AuthorDto`（16 字段，零 email/phone/address/wallet/roles/config）替换 `*UserDto`；`service.AuthorBrief` **去掉 model.User 嵌入**改白名单字段（编译期门禁）+ 唯一搬运点 `authorBrief()`。顺带查清 `equipped_decorations` 为空是**孤儿数据**（作者用户行不存在），非填充 bug | 2026-12-02 |
+| 23 | [孤儿用户数据清理](23-孤儿用户数据清理.md) | 清除指向不存在 user 的残留：12 个孤儿 id / 删 78 行 / 5 行 uploads 置 NULL。先 CSV 备份（`tmp/orphan-backup/`）再按叶子→根顺序删。全量复检 49 个关系列 = 0；接口从「部分文章 author 为空」变为全部可解析。线上库本来就干净（0 孤儿）。**未加外键约束，根治需拍板** | 2026-12-02 |
 
 ## 当前任务线：配置迁移到 DB
 
