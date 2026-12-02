@@ -150,3 +150,75 @@ App 单实例够用，扩展时再加。
 
 App 的事件名 / 载荷是否与 docs/32 一致。本次验证用的是源 NestJS 网关的事件名
 （`sendMessage` / `privateMessage` / `getPrivateConversations`），App 是按原版写的，应该一致。
+
+---
+
+## 六、追加（2026-12-02）：多实例 + 跨实例字段名变 PascalCase
+
+### 6.1 多实例改造
+
+`socket.io` 单实例时房间在进程内存，多副本部署下「用户在实例 1、对方在实例 2」收不到推送。
+接入官方 Redis adapter：
+
+```go
+adapterOpts := &sioadapter.RedisAdapterOptions{}
+adapterOpts.SetParser(jsonParser{})        // 见 6.2
+opts.SetAdapter(&sioadapter.RedisAdapterBuilder{Redis: rc, Opts: adapterOpts})
+```
+
+**单实例兼容**：`NewSIOGateway(..., rdb redis.UniversalClient)`，`rdb == nil` 时**不装 adapter**，
+退化为内存模式，行为与改造前完全一致 —— 降级启动（无 Redis）与本地开发不受影响。
+路由层直接传 `opt.Redis`（可为 nil）。
+
+### 6.2 踩坑：adapter 默认 msgpack 破坏 snake_case 契约
+
+**现象**：跨实例推送的载荷字段名变成 `ID` / `ConversationID` / `SenderID`（Go 导出名），
+而**同实例时是 snake_case** —— 因为单实例不走 adapter，直接 `Emit`。一上多实例契约就坏，极隐蔽。
+
+**取证**（订阅 Redis 原始包）：
+
+```
+channel: socket.io#/ws-message#<uid>#
+data: \x93\xa8n5ZNxcVq\x83\xa4type\x02...\xaaID\xd9$43cb7a9e...\xaeConversationID\xd9$...
+      ^^ msgpack 头                      ^^ PascalCase 字段名
+```
+
+**根因**：adapter 默认 Parser 是 `utils.MsgPack()`；`vmihailenco/msgpack` 只认
+`msgpack:"..."` tag，业务载荷（`dto.PrivateMessageDto` 等）**只有 json tag** → 回退 Go 字段名。
+库只给自己的内部结构（`Handshake` / `RedisPacket`）写了 msgpack tag。
+
+**修复**：`Parser` 是简单的 `Encode/Decode` 接口（`RedisAdapterOptions` 内嵌
+`emitter.EmitterOptions`，有 `SetParser`），换成 `encoding/json`：
+
+```go
+type jsonParser struct{}
+func (jsonParser) Encode(v any) ([]byte, error) { return json.Marshal(v) }
+func (jsonParser) Decode(b []byte, v any) error { return json.Unmarshal(b, v) }
+```
+
+`RedisPacket` 等内部结构同时带 `json` + `msgpack` tag，JSON 编码同样正确
+（它另有 `MarshalJSON` 把自身压成 `[Uid, Packet, Opts]`）。
+
+### 6.3 验证
+
+两进程共用同一 Redis（4500 / 4501），A 连实例 1、B 连实例 2：
+
+```
+B(实例2) 收到跨实例推送: ✅
+载荷 keys: ['content','conversation_id','created_at','id','is_read','is_recalled','message_kind','receiver']
+① 全 snake_case: ✅        ② content 字段: '跨实例 snake_case 验收'
+③ 关键字段齐: ✅
+```
+
+单实例回归（同进程内两用户互发）：载荷 snake_case 正常、connected 帧 avatar 为绝对地址、
+ping→pong 通。
+
+质量门：`gofmt` 空 / `go build` 无输出 / `go vet` 零输出 / 17 包全绿；
+新增 6 个单测，其中 `TestMsgPackParserRegresses` 是**反向用例**（证明 msgpack 会破坏契约），
+防止将来有人把 Parser 换回去。
+
+### 6.4 遗留
+
+- Redis adapter 需要 Redis 可用；不可用时 adapter 记日志，连接退化为单实例（不崩溃）。
+- 多实例下 `Hub`（原生 WebSocket 那套）仍是**进程内**的 —— 若还有客户端走 `/ws-message`
+  原生协议，那部分广播不跨实例。当前 App 只走 socket.io，不阻塞；将来若保留原生协议需同样接 adapter。

@@ -55,7 +55,9 @@ func RegisterMessageRoutes(v1 *gin.RouterGroup, engine *gin.Engine, opt Option) 
 	// 且 REST 发私信时 Hub.SendToUser 能同时推到两边。
 	//
 	// 必须用 Any：Engine.IO 握手先走 HTTP 长轮询（GET + POST /socket.io/），再升级 WebSocket。
-	sio := ws.NewSIOGateway(hub, gateway.Auth, gateway.Dispatch, presenceAdapter{presenceSvc}, "/socket.io/")
+	// opt.Redis 为 nil（降级启动 / 本地无 Redis）时 adapter 不装，退化为单实例内存模式；
+	// 非 nil 时装 Redis adapter，多实例间房间/广播互通。
+	sio := ws.NewSIOGateway(hub, gateway.Auth, gateway.Dispatch, presenceAdapter{presenceSvc}, "/socket.io/", opt.Redis)
 	publisher.SIO = sio
 	// 只注册通配这一条：gin 不允许 "/socket.io/" 与 "/socket.io/*path" 并存（启动 panic），
 	// 而 *path 可匹配空串，/socket.io/ 与 /socket.io/?EIO=4 都能命中。

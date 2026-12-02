@@ -17,13 +17,18 @@
 package ws
 
 import (
+	"context"
 	"encoding/json"
+	"log"
 	"strings"
 	"sync"
 	"time"
 
 	"net/http"
 
+	"github.com/redis/go-redis/v9"
+	sioredis "github.com/zishang520/socket.io/adapters/redis/v3"
+	sioadapter "github.com/zishang520/socket.io/adapters/redis/v3/adapter"
 	"github.com/zishang520/socket.io/servers/socket/v3"
 )
 
@@ -38,6 +43,9 @@ type SIOGateway struct {
 	nsp    socket.Namespace
 	mu     sync.Mutex
 	bySock map[string]*sioConn // socketID → 连接态（断开时清理用）
+
+	// distributed 是否装了 Redis adapter（多实例模式）。供健康检查 / 日志判断。
+	distributed bool
 }
 
 // sioConn 单条 socket.io 连接的登记信息。
@@ -48,7 +56,14 @@ type sioConn struct {
 }
 
 // NewSIOGateway 构造 socket.io 网关。path 是 Engine.IO 路径（原 NestJS 默认 /socket.io/）。
-func NewSIOGateway(hub *Hub, auth MsgAuthFunc, dispatch MsgDispatchFunc, presence MsgPresenceHook, path string) *SIOGateway {
+//
+// 多实例（2026-12-02 用户指定）：rdb 非 nil 时装 Redis adapter —— 各实例的房间/广播经
+// Redis Pub/Sub 互通，「用户 A 在实例 1、用户 B 在实例 2」也能实时收到推送。
+// rdb 为 nil 时**不装 adapter，退化为单实例内存模式**，行为与之前完全一致 ——
+// 降级启动（无 Redis）与本地开发不受影响。
+//
+// 两种模式对业务代码透明：Dispatch / Presence / MsgPublisher 都不感知。
+func NewSIOGateway(hub *Hub, auth MsgAuthFunc, dispatch MsgDispatchFunc, presence MsgPresenceHook, path string, rdb redis.UniversalClient) *SIOGateway {
 	if path == "" {
 		path = "/socket.io/"
 	}
@@ -56,7 +71,32 @@ func NewSIOGateway(hub *Hub, auth MsgAuthFunc, dispatch MsgDispatchFunc, presenc
 		Hub: hub, Auth: auth, Dispatch: dispatch, Presence: presence,
 		bySock: make(map[string]*sioConn),
 	}
-	g.io = socket.NewServer(nil, nil)
+	opts := socket.DefaultServerOptions()
+	if rdb != nil {
+		rc := sioredis.NewRedisClient(context.Background(), rdb)
+		rc.On("error", func(args ...any) {
+			// adapter 自身的 Redis 故障不能拖垮进程；只记日志，连接退化为单实例
+			log.Printf("[ws] socket.io redis adapter error: %v", args)
+		})
+		// Parser 必须换成 JSON（2026-12-02 修）：adapter 默认用 msgpack
+		// （`emitter.go` 里 `if opts.Parser() == nil { opts.SetParser(utils.MsgPack()) }`），
+		// vmihailenco/msgpack 只认 `msgpack:"..."` tag，业务载荷（dto.*）只有 json tag
+		// → 回退 Go 导出名 → 跨实例收到的字段变成 ID / ConversationID / SenderID，
+		// 客户端 snake_case 契约被破坏。同实例不走 adapter 所以看不出来 —— 极隐蔽。
+		//
+		// 换 encoding/json 后 `json.Marshal` 遵守 json tag，业务载荷跨实例仍是 snake_case；
+		// 库内部结构（RedisPacket / Packet / PacketOptions）都同时带 json + msgpack tag，
+		// JSON 编码同样正确（RedisPacket 另有 MarshalJSON 把自身压成 [Uid, Packet, Opts]）。
+		// 详见 sio_redis_json_parser.go。
+		adapterOpts := &sioadapter.RedisAdapterOptions{}
+		adapterOpts.SetParser(jsonParser{})
+		opts.SetAdapter(&sioadapter.RedisAdapterBuilder{
+			Redis: rc,
+			Opts:  adapterOpts,
+		})
+		g.distributed = true
+	}
+	g.io = socket.NewServer(nil, opts)
 	// 对齐原 NestJS @WebSocketGateway({ namespace: "/ws-message", path: "/socket.io/" })：
 	// App 连 /socket.io/ 后在 handshake 里带 namespace "/ws-message"。
 	g.nsp = g.io.Of("/ws-message", nil)
@@ -91,6 +131,9 @@ func NewSIOGateway(hub *Hub, auth MsgAuthFunc, dispatch MsgDispatchFunc, presenc
 	})
 	return g
 }
+
+// Distributed 是否运行在多实例模式（装了 Redis adapter）。
+func (g *SIOGateway) Distributed() bool { return g != nil && g.distributed }
 
 // Handler 返回 http.Handler，由路由层挂到 path（gin 的 r.Any(path, gin.WrapH)）。
 //
