@@ -45,6 +45,7 @@
 | 22 | [T-44 作者独立模型](22-T44-作者独立模型.md) | 用户指定以 user 为基础重新设计 author 模型、去敏感。新增 `dto.AuthorDto`（16 字段，零 email/phone/address/wallet/roles/config）替换 `*UserDto`；`service.AuthorBrief` **去掉 model.User 嵌入**改白名单字段（编译期门禁）+ 唯一搬运点 `authorBrief()`。顺带查清 `equipped_decorations` 为空是**孤儿数据**（作者用户行不存在），非填充 bug | 2026-12-02 |
 | 23 | [孤儿用户数据清理](23-孤儿用户数据清理.md) | 清除指向不存在 user 的残留：12 个孤儿 id / 删 78 行 / 5 行 uploads 置 NULL。先 CSV 备份（`tmp/orphan-backup/`）再按叶子→根顺序删。全量复检 49 个关系列 = 0；接口从「部分文章 author 为空」变为全部可解析。线上库本来就干净（0 孤儿）。**未加外键约束，根治需拍板** | 2026-12-02 |
 | 24 | [T-45 认证身份类型体系](24-T45-认证身份类型体系.md) | 用户指定身份有多种（创作者/观测者/审核员/评论家/…）且会持续增加 → **类型做成 `certification_type` 表不写死代码**（幂等种子 5 种）。新增公开端点 `GET /user/certification/types`；申请校验从硬编码两值改为查表，新增 20032（身份已停用）/20033（缺材料）；`CertificationDto`/`CertificationBriefDto`/作者角标全带 `type_name`。顺带修审核入参注解（pass→status） | 2026-12-02 |
+| 25 | [T-46 水印改造](25-T46-水印改造.md) | 水印改为 **type(1=全屏平铺 / 2=九宫格单点) + location(1-9)** 双形态；绘制从手写 font.Drawer **换成第三方 `fogleman/gg`**（MIT，变换栈+锚点文字）。踩两坑：`gg.DrawStringAnchored` 的 ay 语义把基线推出画布（水印消失）、字体子集缺 `©®™`（重做子集）。配色改白描边+深主体以适配浅底 | 2026-12-02 |
 
 ## 当前任务线：配置迁移到 DB
 
