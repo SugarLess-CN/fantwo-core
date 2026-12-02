@@ -48,15 +48,24 @@ const ConfigKeySensitiveWords = "sensitive_words"
 
 // 上传限制 / 水印类配置 key（后台可运行期调整，见 config_service 的 DB 优先读取）。
 const (
-	ConfigKeyUploadMaxImageSize            = "upload_max_image_size"
-	ConfigKeyUploadMaxVideoSize            = "upload_max_video_size"
-	ConfigKeyUploadMaxAudioSize            = "upload_max_audio_size"
-	ConfigKeyUploadMaxOtherSize            = "upload_max_other_size"
-	ConfigKeyUploadMaxFileCount            = "upload_max_file_count"
-	ConfigKeyUploadCompression             = "upload_compression_enabled"
-	ConfigKeyUploadWatermarkEnabled        = "upload_watermark_enabled"
-	ConfigKeyUploadWatermarkTextTemplate   = "upload_watermark_text_template"
-	ConfigKeyUploadWatermarkPosition       = "upload_watermark_position"
+	ConfigKeyUploadMaxImageSize          = "upload_max_image_size"
+	ConfigKeyUploadMaxVideoSize          = "upload_max_video_size"
+	ConfigKeyUploadMaxAudioSize          = "upload_max_audio_size"
+	ConfigKeyUploadMaxOtherSize          = "upload_max_other_size"
+	ConfigKeyUploadMaxFileCount          = "upload_max_file_count"
+	ConfigKeyUploadCompression           = "upload_compression_enabled"
+	ConfigKeyUploadWatermarkEnabled      = "upload_watermark_enabled"
+	ConfigKeyUploadWatermarkTextTemplate = "upload_watermark_text_template"
+	ConfigKeyUploadWatermarkPosition     = "upload_watermark_position"
+	// ConfigKeyUploadWatermarkType 水印形态（2026-12-02 用户指定）：
+	//   1 = 全屏平铺（斜向铺满整图，防裁剪/防盗用）
+	//   2 = 单点定位（需配合 location 指定九宫格位置）
+	ConfigKeyUploadWatermarkType = "upload_watermark_type"
+	// ConfigKeyUploadWatermarkLocation 单点水印的九宫格位置（type=2 时生效）：
+	//   1 左上  2 上中  3 右上
+	//   4 中左  5 中中  6 中右
+	//   7 左下  8 下中  9 右下
+	ConfigKeyUploadWatermarkLocation       = "upload_watermark_location"
 	ConfigKeyUploadWatermarkOpacityPercent = "upload_watermark_opacity_percent"
 	ConfigKeyUploadWatermarkFontSize       = "upload_watermark_font_size"
 	ConfigKeySearchEnabled                 = "search_enabled"
@@ -278,7 +287,9 @@ func DefaultConfigSeeds() []ConfigSeed {
 		{"upload_compression_enabled", "true", "图片压缩开关", ConfigTypeBoolean, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkEnabled, "true", "图片水印开关", ConfigTypeBoolean, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkTextTemplate, "{nickname}", "水印文字模板（占位符：{nickname} {username} {site}）", ConfigTypeString, ConfigGroupUpload, false},
-		{ConfigKeyUploadWatermarkPosition, "bottom-right", "水印位置：bottom-right/bottom-left/top-right/top-left/center", ConfigTypeString, ConfigGroupUpload, false},
+		{ConfigKeyUploadWatermarkPosition, "bottom-right", "【已废弃】旧位置字段，type/location 生效后被忽略（保留兼容老库）", ConfigTypeString, ConfigGroupUpload, false},
+		{ConfigKeyUploadWatermarkType, "2", "水印形态：1=全屏平铺（斜向铺满），2=单点定位（配合 location）", ConfigTypeNumber, ConfigGroupUpload, false},
+		{ConfigKeyUploadWatermarkLocation, "9", "单点水印九宫格位置：1左上 2上中 3右上 4中左 5中中 6中右 7左下 8下中 9右下（type=2 生效）", ConfigTypeNumber, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkOpacityPercent, "55", "水印透明度（0-100）", ConfigTypeNumber, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkFontSize, "0", "水印字号（0=按图片短边自适应）", ConfigTypeNumber, ConfigGroupUpload, false},
 		{"upload_thumbnail_specs", `[{"name":"thumb","size":200},{"name":"small","size":480},{"name":"medium","size":1024},{"name":"large","size":1920}]`, "缩略图规格（JSON 数组：name/size）", ConfigTypeJSON, ConfigGroupUpload, false},

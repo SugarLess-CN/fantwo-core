@@ -1006,7 +1006,9 @@ func (f *Infra) GetUploadConfig(c *gin.Context) *dto.UploadConfigDto {
 	// 保证前端展示的开关/模板/位置/透明度与实际叠加行为一致。
 	wmEnabled := f.cfg.Upload.WatermarkEnabled
 	wmTemplate := wmDefaultTemplate
-	wmPosition := wmDefaultPosition
+	wmPosition := "bottom-right"
+	wmType := WmTypePosition
+	wmLocation := 9 // 默认右下
 	wmOpacity := wmDefaultOpacity
 	if f.cfgSvc != nil {
 		wmEnabled = f.cfgSvc.GetBool(model.ConfigKeyUploadWatermarkEnabled, wmEnabled)
@@ -1014,6 +1016,15 @@ func (f *Infra) GetUploadConfig(c *gin.Context) *dto.UploadConfigDto {
 		wmPosition = f.cfgSvc.GetString(model.ConfigKeyUploadWatermarkPosition, wmPosition)
 		if v := f.cfgSvc.GetInt(model.ConfigKeyUploadWatermarkOpacityPercent, int(wmDefaultOpacity*100)); v > 0 {
 			wmOpacity = float64(v) / 100
+		}
+		// 形态与九宫格（2026-12-02），与 watermarkOptions 严格同源
+		if v := f.cfgSvc.GetInt(model.ConfigKeyUploadWatermarkType, 0); v == WmTypeTile || v == WmTypePosition {
+			wmType = v
+		}
+		if v := f.cfgSvc.GetInt(model.ConfigKeyUploadWatermarkLocation, 0); v >= 1 && v <= 9 {
+			wmLocation = v
+		} else {
+			wmLocation = legacyPositionToLocation(wmPosition)
 		}
 	}
 	return &dto.UploadConfigDto{
@@ -1050,8 +1061,10 @@ func (f *Infra) GetUploadConfig(c *gin.Context) *dto.UploadConfigDto {
 		Watermark: dto.UploadWatermarkDto{
 			Enabled:      wmEnabled,
 			TextTemplate: wmTemplate,
-			Position:     wmPosition,
 			Opacity:      wmOpacity,
+			Type:         wmType,
+			Location:     wmLocation,
+			Position:     wmPosition, // 已废弃，仅兼容旧前端
 			SkipScenes:   []string{SceneAvatar},
 		},
 		VideoProcessing: dto.UploadVideoProcessingDto{

@@ -123903,11 +123903,17 @@
             "type": "boolean",
             "example": true
           },
+          "location": {
+            "description": "Location 单点定位的九宫格位置（type=2 生效）：\n  1 左上  2 上中  3 右上\n  4 中左  5 中中  6 中右\n  7 左下  8 下中  9 右下",
+            "type": "integer",
+            "example": 9
+          },
           "opacity": {
             "type": "number",
             "example": 0.6
           },
           "position": {
+            "description": "Position 【已废弃】旧字符串位置，type/location 生效后被忽略；仅为兼容旧前端保留。",
             "type": "string",
             "example": "bottom-right"
           },
@@ -123920,6 +123926,11 @@
           "text_template": {
             "type": "string",
             "example": "PicArt"
+          },
+          "type": {
+            "description": "Type 水印形态（2026-12-02）：1=全屏平铺（斜向铺满），2=单点定位。",
+            "type": "integer",
+            "example": 2
           }
         }
       },

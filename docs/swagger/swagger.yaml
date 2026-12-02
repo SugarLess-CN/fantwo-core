@@ -6443,10 +6443,19 @@ definitions:
       enabled:
         example: true
         type: boolean
+      location:
+        description: |-
+          Location 单点定位的九宫格位置（type=2 生效）：
+            1 左上  2 上中  3 右上
+            4 中左  5 中中  6 中右
+            7 左下  8 下中  9 右下
+        example: 9
+        type: integer
       opacity:
         example: 0.6
         type: number
       position:
+        description: Position 【已废弃】旧字符串位置，type/location 生效后被忽略；仅为兼容旧前端保留。
         example: bottom-right
         type: string
       skip_scenes:
@@ -6456,6 +6465,10 @@ definitions:
       text_template:
         example: PicArt
         type: string
+      type:
+        description: Type 水印形态（2026-12-02）：1=全屏平铺（斜向铺满），2=单点定位。
+        example: 2
+        type: integer
     type: object
   dto.UseInviteRequest:
     properties:

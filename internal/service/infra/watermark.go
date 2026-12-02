@@ -9,8 +9,16 @@
 // 字体：Noto Sans SC 子集（见 assets/LICENSE-NotoSansSC.md，OFL-1.1），
 // 编译期 go:embed 进二进制；覆盖 ASCII + 中文标点 + GB2312 全部 6763 汉字。
 //
-// 实现：golang.org/x/image/font/opentype（v0.48.0 起提供完整字形光栅化）+
-// font.Drawer 直接绘制到目标图层，无需额外依赖。
+// 绘制：**github.com/fogleman/gg**（2D 绘图库，MIT，纯 Go）。
+// 2026-12-02 用户指定「引入第三方成熟库，不要自己写」—— 原先手写
+// font.Drawer + 手算坐标，做「平铺 + 旋转 + 九宫格」要自己算变换矩阵，
+// 又长又容易错。gg 提供 Push/Rotate/Translate 变换栈与 DrawStringAnchored，
+// 平铺与九宫格都是十几行。字体仍走 embed + opentype.Face 传给 gg（不读系统字体）。
+//
+// 两种形态（2026-12-02 用户指定，配置键 upload_watermark_type / _location）：
+//
+//	type=1 全屏平铺 —— 斜向铺满整图，防裁剪、防局部盗用
+//	type=2 单点定位 —— 九宫格 1~9：左上/上中/右上/中左/中中/中右/左下/下中/右下
 package infra
 
 import (
@@ -18,16 +26,15 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/draw"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/SugarLess-CN/fantwo-core/internal/model"
 	"github.com/disintegration/imaging"
+	"github.com/fogleman/gg"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
-	"golang.org/x/image/math/fixed"
 	"math"
 )
 
@@ -36,9 +43,17 @@ var watermarkFontBytes []byte
 
 // 水印默认参数（config 表可覆盖，见 model.DefaultConfigSeeds 的 upload_watermark_*）。
 const (
-	wmDefaultPosition = "bottom-right"
 	wmDefaultOpacity  = 0.55
 	wmDefaultTemplate = "{nickname}"
+	// 水印形态（与配置键 upload_watermark_type 对应）
+	WmTypeTile     = 1 // 全屏平铺
+	WmTypePosition = 2 // 单点定位（九宫格）
+
+	// 平铺参数
+	wmTileAngleDeg  = -30.0 // 斜向角度（负值 = 逆时针，视觉上从左下往右上）
+	wmTileGapXRatio = 1.25  // 横向间距 = 文字宽 * 该系数
+	wmTileGapYRatio = 1.9   // 纵向间距 = 文字高 * 该系数
+
 	// 自适应字号：**按图片宽度**取比例，clamp 到 [min, max]。
 	//
 	// 对齐原仓库 watermark.service.ts 的 DEFAULT_WATERMARK_CONFIG：
@@ -76,14 +91,23 @@ func loadWatermarkFont() (*opentype.Font, error) {
 
 // WatermarkOptions 单次绘制参数。
 type WatermarkOptions struct {
-	Text     string  // 最终文字（模板已替换）
-	Position string  // bottom-right / bottom-left / top-right / top-left / center
+	Text string // 最终文字（模板已替换）
+	// Type 形态：WmTypeTile(1) 全屏平铺 / WmTypePosition(2) 单点定位。
+	Type int
+	// Location 九宫格位置 1~9（仅 Type=WmTypePosition 生效）：
+	//   1 左上  2 上中  3 右上
+	//   4 中左  5 中中  6 中右
+	//   7 左下  8 下中  9 右下
+	Location int
 	Opacity  float64 // 0..1
-	FontSize int     // 0 = 按图片短边自适应
-	Margin   int     // 0 = 按字号推算
+	FontSize int     // 0 = 按图片宽度自适应
+	Margin   int     // 0 = 用默认边距
 }
 
 // drawWatermark 返回叠加水印后的新图；src 不被修改。
+//
+// 全程用 gg（github.com/fogleman/gg）绘制：它带变换栈与锚点文字，
+// 平铺与九宫格都不需要手算坐标。
 func drawWatermark(src image.Image, opt WatermarkOptions) (image.Image, error) {
 	text := strings.TrimSpace(opt.Text)
 	if text == "" {
@@ -117,64 +141,153 @@ func drawWatermark(src image.Image, opt WatermarkOptions) (image.Image, error) {
 	}
 	defer face.Close()
 
-	margin := opt.Margin
-	if margin <= 0 {
-		margin = wmDefaultMargin
-	}
-
-	textWidth := font.MeasureString(face, text).Ceil()
-	metrics := face.Metrics()
-	textHeight := (metrics.Ascent + metrics.Descent).Ceil()
-
-	x, y := wmAnchor(opt.Position, w, h, textWidth, textHeight, margin)
-	// y 是文字基线：锚点给的是文字块左上角，需加 ascent
-	baselineY := y + metrics.Ascent.Ceil()
-
 	opacity := opt.Opacity
 	if opacity <= 0 || opacity > 1 {
 		opacity = wmDefaultOpacity
 	}
-	alpha := uint8(255 * opacity)
 
-	dst := image.NewRGBA(image.Rect(0, 0, w, h))
-	draw.Draw(dst, dst.Bounds(), src, bounds.Min, draw.Src)
+	dc := gg.NewContextForImage(src)
+	dc.SetFontFace(face)
 
-	// 投影：偏移 1px 的黑色半透明，提升复杂背景可读性
-	shadow := &font.Drawer{
-		Dst:  dst,
-		Src:  image.NewUniform(color.RGBA{R: 0, G: 0, B: 0, A: uint8(float64(alpha) * 0.6)}),
-		Face: face,
-		Dot:  fixed.P(x+1, baselineY+1),
+	// 配色：**白色描边 + 深色主体**。
+	//
+	// 为什么不是「白色主体 + 黑色投影」：用户提供的参考图里水印是深色字，
+	// 而社区素材大量是浅色背景 —— 白字在浅底上几乎不可见（只有投影像空心轮廓）。
+	// 白描边 + 深主体的组合在浅底是「黑字白边」（清晰），
+	// 在深底是「深字 + 白边轮廓」（仍可辨），两头都成立，这是字幕常用的做法。
+	// ascent 用于单点定位手算基线（见 drawPositionedText 注释）
+	ascent := float64(face.Metrics().Ascent.Ceil())
+
+	stroke := color.RGBA{R: 255, G: 255, B: 255, A: uint8(255 * opacity * 0.85)}
+	main := color.RGBA{R: 40, G: 40, B: 40, A: uint8(255 * opacity)}
+
+	// 描边：8 方向各偏移 1px 画一遍（gg 没有原生文字描边）
+	strokeOffsets := [][2]float64{
+		{-1, -1}, {0, -1}, {1, -1},
+		{-1, 0}, {1, 0},
+		{-1, 1}, {0, 1}, {1, 1},
 	}
-	shadow.DrawString(text)
-
-	main := &font.Drawer{
-		Dst:  dst,
-		Src:  image.NewUniform(color.RGBA{R: 255, G: 255, B: 255, A: alpha}),
-		Face: face,
-		Dot:  fixed.P(x, baselineY),
+	for _, o := range strokeOffsets {
+		dc.SetRGBA255(int(stroke.R), int(stroke.G), int(stroke.B), int(stroke.A))
+		drawWatermarkLayer(dc, text, opt, ascent, o[0], o[1])
 	}
-	main.DrawString(text)
+	dc.SetRGBA255(int(main.R), int(main.G), int(main.B), int(main.A))
+	drawWatermarkLayer(dc, text, opt, ascent, 0, 0)
 
-	return dst, nil
+	return dc.Image(), nil
 }
 
-// wmAnchor 按位置算文字块左上角坐标（超出边界时贴边收敛）。
-func wmAnchor(position string, w, h, textW, textH, margin int) (int, int) {
-	var x, y int
-	switch strings.ToLower(strings.TrimSpace(position)) {
-	case "bottom-left":
-		x, y = margin, h-margin-textH
-	case "top-right":
-		x, y = w-margin-textW, margin
-	case "top-left":
-		x, y = margin, margin
-	case "center":
-		x, y = (w-textW)/2, (h-textH)/2
-	default: // bottom-right
-		x, y = w-margin-textW, h-margin-textH
+// drawWatermarkLayer 按形态绘制一层文字（描边层与主体层共用同一套定位逻辑）。
+//
+// 两层必须走完全相同的路径 —— 否则描边会与主体错位，看起来像重影。
+func drawWatermarkLayer(dc *gg.Context, text string, opt WatermarkOptions, ascent, offX, offY float64) {
+	switch opt.Type {
+	case WmTypeTile:
+		drawTiledText(dc, text)
+	default: // WmTypePosition（含未设值的默认）
+		drawPositionedText(dc, text, opt.Location, opt.Margin, ascent, offX, offY)
 	}
-	return clampInt(x, 0, maxInt(0, w-textW)), clampInt(y, 0, maxInt(0, h-textH))
+}
+
+// drawTiledText 全屏平铺：以图片中心为旋转中心，按网格逐条绘制。
+//
+// 为什么从中心旋转：gg.Rotate 默认绕原点 (0,0)，直接旋转会让内容整体飞出去。
+// Translate 到中心后再旋转，绘制范围取对角线长度即可保证旋转后仍然铺满四角。
+func drawTiledText(dc *gg.Context, text string) {
+	w := float64(dc.Width())
+	h := float64(dc.Height())
+	tw, th := dc.MeasureString(text)
+	if tw <= 0 || th <= 0 {
+		return
+	}
+	gapX := tw * wmTileGapXRatio
+	gapY := th * wmTileGapYRatio
+	if gapX < 1 || gapY < 1 {
+		return
+	}
+
+	// 旋转后要覆盖整图，半径取对角线一半；多留一格避免边角空洞
+	diag := math.Hypot(w, h)
+	reach := diag/2 + math.Max(gapX, gapY)
+
+	dc.Push()
+	dc.Translate(w/2, h/2)
+	dc.Rotate(gg.Radians(wmTileAngleDeg))
+	// 奇数行错位半格，让平铺更均匀（避免形成明显竖直裂缝）
+	for row, y := 0, -reach; y <= reach; y, row = y+gapY, row+1 {
+		offset := 0.0
+		if row%2 == 1 {
+			offset = gapX / 2
+		}
+		for x := -reach - offset; x <= reach; x += gapX {
+			dc.DrawString(text, x, y)
+		}
+	}
+	dc.Pop()
+}
+
+// gridAnchor 九宫格 1~9 → 锚点比例 (ax, ay)。
+//
+//	1 左上(0,0)   2 上中(0.5,0)   3 右上(1,0)
+//	4 中左(0,0.5) 5 中中(0.5,0.5) 6 中右(1,0.5)
+//	7 左下(0,1)   8 下中(0.5,1)   9 右下(1,1)
+//
+// 越界值收敛到 9（右下）—— 与原默认位置一致。
+func gridAnchor(location int) (ax, ay float64) {
+	if location < 1 || location > 9 {
+		location = 9
+	}
+	col := float64((location - 1) % 3) // 0 / 1 / 2
+	row := float64((location - 1) / 3) // 0 / 1 / 2
+	return col * 0.5, row * 0.5
+}
+
+// drawPositionedText 单点定位：按九宫格锚点 + 边距内缩绘制。
+//
+// ⚠️ **不用 gg 的 DrawStringAnchored**：它的实现是 `x -= ax*w; y += ay*h`，
+// 而内部再把这当**基线**用 —— ay=1 时基线被推到 y+h，等于把文字整体推出画布，
+// 表现是「右下角水印完全看不见」。这里改成自己算基线：
+//
+//	九宫格 → 文字块左上角 (bx, by) → 基线 = by + ascent
+func drawPositionedText(dc *gg.Context, text string, location, margin int, ascent float64, offX, offY float64) {
+	w := float64(dc.Width())
+	h := float64(dc.Height())
+	m := float64(margin)
+	if m <= 0 {
+		m = wmDefaultMargin
+	}
+	tw, th := dc.MeasureString(text)
+	if tw <= 0 || th <= 0 {
+		return
+	}
+	ax, ay := gridAnchor(location)
+
+	// 可绘制区域（四边内缩 m），按 anchor 比例落点
+	bx := m + ax*(math.Max(0, w-2*m))
+	by := m + ay*(math.Max(0, h-2*m))
+	// anchor 是「文字块的对齐边」：右侧/底部对齐时要把文字块自身尺寸减掉
+	if ax > 0 {
+		bx -= ax * tw
+	}
+	if ay > 0 {
+		by -= ay * th
+	}
+	// 防越界（文字比图还宽/高时收敛到画布内）
+	bx = clampFloat(bx, 0, math.Max(0, w-tw))
+	by = clampFloat(by, 0, math.Max(0, h-th))
+
+	dc.DrawString(text, bx+offX, by+ascent+offY) // DrawString 的 y 是基线
+}
+
+// clampFloat 把 v 收敛到 [lo, hi]。
+func clampFloat(v, lo, hi float64) float64 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
 }
 
 // watermarkOptions 根据 config 与上传记录决定是否加水印、加什么字。
@@ -191,18 +304,28 @@ func (f *Infra) watermarkOptions(up *model.Upload) (WatermarkOptions, bool) {
 		return WatermarkOptions{}, false
 	}
 	enabled := f.cfg.Upload.WatermarkEnabled
-	position := wmDefaultPosition
+	wmType := WmTypePosition
+	location := 9 // 默认右下
 	opacity := wmDefaultOpacity
 	template := wmDefaultTemplate
 	fontSize := 0
 	if f.cfgSvc != nil {
 		enabled = f.cfgSvc.GetBool("upload_watermark_enabled", enabled)
-		position = f.cfgSvc.GetString("upload_watermark_position", position)
 		template = f.cfgSvc.GetString("upload_watermark_text_template", template)
 		if v := f.cfgSvc.GetInt("upload_watermark_opacity_percent", 0); v > 0 {
 			opacity = float64(v) / 100
 		}
 		fontSize = f.cfgSvc.GetInt("upload_watermark_font_size", 0)
+		// 形态与九宫格位置（2026-12-02 新增）。未配置时回退旧的 position 字符串，
+		// 保证老库升级后行为不变（bottom-right = 9 右下 等）。
+		if v := f.cfgSvc.GetInt("upload_watermark_type", 0); v == WmTypeTile || v == WmTypePosition {
+			wmType = v
+		}
+		if v := f.cfgSvc.GetInt("upload_watermark_location", 0); v >= 1 && v <= 9 {
+			location = v
+		} else if old := f.cfgSvc.GetString("upload_watermark_position", ""); old != "" {
+			location = legacyPositionToLocation(old)
+		}
 	}
 	if !enabled {
 		return WatermarkOptions{}, false
@@ -218,10 +341,40 @@ func (f *Infra) watermarkOptions(up *model.Upload) (WatermarkOptions, bool) {
 	}
 	return WatermarkOptions{
 		Text:     text,
-		Position: position,
+		Type:     wmType,
+		Location: location,
 		Opacity:  opacity,
 		FontSize: fontSize,
 	}, true
+}
+
+// legacyPositionToLocation 旧 position 字符串 → 九宫格编号（仅在 location 未配置时兜底）。
+//
+// 保留它是因为老库里存的是字符串位置；升级后不读它会让水印突然跳到默认位置。
+// 新配置请用 upload_watermark_type / upload_watermark_location。
+func legacyPositionToLocation(pos string) int {
+	switch strings.ToLower(strings.TrimSpace(pos)) {
+	case "top-left":
+		return 1
+	case "top-center":
+		return 2
+	case "top-right":
+		return 3
+	case "center-left":
+		return 4
+	case "center":
+		return 5
+	case "center-right":
+		return 6
+	case "bottom-left":
+		return 7
+	case "bottom-center":
+		return 8
+	case "bottom-right":
+		return 9
+	default:
+		return 9
+	}
 }
 
 // resolveWatermarkText 用上传者昵称替换模板占位符。

@@ -3,7 +3,7 @@
 ## 字体来源
 
 - **字体名**：Noto Sans SC（思源/Noto 系列简体中文黑体）
-- **原始文件**：`NotoSansSC-Regular.otf`（未子集化原文件 8.1 MB，来源为本机系统已安装的 Noto Sans SC）
+- **原始文件**：`NotoSansSC-VF.ttf`（系统安装的可变字体版本，来源本机 `C:/Windows/Fonts/NotoSansSC-VF.ttf`）
 - **上游项目**：Google Noto Fonts / Adobe Source Han Sans（同源设计）
 - **版权声明（原文，取自字体 name 表 ID 0）**：
   > © 2014-2020 Adobe (http://www.adobe.com/).
@@ -15,11 +15,14 @@
 ## 本项目对字体做的处理（OFL §1 允许的修改与再分发）
 
 - **子集化（subsetting）**：用 fontTools `pyftsubset` 从原字体抽取本项目实际需要的字符集，
-  文件体积 8.1 MB → **1.6 MB**。保留字符范围：
+  文件体积 → **3.9 MB**（补入符号区后由 1.6 MB 增长）。保留字符范围：
   - ASCII 可打印字符（U+0020–U+007E）
-  - 常用中文标点
+  - **Latin-1 补充区（U+00A0–U+00FF）** —— 含 `©` `®` `±` `×` `÷` 等
+  - 通用标点（U+2000–U+206F）、类字母符号（U+2100–U+214F，含 `™`）、箭头（U+2190–U+21FF）
+  - 中文标点（U+3000–U+303F）与 GB2312 全角符号区
   - GB2312 一级 + 二级全部汉字（6763 字）
-  - 合计 **6891 个字符**
+  - 合计 **7948 个字符**（2026-12-02 补入 Latin-1 与符号区 —— 原 6891 字符的子集
+    缺 `©` `®` `™`，而水印模板常用 `©仅供内部使用` 这类文案，© 会直接不渲染）
 - 子集化参数：`--layout-features=*`、`--no-hinting`、`--desubroutinize`、`--recalc-bounds`、丢弃 DSIG 表
 - **未修改**：字形轮廓设计、字体名称（family/subfamily 保留 `Noto Sans SC` / `Regular`）、`name` 表中的版权行与许可声明（OFL 要求的版权声明原样保留）
 
