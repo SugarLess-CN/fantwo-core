@@ -39,11 +39,20 @@ import (
 )
 
 //go:embed assets/watermark.otf
-var watermarkFontBytes []byte
+var watermarkFontBytes []byte // Noto Sans SC（中文回退）
+
+// watermarkLatinFontBytes **Segoe UI** 子集（2026-12-02 用户指定主字体）。
+//
+// 只含拉丁字母、数字与符号（495 字符 / 46 KB），**不含中文** ——
+// 中文字形由上面的 Noto 回退，见 fallbackFace。
+// 来源：本机 C:/Windows/Fonts/segoeui.ttf 子集化。许可见 assets/LICENSE-SegoeUI.md。
+//
+//go:embed assets/watermark-latin.otf
+var watermarkLatinFontBytes []byte
 
 // 水印默认参数（config 表可覆盖，见 model.DefaultConfigSeeds 的 upload_watermark_*）。
 const (
-	wmDefaultOpacity  = 0.55
+	wmDefaultOpacity  = 0.16
 	wmDefaultTemplate = "{nickname}"
 	// 水印形态（与配置键 upload_watermark_type 对应）
 	WmTypeTile     = 1 // 全屏平铺
@@ -71,22 +80,54 @@ const (
 
 // fontCache 解析后的字体（进程内单例；opentype.Font 不可变，可并发复用）。
 var (
-	watermarkFont     *opentype.Font
-	watermarkFontErr  error
-	watermarkFontOnce bool
+	watermarkLatinFont *opentype.Font // Segoe UI（主）
+	watermarkCJKFont   *opentype.Font // Noto Sans SC（中文回退）
+	watermarkFontErr   error
+	watermarkFontOnce  bool
 )
 
-// loadWatermarkFont 懒解析嵌入字体（失败缓存错误，避免反复重试）。
-func loadWatermarkFont() (*opentype.Font, error) {
+// loadWatermarkFonts 懒解析两个嵌入字体（失败缓存错误，避免反复重试）。
+//
+// 返回 (拉丁主字体, 中文回退字体)。两者任一解析失败都视为失败 ——
+// 缺拉丁会画不出 © 与字母，缺中文会让中文水印变成方块。
+func loadWatermarkFonts() (*opentype.Font, *opentype.Font, error) {
 	if watermarkFontOnce {
-		return watermarkFont, watermarkFontErr
+		return watermarkLatinFont, watermarkCJKFont, watermarkFontErr
 	}
-	f, err := opentype.Parse(watermarkFontBytes)
-	watermarkFont, watermarkFontErr, watermarkFontOnce = f, err, true
+	watermarkFontOnce = true
+	latin, err := opentype.Parse(watermarkLatinFontBytes)
 	if err != nil {
-		return nil, fmt.Errorf("解析水印字体失败: %w", err)
+		watermarkFontErr = fmt.Errorf("解析水印主字体(Segoe UI)失败: %w", err)
+		return nil, nil, watermarkFontErr
 	}
-	return f, nil
+	cjk, err := opentype.Parse(watermarkFontBytes)
+	if err != nil {
+		watermarkFontErr = fmt.Errorf("解析水印回退字体(Noto Sans SC)失败: %w", err)
+		return nil, nil, watermarkFontErr
+	}
+	watermarkLatinFont, watermarkCJKFont = latin, cjk
+	return latin, cjk, nil
+}
+
+// newWatermarkFace 建**带中文回退**的字体面（Segoe UI 优先，Noto 兜底）。
+//
+// 返回值实现了 font.Face，可直接交给 gg 的 SetFontFace 或 font.Drawer。
+func newWatermarkFace(size float64) (font.Face, error) {
+	latin, cjk, err := loadWatermarkFonts()
+	if err != nil {
+		return nil, err
+	}
+	opts := &opentype.FaceOptions{Size: size, DPI: 72, Hinting: font.HintingFull}
+	lf, err := opentype.NewFace(latin, opts)
+	if err != nil {
+		return nil, fmt.Errorf("创建主字体面失败: %w", err)
+	}
+	cf, err := opentype.NewFace(cjk, opts)
+	if err != nil {
+		_ = lf.Close()
+		return nil, fmt.Errorf("创建回退字体面失败: %w", err)
+	}
+	return &fallbackFace{faces: []font.Face{lf, cf}}, nil
 }
 
 // WatermarkOptions 单次绘制参数。
@@ -113,11 +154,6 @@ func drawWatermark(src image.Image, opt WatermarkOptions) (image.Image, error) {
 	if text == "" {
 		return src, nil
 	}
-	f, err := loadWatermarkFont()
-	if err != nil {
-		return src, err
-	}
-
 	bounds := src.Bounds()
 	w, h := bounds.Dx(), bounds.Dy()
 	if w <= 0 || h <= 0 {
@@ -131,13 +167,10 @@ func drawWatermark(src image.Image, opt WatermarkOptions) (image.Image, error) {
 	}
 	size = clampInt(size, wmMinFontSize, wmMaxFontSize)
 
-	face, err := opentype.NewFace(f, &opentype.FaceOptions{
-		Size:    float64(size),
-		DPI:     72,
-		Hinting: font.HintingFull,
-	})
+	// 带中文回退的字体面：Segoe UI（拉丁/符号）→ Noto Sans SC（中文）
+	face, err := newWatermarkFace(float64(size))
 	if err != nil {
-		return src, fmt.Errorf("创建水印字体面失败: %w", err)
+		return src, err
 	}
 	defer face.Close()
 
