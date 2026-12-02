@@ -27,6 +27,15 @@ var (
 func contentHandlers(opt Option) *handler.ContentHandlers {
 	contentOnce.Do(func() {
 		contentSet = handler.NewContentHandlers(opt.DB, opt.Logger)
+		// 2026-12-02：注入配置读取器，让 cover / images / video_url / 作者头像
+		// 这些 URL 字段拼上 upload_url 域名（此前三处 authorBriefDto(a, nil) 传 nil，
+		// 所有图片地址都是相对路径 /uploads/...，前端要自己补域名）。
+		// 必须在这里注入而不是 NewContentHandlers 里调 infra.Default：
+		// Default 是 sync.Once，谁先调谁定 redis —— 装配处没有 redis，
+		// 抢先调用会创建一个「无缓存」的配置实例并污染全站单例。
+		if cfgSvc := infraConfigSvc(opt); cfgSvc != nil {
+			contentSet.BindConfigReader(cfgSvc)
+		}
 		// 审核提交器：与 audit 域同一构造口径（队列客户端由 Redis 派生）。
 		if opt.DB != nil {
 			{

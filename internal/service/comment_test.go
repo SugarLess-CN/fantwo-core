@@ -113,7 +113,7 @@ func TestBuildCommentView(t *testing.T) {
 	}
 	likedSet := map[string]bool{"cmt-1": true}
 
-	v := buildCommentView(c, authorMap, likedSet)
+	v := buildCommentView(c, authorMap, likedSet, nil)
 
 	if v.ID != "cmt-1" || v.Content != "hello" || v.Floor != 7 || v.Likes != 3 || v.ReplyCount != 2 {
 		t.Errorf("基础字段映射错误：%+v", v)
@@ -139,7 +139,7 @@ func TestBuildCommentView(t *testing.T) {
 	}
 
 	// authorMap 缺失时不得塞空结构体
-	v2 := buildCommentView(c, map[string]AuthorBrief{}, map[string]bool{})
+	v2 := buildCommentView(c, map[string]AuthorBrief{}, map[string]bool{}, nil)
 	if v2.Author != nil {
 		t.Errorf("作者不在 map 时应为 nil，实际 %+v", v2.Author)
 	}

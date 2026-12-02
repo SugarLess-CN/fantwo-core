@@ -7,6 +7,15 @@ import (
 	"go.uber.org/zap"
 )
 
+// normalizeImageList 批量规范化图片 URL 列表（拼 upload_url 域名；空值原样跳过）。
+func (s *ArticleService) normalizeImageList(raw []string) []string {
+	out := make([]string, 0, len(raw))
+	for _, u := range raw {
+		out = append(out, normalizeUploadURL(s.cfg, u))
+	}
+	return out
+}
+
 // BuildViews 把实体批量组装为视图（避免逐条查询造成的 N+1）。
 //
 // withContent=false 时省略 content 字段（列表场景减包体）；
@@ -111,9 +120,9 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 			ListRequireLogin:  r.ListRequireLogin,
 			ViewPrice:         r.ViewPrice,
 			Type:              r.Type,
-			Images:            ParseImagesList(r.Images),
-			VideoURL:          strOrEmpty(r.VideoURL),
-			Cover:             strOrEmpty(r.Cover),
+			Images:            s.normalizeImageList(ParseImagesList(r.Images)),
+			VideoURL:          normalizeUploadURL(s.cfg, strOrEmpty(r.VideoURL)),
+			Cover:             normalizeUploadURL(s.cfg, strOrEmpty(r.Cover)),
 			Summary:           strOrEmpty(r.Summary),
 			Sort:              r.Sort,
 			Views:             r.Views,
@@ -151,7 +160,7 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 		// 标签
 		for _, tid := range tagMap[r.ID] {
 			if t, ok := tagEntity[tid]; ok {
-				v.Tags = append(v.Tags, TagBrief{ID: t.ID, Name: t.Name, Cover: strOrEmpty(t.Cover)})
+				v.Tags = append(v.Tags, TagBrief{ID: t.ID, Name: t.Name, Cover: normalizeUploadURL(s.cfg, strOrEmpty(t.Cover))})
 			}
 		}
 		// 分类
@@ -169,7 +178,7 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 		// 作者
 		if r.AuthorID != nil {
 			if a, ok := authorMap[*r.AuthorID]; ok {
-				brief := authorBriefDto(a, nil)
+				brief := authorBriefDto(a, s.cfg)
 				v.Author = &brief
 			}
 		}

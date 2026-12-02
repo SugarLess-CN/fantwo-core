@@ -94,6 +94,24 @@ func (cs *ContentHandlers) BindSearchLogs(rdb *redis.Client) {
 
 // BindAudit 注入审核提交器（装配层在 AuditService 就绪后调用）。
 //
+// BindConfigReader 注入配置读取器（2026-12-02）：让文章/评论的 URL 类字段
+// （cover / images / video_url / 作者头像 / 标签封面）拼上 upload_url 域名。
+//
+// 为什么需要：此前三处 authorBriefDto(a, nil) 传了 nil，cover 等字段更是直接
+// strOrEmpty 没走 normalizeUploadURL —— 所有图片地址都是相对路径 /uploads/...，
+// 前端必须自己补域名；站点升级 https 后配置改了也没用，因为代码压根没读它。
+func (cs *ContentHandlers) BindConfigReader(c service.ConfigReader) {
+	if cs == nil || c == nil {
+		return
+	}
+	if cs.Article != nil && cs.Article.svc != nil {
+		cs.Article.svc.SetConfigReader(c)
+	}
+	if cs.Comment != nil && cs.Comment.svc != nil {
+		cs.Comment.svc.SetConfigReader(c)
+	}
+}
+
 // 注入后：文章「请求发布」会落 PENDING 并提交审核、评论创建后立即提交审核；
 // 审核结果经 article.status.changed / comment.status.changed 事件回写（content_events.go）。
 func (cs *ContentHandlers) BindAudit(auditor *service.AuditService) {

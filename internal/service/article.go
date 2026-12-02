@@ -89,6 +89,8 @@ type ArticleService struct {
 	// 绝不因为 ES 不可用就让搜索整体 5xx（那是把可降级功能做成硬依赖）。
 	search *infra.Searcher
 	log    *zap.Logger
+	// cfg 配置读取器（upload_url 等）：URL 类字段拼域名用。nil 安全 —— 不注入则只返回相对路径。
+	cfg ConfigReader
 }
 
 // NewArticleService 构造文章服务。
@@ -123,6 +125,10 @@ func (s *ArticleService) SetFollowProvider(p FollowProvider) { s.follow = p }
 
 // SetAuditor 运行期注入审核提交器（审核域装配后调用）。
 func (s *ArticleService) SetAuditor(a ArticleAuditor) { s.audit = a }
+
+// SetConfigReader 注入配置读取器（2026-12-02）：cover / images / video_url / 作者头像
+// 这些 URL 字段要拼 upload_url 域名。不注入则只返回相对路径 /uploads/...（前端需自己补域名）。
+func (s *ArticleService) SetConfigReader(c ConfigReader) { s.cfg = c }
 
 // ErrArticleNotFound 文章不存在。
 var ErrArticleNotFound = errcode.ErrNotFound.WithKey(i18n.ArticleNotFound)

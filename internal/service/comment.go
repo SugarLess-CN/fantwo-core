@@ -100,6 +100,8 @@ type CommentService struct {
 	owner   ArticleOwnerChecker
 	authors AuthorResolver
 	auditor CommentAuditor
+	// cfg 配置读取器（upload_url）：评论作者头像拼域名用。nil 安全。
+	cfg ConfigReader
 }
 
 // ArticleOwnerChecker 文章归属校验器（评论置顶/管理需知道文章作者）。
@@ -149,6 +151,9 @@ func (s *CommentService) SetAuthorResolver(r AuthorResolver) { s.authors = r }
 
 // SetAuditor 运行期注入审核提交器（审核域装配后调用）。
 func (s *CommentService) SetAuditor(a CommentAuditor) { s.auditor = a }
+
+// SetConfigReader 注入配置读取器（2026-12-02）：评论/回复作者头像拼 upload_url 域名。
+func (s *CommentService) SetConfigReader(c ConfigReader) { s.cfg = c }
 
 // submitAudit 提交评论审核（未接入审核域时静默跳过）。
 func (s *CommentService) submitAudit(c *model.Comment) {
@@ -563,6 +568,7 @@ func (s *CommentService) CommentCount(ctx context.Context, articleID string) (*d
 // **查询次数固定 5 次，与评论条数无关**。
 type commentRenderCtx struct {
 	actor   Actor
+	cfg     ConfigReader
 	author  map[string]AuthorBrief
 	liked   map[string]bool
 	article map[string]*dto.CommentArticleBriefDto
@@ -579,6 +585,7 @@ type commentRenderCtx struct {
 func (s *CommentService) buildRenderCtx(ctx context.Context, actor Actor, cmts []model.Comment) *commentRenderCtx {
 	rc := &commentRenderCtx{
 		actor:   actor,
+		cfg:     s.cfg,
 		author:  map[string]AuthorBrief{},
 		liked:   map[string]bool{},
 		article: map[string]*dto.CommentArticleBriefDto{},
@@ -656,7 +663,7 @@ func (s *CommentService) buildRenderCtx(ctx context.Context, actor Actor, cmts [
 			CreatedAt: p.CreatedAt,
 		}
 		if a, ok := rc.author[p.AuthorID]; ok {
-			ab := authorBriefDto(a, nil)
+			ab := authorBriefDto(a, s.cfg)
 			brief.Author = &ab
 		}
 		rc.parent[p.ID] = brief
@@ -701,7 +708,7 @@ func (s *CommentService) loadCategoryBriefs(ctx context.Context, ids []string) m
 
 // renderComment 组装单条评论视图，并挂载批量预取到的 article / parent。
 func renderComment(c model.Comment, rc *commentRenderCtx) CommentView {
-	v := buildCommentView(c, rc.author, rc.liked)
+	v := buildCommentView(c, rc.author, rc.liked, rc.cfg)
 	if a := rc.article[c.ArticleID]; a != nil {
 		v.Article = a
 	}
@@ -761,12 +768,12 @@ func (s *CommentService) BuildView(ctx context.Context, c model.Comment, actor A
 			liked = true
 		}
 	}
-	v := buildCommentView(c, authorMap, map[string]bool{c.ID: liked})
+	v := buildCommentView(c, authorMap, map[string]bool{c.ID: liked}, s.cfg)
 	return &v
 }
 
 // buildCommentView 纯组装（不含跨域查询）。
-func buildCommentView(c model.Comment, authorMap map[string]AuthorBrief, likedSet map[string]bool) CommentView {
+func buildCommentView(c model.Comment, authorMap map[string]AuthorBrief, likedSet map[string]bool, cfg ConfigReader) CommentView {
 	v := CommentView{
 		ID:         c.ID,
 		Content:    c.Content,
@@ -786,7 +793,7 @@ func buildCommentView(c model.Comment, authorMap map[string]AuthorBrief, likedSe
 		UpdatedAt:  c.UpdatedAt,
 	}
 	if a, ok := authorMap[c.AuthorID]; ok {
-		brief := authorBriefDto(a, nil)
+		brief := authorBriefDto(a, cfg)
 		v.Author = &brief
 	}
 	return v
