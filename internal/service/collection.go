@@ -123,19 +123,19 @@ func (s *CollectionService) Create(ctx context.Context, actor Actor, req CreateC
 
 // List 合集列表（对齐 GET /collection）。
 
-// attachCollectionThumbnails 批量填充合集头像/封面缩略图（2026-12-02）。
-func (s *CollectionService) attachCollectionThumbnails(ctx context.Context, views []CollectionView) {
-	r := resolverOr(nil)
+// attachCollectionImages 批量填充合集头像/封面的缩略图尺寸（2026-12-02）。
+func (s *CollectionService) attachCollectionImages(ctx context.Context, views []CollectionView) {
+	r := imageResolverOr(nil)
 	if r == nil || len(views) == 0 {
 		return
 	}
 	urls := make([]string, 0, len(views)*2)
 	for i := range views {
-		if views[i].Avatar != "" {
-			urls = append(urls, views[i].Avatar)
+		if views[i].Avatar.Origin != "" {
+			urls = append(urls, views[i].Avatar.Origin)
 		}
-		if views[i].Cover != "" {
-			urls = append(urls, views[i].Cover)
+		if views[i].Cover.Origin != "" {
+			urls = append(urls, views[i].Cover.Origin)
 		}
 	}
 	if len(urls) == 0 {
@@ -143,17 +143,11 @@ func (s *CollectionService) attachCollectionThumbnails(ctx context.Context, view
 	}
 	m := r.Batch(ctx, urls)
 	for i := range views {
-		if views[i].Avatar != "" {
-			if th, ok := m[stripToRelPath(views[i].Avatar)]; ok && !th.IsEmpty() {
-				t := th
-				views[i].AvatarThumbnails = &t
-			}
+		if views[i].Avatar.Origin != "" {
+			views[i].Avatar = m[stripToRelPath(views[i].Avatar.Origin)]
 		}
-		if views[i].Cover != "" {
-			if th, ok := m[stripToRelPath(views[i].Cover)]; ok && !th.IsEmpty() {
-				t := th
-				views[i].CoverThumbnails = &t
-			}
+		if views[i].Cover.Origin != "" {
+			views[i].Cover = m[stripToRelPath(views[i].Cover.Origin)]
 		}
 	}
 }
@@ -188,7 +182,7 @@ func (s *CollectionService) List(ctx context.Context, actor Actor, q repository.
 	if total < 0 {
 		total = 0
 	}
-	s.attachCollectionThumbnails(ctx, out)
+	s.attachCollectionImages(ctx, out)
 	return out, total, nil
 }
 
@@ -531,8 +525,8 @@ func toCollectionView(c model.Collection) CollectionView {
 		ID:          c.ID,
 		Name:        c.Name,
 		Description: strOrEmpty(c.Description),
-		Avatar:      normalizeUploadURL(nil, strOrEmpty(c.Avatar)),
-		Cover:       normalizeUploadURL(nil, strOrEmpty(c.Cover)),
+		Avatar:      imageOf(nil, strOrEmpty(c.Avatar)),
+		Cover:       imageOf(nil, strOrEmpty(c.Cover)),
 		IsPublic:    c.IsPublic,
 		Sort:        c.Sort,
 		UserID:      c.UserID,

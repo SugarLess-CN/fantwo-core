@@ -38,7 +38,7 @@ func contentHandlers(opt Option) *handler.ContentHandlers {
 		}
 		// 缩略图批量解析器（2026-12-02）：cover / images 带四档缩略图 + 绝对地址。
 		// 用同一个 cfgSvc 保证缩略图域名与主图一致。
-		contentSet.BindThumbnailResolver(service.NewThumbnailResolver(opt.DB, infraConfigSvc(opt)))
+		contentSet.BindImageResolver(service.NewImageResolver(opt.DB, infraConfigSvc(opt)))
 		// 审核提交器：与 audit 域同一构造口径（队列客户端由 Redis 派生）。
 		if opt.DB != nil {
 			{

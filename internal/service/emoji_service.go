@@ -173,7 +173,7 @@ func (s *EmojiService) List(ctx context.Context, q model.EmojiQuery, viewerID st
 		return &ListResult{PageData: groupByCategory(list)}, nil
 	}
 	views := emojiViews(list)
-	s.attachEmojiThumbnails(ctx, views)
+	s.attachEmojiImages(ctx, views)
 	return &ListResult{PageData: pageData(views, total, q.Page, q.Limit)}, nil
 }
 
@@ -552,7 +552,7 @@ func emojiView(e model.Emoji) dto.EmojiDto {
 		CreatedAt: emojiTimeText(e.CreatedAt),
 		UpdatedAt: emojiTimeText(e.UpdatedAt),
 		Name:      e.Name,
-		URL:       absoluteURL(nil, e.URL),
+		URL:       imageOf(nil, e.URL),
 		Code:      e.Code,
 		Type:      e.Type,
 		UserID:    e.UserID,
@@ -579,19 +579,18 @@ func emojiViewPtr(e *model.Emoji) *dto.EmojiDto {
 
 // emojiViews 表情切片 → dto 切片。恒返回非 nil 切片（空时 [] 而不是 null）。
 
-// attachEmojiThumbnails 批量填充表情图缩略图（2026-12-02）。
+// attachEmojiImages 批量填充表情图缩略图尺寸（2026-12-02）。
 //
-// 注意：表情多为外链（图床 / 第三方），外链在 uploads 表里查不到 → 无缩略图，
-// 字段不传即可；只有本站上传的表情才会有。
-func (s *EmojiService) attachEmojiThumbnails(ctx context.Context, views []dto.EmojiDto) {
-	r := resolverOr(nil)
+// 注意：表情多为外链（图床 / 第三方），外链在 uploads 表里查不到 → 只有 origin，尺寸为空。
+func (s *EmojiService) attachEmojiImages(ctx context.Context, views []dto.EmojiDto) {
+	r := imageResolverOr(nil)
 	if r == nil || len(views) == 0 {
 		return
 	}
 	urls := make([]string, 0, len(views))
 	for i := range views {
-		if views[i].URL != "" {
-			urls = append(urls, views[i].URL)
+		if views[i].URL.Origin != "" {
+			urls = append(urls, views[i].URL.Origin)
 		}
 	}
 	if len(urls) == 0 {
@@ -599,12 +598,8 @@ func (s *EmojiService) attachEmojiThumbnails(ctx context.Context, views []dto.Em
 	}
 	m := r.Batch(ctx, urls)
 	for i := range views {
-		if views[i].URL == "" {
-			continue
-		}
-		if th, ok := m[stripToRelPath(views[i].URL)]; ok && !th.IsEmpty() {
-			t := th
-			views[i].URLThumbnails = &t
+		if views[i].URL.Origin != "" {
+			views[i].URL = m[stripToRelPath(views[i].URL.Origin)]
 		}
 	}
 }
@@ -625,7 +620,7 @@ func emojiPackView(p model.EmojiPack) dto.EmojiPackDto {
 		UpdatedAt:   emojiTimeText(p.UpdatedAt),
 		Name:        p.Name,
 		Description: p.Description,
-		CoverURL:    absoluteURL(nil, p.CoverURL),
+		CoverURL:    p.CoverURL,
 		UserID:      p.UserID,
 		IsPublic:    p.IsPublic,
 		Status:      p.Status,

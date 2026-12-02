@@ -36,11 +36,9 @@ type CommentParentBriefDto struct {
 // 一级评论带 replies（二级回复，已组树）；replies 恒为数组，无回复时是 [] 不是 null。
 // 递归结构是**故意的** —— 原 NestJS 的评论树也是自引用（CommentDto.replies: CommentDto[]）。
 type CommentDto struct {
-	ID      string   `json:"id" example:"5c6d7e8f-0000-4a1b-9c2d-000000000003"`
-	Content string   `json:"content" example:"拍得真好"`
-	Images  []string `json:"images"`
-	// ImagesThumbnails 与 images **按下标一一对应**（等长）的缩略图集合。无缩略图的位置是四档全空对象。
-	ImagesThumbnails []ThumbnailsDto `json:"images_thumbnails"`
+	ID      string     `json:"id" example:"5c6d7e8f-0000-4a1b-9c2d-000000000003"`
+	Content string     `json:"content" example:"拍得真好"`
+	Images  []ImageDto `json:"images"`
 
 	Likes      int    `json:"likes" example:"2"`
 	ReplyCount int    `json:"reply_count" example:"0"`

@@ -207,6 +207,22 @@ def map_tag(tag):
 
 
 
+
+def _img(url=""):
+    """生成图片对象示例（origin + 三档缩略图），与 dto.ImageDto 对齐。"""
+    if not url:
+        return {"origin": "", "large": "", "medium": "", "small": ""}
+    base, dot, ext = url.rpartition(".")
+    if not dot:
+        base, ext = url, "jpg"
+    return {
+        "origin": url,
+        "large": f"{base}-large.{ext}",
+        "medium": f"{base}-medium.{ext}",
+        "small": f"{base}-small.{ext}",
+    }
+
+
 def _build_200_example(path, method, schema):
     """按路径与方法构造真实感的 200 example。"""
     now = "2026-11-24T12:00:00+08:00"
@@ -234,14 +250,14 @@ def _build_200_example(path, method, schema):
                 or ('callback' in pp and m == 'post')):
             return {"id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
                     "username": "testuser1", "nickname": "Test User",
-                    "avatar": "", "status": "ACTIVE",
+                    "avatar": _img(), "status": "ACTIVE",
                     "token": "eyJhbGciOiJIUzI1NiJ9.access.sig",
                     "refresh_token": "eyJhbGciOiJIUzI1NiJ9.refresh.sig",
                     "created_at": now}
         if 'profile' in pp and m == 'get':
             return {"id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
                     "username": "testuser1", "nickname": "Test User",
-                    "email": "test@picart.com", "avatar": "",
+                    "email": "test@picart.com", "avatar": _img(),
                     "roles": ["user"], "points_balance": 150,
                     "created_at": now, "updated_at": now}
         # 热搜词必须在 article 分支**之前**判定（2026-11-28 收口修复）：
@@ -257,7 +273,7 @@ def _build_200_example(path, method, schema):
                 "id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
                 "nick_id": 10001, "nick_id_str": "10001",
                 "username": "testuser1", "nickname": "测试用户",
-                "avatar": "https://cdn.example.com/a.png",
+                "avatar": _img("https://cdn.example.com/a.png"),
                 "description": "喜欢拍风景", "level": 5,
                 "article_count": 12, "follower_count": 128, "following_count": 36,
                 "is_followed": False, "is_member": False,
@@ -266,8 +282,8 @@ def _build_200_example(path, method, schema):
         if 'search/tags' in pp:
             return {"list": [{
                 "id": "tag-1", "name": "风景",
-                "description": "风景摄影", "avatar": "https://cdn.example.com/tag.png",
-                "background": "", "cover": "https://cdn.example.com/cover.jpg",
+                "description": "风景摄影", "avatar": _img("https://cdn.example.com/tag.png"),
+                "background": _img(), "cover": _img("https://cdn.example.com/cover.jpg"),
                 "sort": 9, "article_count": 42, "follow_count": 8, "is_followed": True,
                 "created_at": "2026-11-25T10:00:00+08:00",
                 "updated_at": "2026-11-25T10:00:00+08:00",
@@ -276,7 +292,7 @@ def _build_200_example(path, method, schema):
             # /search 与 /article/search 共用（SearchArticleItemDto 字段）
             return {"list": [{
                 "id": "4be83182-c0f1", "title": "风景摄影入门",
-                "summary": "一句话说明", "cover": "https://cdn.example.com/cover.jpg",
+                "summary": "一句话说明", "cover": _img("https://cdn.example.com/cover.jpg"),
                 "type": "image", "status": "PUBLISHED",
                 "author_id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
                 "category_id": "2b3c4d5e-0000-4f60-9bac-000000000002",
@@ -289,8 +305,18 @@ def _build_200_example(path, method, schema):
                 return {"id": "4be83182-c0f1", "title": "Sample Article",
                         "content": "Article content here.", "status": "PUBLISHED",
                         "likes": 5, "comment_count": 3, "created_at": now}
+            # 文章列表项：cover / images 是**图片对象**（origin + 三档缩略图），
+            # 接口改造后不再返回裸 URL 字符串，示例必须同形。
             return {"list": [{"id": "4be83182", "title": "Sample Article",
-                              "author_name": "testuser1", "likes": 5,
+                              "summary": "一句话摘要",
+                              "cover": _img("https://cdn.example.com/cover.jpg"),
+                              "images": [_img("https://cdn.example.com/1.jpg"),
+                                         _img("https://cdn.example.com/2.jpg")],
+                              "author_id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                              "author": {"id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                                         "username": "testuser1", "nickname": "测试用户",
+                                         "avatar": _img("https://cdn.example.com/a.png")},
+                              "likes": 5, "views": 128, "comment_count": 3,
                               "created_at": now}],
                     "meta": dict(meta10)}
         if 'comment' in pp:

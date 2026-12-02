@@ -92,7 +92,7 @@ type ArticleService struct {
 	// cfg 配置读取器（upload_url 等）：URL 类字段拼域名用。nil 安全 —— 不注入则只返回相对路径。
 	cfg ConfigReader
 	// thumbs 缩略图批量解析器（2026-12-02）：cover / images 的缩略图集合。nil 安全。
-	thumbs *ThumbnailResolver
+	thumbs *ImageResolver
 }
 
 // NewArticleService 构造文章服务。
@@ -132,8 +132,8 @@ func (s *ArticleService) SetAuditor(a ArticleAuditor) { s.audit = a }
 // 这些 URL 字段要拼 upload_url 域名。不注入则只返回相对路径 /uploads/...（前端需自己补域名）。
 func (s *ArticleService) SetConfigReader(c ConfigReader) { s.cfg = c }
 
-// SetThumbnailResolver 注入缩略图解析器（2026-12-02）：cover / images 带四档缩略图。
-func (s *ArticleService) SetThumbnailResolver(r *ThumbnailResolver) { s.thumbs = r }
+// SetImageResolver 注入缩略图解析器（2026-12-02）：cover / images 带四档缩略图。
+func (s *ArticleService) SetImageResolver(r *ImageResolver) { s.thumbs = r }
 
 // ErrArticleNotFound 文章不存在。
 var ErrArticleNotFound = errcode.ErrNotFound.WithKey(i18n.ArticleNotFound)

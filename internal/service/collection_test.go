@@ -34,10 +34,10 @@ func TestToTagView(t *testing.T) {
 	if followed.ArticleCount != 42 || followed.FollowCount != 8 {
 		t.Errorf("计数错误：article=%d follow=%d", followed.ArticleCount, followed.FollowCount)
 	}
-	// TagView 已收敛为 dto.TagDto 别名（值类型，空时 ""），不再是 *string。
-	// cover 经 normalizeUploadURL 规范化：无 upload_url 兜底时是 /uploads/cover.jpg。
-	if followed.Cover != "/uploads/"+cover {
-		t.Errorf("封面未按 upload_url 规范化：%q", followed.Cover)
+	// TagView 已收敛为 dto.TagDto 别名；cover 现在是 ImageDto（origin + 三档缩略图）。
+	// 无 upload_url 兜底时 origin 是 /uploads/cover.jpg；尺寸需 DB 才能补，这里是空。
+	if followed.Cover.Origin != "/uploads/"+cover {
+		t.Errorf("封面 origin 未按 upload_url 规范化：%q", followed.Cover.Origin)
 	}
 	if followed.Description != desc {
 		t.Errorf("description 应输出值（空时 \"\"，不能是 nil）：%q", followed.Description)
@@ -96,8 +96,9 @@ func TestToCollectionViewEmptyStrings(t *testing.T) {
 		// Description / Avatar / Cover 全为 nil
 	}
 	v := toCollectionView(c)
-	if v.Description != "" || v.Avatar != "" || v.Cover != "" {
-		t.Errorf("可空字符串应输出空串：desc=%q avatar=%q cover=%q",
+	// Description 是字符串（空时 ""）；Avatar/Cover 现在是 ImageDto（无图时 origin 为 ""）
+	if v.Description != "" || !v.Avatar.IsEmpty() || !v.Cover.IsEmpty() {
+		t.Errorf("空值口径错误：desc=%q avatar=%+v cover=%+v",
 			v.Description, v.Avatar, v.Cover)
 	}
 

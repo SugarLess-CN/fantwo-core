@@ -62,9 +62,9 @@ func buildUserView(u *model.User, masked bool, isMember bool, cfg ConfigReader) 
 		NickIDStr:   nickIDStr,
 		Username:    u.Username,
 		Nickname:    strOrEmpty(u.Nickname),
-		Avatar:      normalizeUploadURL(cfg, strOrEmpty(u.Avatar)),
+		Avatar:      imageOf(cfg, strOrEmpty(u.Avatar)),
 		Description: strOrEmpty(u.Description),
-		Background:  normalizeUploadURL(cfg, strOrEmpty(u.Background)),
+		Background:  imageOf(cfg, strOrEmpty(u.Background)),
 		Address:     strOrEmpty(u.Address),
 		Gender:      u.Gender,
 		Status:      u.Status,
@@ -170,7 +170,7 @@ func (s *UserService) Profile(ctx context.Context, userID string) (*dto.UserProf
 		return nil, errcode.ErrInternal
 	}
 	base := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
-	s.attachUserThumbnails(ctx, base)
+	s.attachUserImages(ctx, base)
 	base.Config = s.configOf(ctx, userID)
 	// 自己看自己：is_followed 恒 false（不能出现「关注自己」）；装扮显示自己戴的。
 	base.EquippedDecorations = s.userDecorationsOne(userID)
@@ -362,7 +362,7 @@ func (s *UserService) UpdateProfile(ctx context.Context, userID string, in Updat
 		publishProfileCompleted(userID)
 	}
 	v := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
-	s.attachUserThumbnails(ctx, v)
+	s.attachUserImages(ctx, v)
 	return v, nil
 }
 
@@ -432,7 +432,7 @@ func (s *UserService) UpdateContact(ctx context.Context, userID string, in Updat
 		return nil, errcode.ErrInternal
 	}
 	view := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
-	s.attachUserThumbnails(ctx, view)
+	s.attachUserImages(ctx, view)
 	view.Config = s.configOf(ctx, userID)
 	return view, nil
 }
@@ -486,7 +486,7 @@ func (s *UserService) FindUser(ctx context.Context, id string, actor Actor) (*Us
 		return nil, errcode.ErrInternal
 	}
 	view := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
-	s.attachUserThumbnails(ctx, view)
+	s.attachUserImages(ctx, view)
 	// ⚠️ 该端点是**公开**的（OptionalAuth，对齐原 JS 的 @NoAuth），所以敏感字段必须按「是不是自己」收：
 	//   · Config（佣金比例 / 隐私开关 / 通知偏好）—— 只有自己看自己才给；
 	//   · Wallet（真实余额）—— 只有自己看自己才给，他人一律 0。
@@ -542,7 +542,7 @@ func (s *UserService) ListUsers(ctx context.Context, in ListUsersInput) ([]*User
 	// 批量补齐列表项的关注态与佩戴装扮（各一次查询，不随行数增长）。
 	s.attachListContext(ctx, views, in.Actor)
 	// 头像缩略图：整页一次批量解析
-	s.attachUserThumbnails(ctx, views...)
+	s.attachUserImages(ctx, views...)
 	return views, total, nil
 }
 
@@ -719,7 +719,7 @@ func (s *UserService) CreateUser(ctx context.Context, in CreateUserInput) (*User
 		return nil, errcode.ErrInternal
 	}
 	v := buildUserView(user, false, isMembershipActive(user), s.d.Cfg)
-	s.attachUserThumbnails(ctx, v)
+	s.attachUserImages(ctx, v)
 	return v, nil
 }
 
@@ -979,7 +979,7 @@ func (s *UserService) UpdateUser(ctx context.Context, id string, in UpdateUserIn
 		publishProfileCompleted(id)
 	}
 	view := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
-	s.attachUserThumbnails(ctx, view)
+	s.attachUserImages(ctx, view)
 	view.Config = s.configOf(ctx, id) // 详情类返回，与 GET /user/{id} 一致
 	return view, nil
 }
@@ -1360,15 +1360,15 @@ func ViewUser(u *model.User, masked bool) *UserView {
 	return buildUserView(u, masked, isMembershipActive(u), nil)
 }
 
-// attachUserThumbnails 批量填充用户头像/背景的缩略图（整页一次查询）。
+// attachUserImages 批量填充用户头像/背景的缩略图尺寸（整页一次查询）。
 //
 // 交给调用方在列表/详情返回前调用；包级 buildUserView 没有 DB 访问能力，
-// 所以缩略图只能在有 Deps 的方法里补。
-func (s *UserService) attachUserThumbnails(ctx context.Context, views ...*UserView) {
+// 所以缩略图只能在有 Deps 的方法里补。origin 已在 buildUserView 里填好。
+func (s *UserService) attachUserImages(ctx context.Context, views ...*UserView) {
 	if s == nil || s.d == nil || len(views) == 0 {
 		return
 	}
-	r := resolverOr(s.d.Thumbs)
+	r := imageResolverOr(s.d.Images)
 	if r == nil {
 		return
 	}
@@ -1377,11 +1377,11 @@ func (s *UserService) attachUserThumbnails(ctx context.Context, views ...*UserVi
 		if v == nil {
 			continue
 		}
-		if v.Avatar != "" {
-			urls = append(urls, v.Avatar)
+		if v.Avatar.Origin != "" {
+			urls = append(urls, v.Avatar.Origin)
 		}
-		if v.Background != "" {
-			urls = append(urls, v.Background)
+		if v.Background.Origin != "" {
+			urls = append(urls, v.Background.Origin)
 		}
 	}
 	if len(urls) == 0 {
@@ -1392,17 +1392,11 @@ func (s *UserService) attachUserThumbnails(ctx context.Context, views ...*UserVi
 		if v == nil {
 			continue
 		}
-		if v.Avatar != "" {
-			if th, ok := m[stripToRelPath(v.Avatar)]; ok && !th.IsEmpty() {
-				t := th
-				v.AvatarThumbnails = &t
-			}
+		if v.Avatar.Origin != "" {
+			v.Avatar = m[stripToRelPath(v.Avatar.Origin)]
 		}
-		if v.Background != "" {
-			if th, ok := m[stripToRelPath(v.Background)]; ok && !th.IsEmpty() {
-				t := th
-				v.BackgroundThumbnails = &t
-			}
+		if v.Background.Origin != "" {
+			v.Background = m[stripToRelPath(v.Background.Origin)]
 		}
 	}
 }

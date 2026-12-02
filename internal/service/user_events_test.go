@@ -89,8 +89,8 @@ func TestViewUserNoNullFields(t *testing.T) {
 
 	// ① 字符串字段：必须是 ""，不能是 null（值类型天然保证，这里断言语义）
 	strs := map[string]string{
-		"nickname": v.Nickname, "avatar": v.Avatar, "description": v.Description,
-		"background": v.Background, "address": v.Address, "email": v.Email,
+		"nickname": v.Nickname, "avatar": v.Avatar.Origin, "description": v.Description,
+		"background": v.Background.Origin, "address": v.Address, "email": v.Email,
 		"phone": v.Phone, "my_invite_code": v.MyInviteCode,
 	}
 	for name, val := range strs {

@@ -161,7 +161,7 @@ func (s *UserService) listRelatedUsers(ctx context.Context, ids []string, in Fol
 	// 用户点一次才准（交接单 §二.3）。批量装配，两次查询覆盖整页。
 	s.attachListContext(ctx, views, Actor{UserID: in.ViewerID})
 	// 头像缩略图：整页一次批量解析（关注/粉丝等列表同样带）
-	s.attachUserThumbnails(ctx, views...)
+	s.attachUserImages(ctx, views...)
 	return views, total, nil
 }
 

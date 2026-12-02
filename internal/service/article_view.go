@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 
-	"github.com/SugarLess-CN/fantwo-core/internal/dto"
 	"github.com/SugarLess-CN/fantwo-core/internal/model"
 	"go.uber.org/zap"
 )
@@ -121,9 +120,9 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 			ListRequireLogin:  r.ListRequireLogin,
 			ViewPrice:         r.ViewPrice,
 			Type:              r.Type,
-			Images:            s.normalizeImageList(ParseImagesList(r.Images)),
+			Images:            imagesOf(s.cfg, ParseImagesList(r.Images)),
 			VideoURL:          normalizeUploadURL(s.cfg, strOrEmpty(r.VideoURL)),
-			Cover:             normalizeUploadURL(s.cfg, strOrEmpty(r.Cover)),
+			Cover:             imageOf(s.cfg, strOrEmpty(r.Cover)),
 			Summary:           strOrEmpty(r.Summary),
 			Sort:              r.Sort,
 			Views:             r.Views,
@@ -187,58 +186,51 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 		out = append(out, v)
 	}
 	// 缩略图：所有 cover + images 收齐后**一次批量查询**（禁止在循环里逐图查）。
-	s.attachThumbnails(ctx, out)
+	s.attachImages(ctx, out)
 	return out
 }
 
-// attachThumbnails 批量填充文章封面的缩略图与图片数组的缩略图。
+// attachImages 批量填充封面 / 图片数组 / 作者头像的缩略图尺寸（整页一次查询）。
 //
 // 设计要点：
-//   - 一次 Batch 调用覆盖整页所有图（cover + images 全部），避免 N+1；
-//   - images_thumbnails **与 images 等长**，前端按下标对齐；
-//   - 无缩略图时 cover_thumbnails 整个字段不传（对象规则），
-//     images_thumbnails 对应位置为四档全空的对象（数组规则，不塞 null）。
-func (s *ArticleService) attachThumbnails(ctx context.Context, views []ArticleView) {
-	r := resolverOr(s.thumbs)
+//   - 一次 Batch 覆盖整页所有图（cover + images + 作者头像），避免 N+1；
+//   - images 每项都是对象（origin + large/medium/small），与图片数量一一对应；
+//   - origin 已在 BuildViews 里填好，这里只补尺寸（查不到就保持只有 origin）。
+func (s *ArticleService) attachImages(ctx context.Context, views []ArticleView) {
+	r := imageResolverOr(s.thumbs)
 	if r == nil || len(views) == 0 {
 		return
 	}
 	urls := make([]string, 0, len(views)*3)
 	for i := range views {
-		if views[i].Cover != "" {
-			urls = append(urls, views[i].Cover)
+		if views[i].Cover.Origin != "" {
+			urls = append(urls, views[i].Cover.Origin)
 		}
-		urls = append(urls, views[i].Images...)
-		// 作者头像顺带解析：文章列表的作者头像就是同一批图片，
-		// 在这里一起查比让用户域再查一次省一半 SQL。
-		if views[i].Author != nil && views[i].Author.Avatar != "" {
-			urls = append(urls, views[i].Author.Avatar)
+		for _, im := range views[i].Images {
+			if im.Origin != "" {
+				urls = append(urls, im.Origin)
+			}
+		}
+		// 作者头像顺带解析：与文章图同一批，省一半 SQL。
+		if views[i].Author != nil && views[i].Author.Avatar.Origin != "" {
+			urls = append(urls, views[i].Author.Avatar.Origin)
 		}
 	}
 	if len(urls) == 0 {
 		return
 	}
-	// 一次批量解析，之后按 URL 查内存 map
 	m := r.Batch(ctx, urls)
 	for i := range views {
-		if views[i].Cover != "" {
-			if th, ok := m[stripToRelPath(views[i].Cover)]; ok && !th.IsEmpty() {
-				c := th
-				views[i].CoverThumbnails = &c
+		if views[i].Cover.Origin != "" {
+			views[i].Cover = m[stripToRelPath(views[i].Cover.Origin)]
+		}
+		for j := range views[i].Images {
+			if views[i].Images[j].Origin != "" {
+				views[i].Images[j] = m[stripToRelPath(views[i].Images[j].Origin)]
 			}
 		}
-		if views[i].Author != nil && views[i].Author.Avatar != "" {
-			if th, ok := m[stripToRelPath(views[i].Author.Avatar)]; ok && !th.IsEmpty() {
-				a := th
-				views[i].Author.AvatarThumbnails = &a
-			}
-		}
-		if len(views[i].Images) > 0 {
-			thumbs := make([]dto.ThumbnailsDto, 0, len(views[i].Images))
-			for _, u := range views[i].Images {
-				thumbs = append(thumbs, m[stripToRelPath(u)])
-			}
-			views[i].ImagesThumbnails = thumbs
+		if views[i].Author != nil && views[i].Author.Avatar.Origin != "" {
+			views[i].Author.Avatar = m[stripToRelPath(views[i].Author.Avatar.Origin)]
 		}
 	}
 }

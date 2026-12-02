@@ -118,30 +118,26 @@ func (s *CategoryService) Create(ctx context.Context, req CreateCategoryRequest)
 	}
 	v := toCategoryView(*c)
 	one := []CategoryView{v}
-	s.attachCategoryThumbnails(ctx, one)
+	s.attachCategoryImages(ctx, one)
 	return &one[0], nil
 }
 
 // List 分类列表（对齐 GET /category）。
 
-// attachCategoryThumbnails 批量填充分类头像/背景/封面的缩略图（含 children）。
+// attachCategoryImages 批量填充分类头像/背景/封面的缩略图尺寸（含 children）。
 //
-// 与文章/评论同一口径：一次 Batch 覆盖整页，不做逐条查询。
-func (s *CategoryService) attachCategoryThumbnails(ctx context.Context, views []CategoryView) {
-	r := resolverOr(nil)
+// origin 已在 toCategoryView 里填好，这里只补 large/medium/small。
+func (s *CategoryService) attachCategoryImages(ctx context.Context, views []CategoryView) {
+	r := imageResolverOr(nil)
 	if r == nil || len(views) == 0 {
 		return
 	}
 	urls := make([]string, 0, len(views)*3)
 	collect := func(v *CategoryView) {
-		if v.Avatar != "" {
-			urls = append(urls, v.Avatar)
-		}
-		if v.Background != "" {
-			urls = append(urls, v.Background)
-		}
-		if v.Cover != "" {
-			urls = append(urls, v.Cover)
+		for _, im := range []dto.ImageDto{v.Avatar, v.Background, v.Cover} {
+			if im.Origin != "" {
+				urls = append(urls, im.Origin)
+			}
 		}
 	}
 	for i := range views {
@@ -154,24 +150,20 @@ func (s *CategoryService) attachCategoryThumbnails(ctx context.Context, views []
 		return
 	}
 	m := r.Batch(ctx, urls)
-	setPtr := func(url string, dst **dto.ThumbnailsDto) {
-		if url == "" {
+	fill := func(dst *dto.ImageDto) {
+		if dst.Origin == "" {
 			return
 		}
-		if th, ok := m[stripToRelPath(url)]; ok && !th.IsEmpty() {
-			t := th
-			*dst = &t
-		}
-	}
-	fill := func(v *CategoryView) {
-		setPtr(v.Avatar, &v.AvatarThumbnails)
-		setPtr(v.Background, &v.BackgroundThumbnails)
-		setPtr(v.Cover, &v.CoverThumbnails)
+		*dst = m[stripToRelPath(dst.Origin)]
 	}
 	for i := range views {
-		fill(&views[i])
+		fill(&views[i].Avatar)
+		fill(&views[i].Background)
+		fill(&views[i].Cover)
 		for j := range views[i].Children {
-			fill(&views[i].Children[j])
+			fill(&views[i].Children[j].Avatar)
+			fill(&views[i].Children[j].Background)
+			fill(&views[i].Children[j].Cover)
 		}
 	}
 }
@@ -195,7 +187,7 @@ func (s *CategoryService) List(ctx context.Context, q repository.CategoryListQue
 			return nil, 0, errcode.ErrInternal
 		}
 		tree := buildCategoryTree(all)
-		s.attachCategoryThumbnails(ctx, tree)
+		s.attachCategoryImages(ctx, tree)
 		return tree, int64(len(all)), nil
 	}
 
@@ -226,7 +218,7 @@ func (s *CategoryService) List(ctx context.Context, q repository.CategoryListQue
 		}
 		out = append(out, v)
 	}
-	s.attachCategoryThumbnails(ctx, out)
+	s.attachCategoryImages(ctx, out)
 	return out, total, nil
 }
 
@@ -349,9 +341,9 @@ func toCategoryView(c model.Category) CategoryView {
 		Description:  strOrEmpty(c.Description),
 		ParentID:     strOrEmpty(c.ParentID),
 		Link:         strOrEmpty(c.Link),
-		Avatar:       normalizeUploadURL(nil, strOrEmpty(c.Avatar)),
-		Background:   normalizeUploadURL(nil, strOrEmpty(c.Background)),
-		Cover:        normalizeUploadURL(nil, strOrEmpty(c.Cover)),
+		Avatar:       imageOf(nil, strOrEmpty(c.Avatar)),
+		Background:   imageOf(nil, strOrEmpty(c.Background)),
+		Cover:        imageOf(nil, strOrEmpty(c.Cover)),
 		Sort:         c.Sort,
 		Status:       c.Status,
 		ArticleCount: c.ArticleCount,

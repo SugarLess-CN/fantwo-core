@@ -123,20 +123,20 @@ func (s *DecorationService) List(ctx context.Context, q model.DecorationQuery, v
 		return nil, err
 	}
 	views := s.shopViews(viewerID, list)
-	s.attachDecorationThumbnails(ctx, views)
+	s.attachDecorationImages(ctx, views)
 	return &ListResult{PageData: pageData(views, total, q.Page, q.Limit)}, nil
 }
 
-// attachDecorationThumbnails 批量填充装饰图缩略图（2026-12-02）。
-func (s *DecorationService) attachDecorationThumbnails(ctx context.Context, views []dto.DecorationDto) {
-	r := resolverOr(nil)
+// attachDecorationImages 批量填充装饰图缩略图尺寸（2026-12-02）。
+func (s *DecorationService) attachDecorationImages(ctx context.Context, views []dto.DecorationDto) {
+	r := imageResolverOr(nil)
 	if r == nil || len(views) == 0 {
 		return
 	}
 	urls := make([]string, 0, len(views))
 	for i := range views {
-		if views[i].ImageURL != "" {
-			urls = append(urls, views[i].ImageURL)
+		if views[i].ImageURL.Origin != "" {
+			urls = append(urls, views[i].ImageURL.Origin)
 		}
 	}
 	if len(urls) == 0 {
@@ -144,12 +144,8 @@ func (s *DecorationService) attachDecorationThumbnails(ctx context.Context, view
 	}
 	m := r.Batch(ctx, urls)
 	for i := range views {
-		if views[i].ImageURL == "" {
-			continue
-		}
-		if th, ok := m[stripToRelPath(views[i].ImageURL)]; ok && !th.IsEmpty() {
-			t := th
-			views[i].ImageThumbnails = &t
+		if views[i].ImageURL.Origin != "" {
+			views[i].ImageURL = m[stripToRelPath(views[i].ImageURL.Origin)]
 		}
 	}
 }
@@ -768,7 +764,7 @@ func decoView(d model.Decoration) dto.DecorationDto {
 		Name:          d.Name,
 		Type:          d.Type,
 		Description:   d.Description,
-		ImageURL:      absoluteURL(nil, d.ImageURL),
+		ImageURL:      imageOf(nil, d.ImageURL),
 		PreviewURL:    d.PreviewURL,
 		Rarity:        d.Rarity,
 		BubbleColor:   d.BubbleColor,
@@ -1153,7 +1149,7 @@ func (s *DecorationService) decoBriefsMap(ids []string) map[string]dto.Decoratio
 			ID:          d.ID,
 			Name:        d.Name,
 			Type:        d.Type,
-			ImageURL:    absoluteURL(nil, d.ImageURL),
+			ImageURL:    imageOf(nil, d.ImageURL),
 			PreviewURL:  d.PreviewURL,
 			Rarity:      d.Rarity,
 			BubbleColor: d.BubbleColor,

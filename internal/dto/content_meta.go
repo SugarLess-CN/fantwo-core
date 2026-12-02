@@ -50,16 +50,10 @@ type TagDto struct {
 
 	// 字符串字段：值类型，空时 ""（原 service.TagView 用 *string + omitempty，
 	// 会让前端拿到 undefined；docs/21 §一 要求 ""）
-	Description string `json:"description" example:"前端相关"`
-	Avatar      string `json:"avatar" example:"https://cdn.example.com/tag.png"`
-	// AvatarThumbnails 头像缩略图；无则不传。
-	AvatarThumbnails *ThumbnailsDto `json:"avatar_thumbnails,omitempty"`
-	Background       string         `json:"background" example:"https://cdn.example.com/bg.png"`
-	// BackgroundThumbnails 背景图缩略图；无则不传。
-	BackgroundThumbnails *ThumbnailsDto `json:"background_thumbnails,omitempty"`
-	Cover                string         `json:"cover" example:"https://cdn.example.com/cover.jpg"`
-	// CoverThumbnails 封面缩略图；无则不传。
-	CoverThumbnails *ThumbnailsDto `json:"cover_thumbnails,omitempty"`
+	Description string   `json:"description" example:"前端相关"`
+	Avatar      ImageDto `json:"avatar"`
+	Background  ImageDto `json:"background"`
+	Cover       ImageDto `json:"cover"`
 
 	Sort         int  `json:"sort" example:"9"`
 	ArticleCount int  `json:"article_count" example:"42"`
@@ -106,22 +100,16 @@ type TagFollowDto struct {
 //   - Children：无 omitempty，组装层已 make([]CategoryDto, 0, n)，空时 []
 //   - 时间：createdAt/updatedAt 恒有值
 type CategoryDto struct {
-	ID          string `json:"id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
-	Name        string `json:"name" example:"风景摄影"`
-	Description string `json:"description" example:"一句话说明"`
-	ParentID    string `json:"parent_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
-	Link        string `json:"link" example:"https://example.com"`
-	Avatar      string `json:"avatar" example:"https://cdn.example.com/a.png"`
-	// AvatarThumbnails 头像缩略图；无则整个字段不传。
-	AvatarThumbnails *ThumbnailsDto `json:"avatar_thumbnails,omitempty"`
-	Background       string         `json:"background" example:"https://cdn.example.com/bg.png"`
-	// BackgroundThumbnails 背景图缩略图；无则不传。
-	BackgroundThumbnails *ThumbnailsDto `json:"background_thumbnails,omitempty"`
-	Cover                string         `json:"cover" example:"https://cdn.example.com/cover.png"`
-	// CoverThumbnails 封面缩略图；无则不传。
-	CoverThumbnails *ThumbnailsDto `json:"cover_thumbnails,omitempty"`
-	Sort            int            `json:"sort" example:"1"`
-	Status          string         `json:"status" example:"ENABLED"`
+	ID          string   `json:"id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
+	Name        string   `json:"name" example:"风景摄影"`
+	Description string   `json:"description" example:"一句话说明"`
+	ParentID    string   `json:"parent_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
+	Link        string   `json:"link" example:"https://example.com"`
+	Avatar      ImageDto `json:"avatar"`
+	Background  ImageDto `json:"background"`
+	Cover       ImageDto `json:"cover"`
+	Sort        int      `json:"sort" example:"1"`
+	Status      string   `json:"status" example:"ENABLED"`
 
 	ArticleCount int `json:"article_count" example:"128"`
 	FollowCount  int `json:"follow_count" example:"16"`
@@ -168,15 +156,13 @@ type UpdateCategoryRequest struct {
 // 用于：GET /banners（分页项）、GET /banners/active（数组项）、GET /banners/{id}、
 // POST /banners、PATCH /banners/{id}。
 type BannerDto struct {
-	ID          string `json:"id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
-	Title       string `json:"title" example:"双十一活动"`
-	Description string `json:"description" example:"一句话说明"`
-	ImageURL    string `json:"image_url" example:"https://cdn.example.com/banner.png"`
-	// ImageThumbnails 轮播图缩略图；无则不传。
-	ImageThumbnails *ThumbnailsDto `json:"image_thumbnails,omitempty"`
-	LinkURL         string         `json:"link_url" example:"https://example.com/activity"`
-	SortOrder       int            `json:"sort_order" example:"1"`
-	Status          string         `json:"status" example:"active"`
+	ID          string   `json:"id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
+	Title       string   `json:"title" example:"双十一活动"`
+	Description string   `json:"description" example:"一句话说明"`
+	ImageURL    ImageDto `json:"image_url"`
+	LinkURL     string   `json:"link_url" example:"https://example.com/activity"`
+	SortOrder   int      `json:"sort_order" example:"1"`
+	Status      string   `json:"status" example:"active"`
 
 	CreatedAt time.Time `json:"created_at" format:"date-time"`
 	UpdatedAt time.Time `json:"updated_at" format:"date-time"`

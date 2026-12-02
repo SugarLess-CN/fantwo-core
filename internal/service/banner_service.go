@@ -77,20 +77,20 @@ func (s *BannerService) List(ctx context.Context, q model.BannerQuery) (*ListRes
 		return nil, err
 	}
 	views := bannerViews(list)
-	s.attachBannerThumbnails(ctx, views)
+	s.attachBannerImages(ctx, views)
 	return &ListResult{PageData: pageData(views, total, q.Page, q.Limit)}, nil
 }
 
-// attachBannerThumbnails 批量填充轮播图缩略图（2026-12-02）。
-func (s *BannerService) attachBannerThumbnails(ctx context.Context, views []dto.BannerDto) {
-	r := resolverOr(nil)
+// attachBannerImages 批量填充轮播图缩略图尺寸（2026-12-02）。
+func (s *BannerService) attachBannerImages(ctx context.Context, views []dto.BannerDto) {
+	r := imageResolverOr(nil)
 	if r == nil || len(views) == 0 {
 		return
 	}
 	urls := make([]string, 0, len(views))
 	for i := range views {
-		if views[i].ImageURL != "" {
-			urls = append(urls, views[i].ImageURL)
+		if views[i].ImageURL.Origin != "" {
+			urls = append(urls, views[i].ImageURL.Origin)
 		}
 	}
 	if len(urls) == 0 {
@@ -98,17 +98,13 @@ func (s *BannerService) attachBannerThumbnails(ctx context.Context, views []dto.
 	}
 	m := r.Batch(ctx, urls)
 	for i := range views {
-		if views[i].ImageURL == "" {
-			continue
-		}
-		if th, ok := m[stripToRelPath(views[i].ImageURL)]; ok && !th.IsEmpty() {
-			t := th
-			views[i].ImageThumbnails = &t
+		if views[i].ImageURL.Origin != "" {
+			views[i].ImageURL = m[stripToRelPath(views[i].ImageURL.Origin)]
 		}
 	}
 }
 
-// bannerViews 实体 → DTO（图片地址拼 upload_url）。
+// bannerViews 实体 → DTO（图片先只填 origin，尺寸由 attachBannerImages 补）。
 func bannerViews(list []model.Banner) []dto.BannerDto {
 	out := make([]dto.BannerDto, 0, len(list))
 	for i := range list {
@@ -117,7 +113,7 @@ func bannerViews(list []model.Banner) []dto.BannerDto {
 			ID:          b.ID,
 			Title:       b.Title,
 			Description: b.Description,
-			ImageURL:    normalizeUploadURL(nil, b.ImageURL),
+			ImageURL:    imageOf(nil, b.ImageURL),
 			LinkURL:     b.LinkURL,
 			SortOrder:   b.SortOrder,
 			Status:      b.Status,

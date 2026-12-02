@@ -71,7 +71,7 @@ func New(opt Option) *gin.Engine {
 	if cfgSvc := infraConfigSvc(opt); cfgSvc != nil {
 		service.SetUploadURLBase(cfgSvc.GetString(model.ConfigKeyUploadURL, ""))
 		// 缩略图批量解析器：一次装配，内容域/用户域/消息域全部复用（2026-12-02）。
-		service.SetDefaultThumbnailResolver(service.NewThumbnailResolver(opt.DB, cfgSvc))
+		service.SetDefaultImageResolver(service.NewImageResolver(opt.DB, cfgSvc))
 	}
 
 	// 健康检查（不走 /api/v1 前缀，便于探针直连）

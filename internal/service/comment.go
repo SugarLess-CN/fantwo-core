@@ -103,7 +103,7 @@ type CommentService struct {
 	// cfg 配置读取器（upload_url）：评论作者头像拼域名用。nil 安全。
 	cfg ConfigReader
 	// thumbs 缩略图批量解析器（2026-12-02）：评论 images 带四档缩略图。nil 安全。
-	thumbs *ThumbnailResolver
+	thumbs *ImageResolver
 }
 
 // ArticleOwnerChecker 文章归属校验器（评论置顶/管理需知道文章作者）。
@@ -157,8 +157,8 @@ func (s *CommentService) SetAuditor(a CommentAuditor) { s.auditor = a }
 // SetConfigReader 注入配置读取器（2026-12-02）：评论/回复作者头像拼 upload_url 域名。
 func (s *CommentService) SetConfigReader(c ConfigReader) { s.cfg = c }
 
-// SetThumbnailResolver 注入缩略图解析器（2026-12-02）：评论图片带四档缩略图。
-func (s *CommentService) SetThumbnailResolver(r *ThumbnailResolver) { s.thumbs = r }
+// SetImageResolver 注入缩略图解析器（2026-12-02）：评论图片带四档缩略图。
+func (s *CommentService) SetImageResolver(r *ImageResolver) { s.thumbs = r }
 
 // submitAudit 提交评论审核（未接入审核域时静默跳过）。
 func (s *CommentService) submitAudit(c *model.Comment) {
@@ -491,7 +491,7 @@ func (s *CommentService) FindCommentDetail(ctx context.Context, id string, actor
 			v.Replies = append(v.Replies, renderComment(r, rc))
 		}
 	}
-	s.attachThumbnails(ctx, []CommentView{v})
+	s.attachImages(ctx, []CommentView{v})
 	return &v, nil
 }
 
@@ -523,7 +523,7 @@ func (s *CommentService) FindAllComments(ctx context.Context, actor Actor, q Com
 	for _, c := range rows {
 		out = append(out, renderComment(c, rc))
 	}
-	s.attachThumbnails(ctx, out)
+	s.attachImages(ctx, out)
 	return out, total, nil
 }
 
@@ -764,7 +764,7 @@ func (s *CommentService) buildTree(ctx context.Context, roots []model.Comment, a
 		}
 	}
 	// 缩略图：整棵树（含 replies）一次批量解析。
-	s.attachThumbnails(ctx, views)
+	s.attachImages(ctx, views)
 	return views
 }
 
@@ -780,23 +780,27 @@ func (s *CommentService) BuildView(ctx context.Context, c model.Comment, actor A
 	v := buildCommentView(c, authorMap, map[string]bool{c.ID: liked}, s.cfg)
 	// 缩略图：单条也走同一批量通道（一次查询，N=1）
 	one := []CommentView{v}
-	s.attachThumbnails(ctx, one)
+	s.attachImages(ctx, one)
 	return &one[0]
 }
 
-// attachThumbnails 批量填充评论图片的缩略图（含 replies），整页一次查询。
+// attachImages 批量填充评论图片（含 replies）与作者头像的缩略图尺寸。
 //
-// 与文章同一口径：images_thumbnails 与 images 等长，无缩略图的位置是四档全空对象。
-func (s *CommentService) attachThumbnails(ctx context.Context, views []CommentView) {
-	r := resolverOr(s.thumbs)
+// 与文章同一口径：整页一次批量查询；images 每项是对象（origin + 三档）。
+func (s *CommentService) attachImages(ctx context.Context, views []CommentView) {
+	r := imageResolverOr(s.thumbs)
 	if r == nil || len(views) == 0 {
 		return
 	}
 	urls := make([]string, 0, len(views)*2)
 	collect := func(v *CommentView) {
-		urls = append(urls, v.Images...)
-		if v.Author != nil && v.Author.Avatar != "" {
-			urls = append(urls, v.Author.Avatar)
+		for _, im := range v.Images {
+			if im.Origin != "" {
+				urls = append(urls, im.Origin)
+			}
+		}
+		if v.Author != nil && v.Author.Avatar.Origin != "" {
+			urls = append(urls, v.Author.Avatar.Origin)
 		}
 	}
 	for i := range views {
@@ -810,20 +814,14 @@ func (s *CommentService) attachThumbnails(ctx context.Context, views []CommentVi
 	}
 	m := r.Batch(ctx, urls)
 	fill := func(v *CommentView) {
-		if v.Author != nil && v.Author.Avatar != "" {
-			if th, ok := m[stripToRelPath(v.Author.Avatar)]; ok && !th.IsEmpty() {
-				a := th
-				v.Author.AvatarThumbnails = &a
+		for j := range v.Images {
+			if v.Images[j].Origin != "" {
+				v.Images[j] = m[stripToRelPath(v.Images[j].Origin)]
 			}
 		}
-		if len(v.Images) == 0 {
-			return
+		if v.Author != nil && v.Author.Avatar.Origin != "" {
+			v.Author.Avatar = m[stripToRelPath(v.Author.Avatar.Origin)]
 		}
-		th := make([]dto.ThumbnailsDto, 0, len(v.Images))
-		for _, u := range v.Images {
-			th = append(th, m[stripToRelPath(u)])
-		}
-		v.ImagesThumbnails = th
 	}
 	for i := range views {
 		fill(&views[i])
@@ -838,7 +836,7 @@ func buildCommentView(c model.Comment, authorMap map[string]AuthorBrief, likedSe
 	v := CommentView{
 		ID:         c.ID,
 		Content:    c.Content,
-		Images:     absoluteURLs(nil, ParseImagesList(c.Images)),
+		Images:     imagesOf(nil, ParseImagesList(c.Images)),
 		Likes:      c.Likes,
 		ReplyCount: c.ReplyCount,
 		Floor:      c.Floor,

@@ -89,20 +89,15 @@ type ArticleDto struct {
 	ListRequireLogin  bool    `json:"list_require_login" example:"false"`
 	ViewPrice         float64 `json:"view_price" example:"0"`
 
-	Type    string   `json:"type" example:"image"`
-	Content string   `json:"content,omitempty" example:"<p>正文内容</p>"`
-	Images  []string `json:"images"`
-	// ImagesThumbnails 与 images **按下标一一对应**（等长）的缩略图集合。
-	//
-	// 为什么按下标而不是按 URL 做 map：前端渲染列表就是遍历 images，
-	// 下标对齐零成本；用 URL 当 key 既丑又要多一次查找。
-	// 某张图没有缩略图（外链 / 压缩关闭）时该位置是四档全空的对象，不是 null（docs/21）。
-	ImagesThumbnails []ThumbnailsDto `json:"images_thumbnails"`
-	VideoURL         string          `json:"video_url" example:"https://cdn.example.com/v.mp4"`
-	Cover            string          `json:"cover" example:"https://cdn.example.com/cover.jpg"`
-	// CoverThumbnails 封面的缩略图；无缩略图时**整个字段不传**（docs/21 对象规则）。
-	CoverThumbnails *ThumbnailsDto `json:"cover_thumbnails,omitempty"`
-	Summary         string         `json:"summary" example:"一句话摘要"`
+	Type    string `json:"type" example:"image"`
+	Content string `json:"content,omitempty" example:"<p>正文内容</p>"`
+	// Images 图片列表（2026-12-02 起每项是「原图 + 三档缩略图」对象，不再是字符串）。
+	Images []ImageDto `json:"images"`
+	// VideoURL 视频地址（视频不做缩略图，保持字符串）。
+	VideoURL string `json:"video_url" example:"https://cdn.example.com/v.mp4"`
+	// Cover 封面（对象：origin + large/medium/small）。
+	Cover   ImageDto `json:"cover"`
+	Summary string   `json:"summary" example:"一句话摘要"`
 
 	Sort  int `json:"sort" example:"0"`
 	Views int `json:"views" example:"12"`
