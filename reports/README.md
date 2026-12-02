@@ -42,6 +42,7 @@
 | 19 | [T-42d 私信列表包装三字段并存 + Socket 事件契约](19-T42d-私信列表包装与socket契约.md) | 三个私信列表 DTO 加 `list`（保留 `data`，同一份切片，非破坏性过渡）；`page`/`limit` 注解 `int→integer`；**新增 `docs/32-socket事件契约.md`（498 行）—— 15 个服务端事件全部真机抓帧实证，非 REST 反推**。`verify-t42d.py` **78 过 0 败**；`ws-probe-t42d.py` 覆盖 16 个客户端事件 | 2026-11-28 |
 | 20 | [T-42 交接单第四版补齐](20-T42-交接单第四版补齐.md) | 前端交接单 backend-api-gaps.md 全量落地：转换器三根因（requestBody 0→120、multipart 3、paths 248/322→260/334）+ 内容域 5 组 enum 与 3 处实现修正 + message_args 全链路 + 私信三字段过渡 + docs/32 socket 契约（真机抓帧）。`verify-t42.py` **29/0** | 2026-11-28 |
 | 21 | [T-43 全站缩略图字段](21-T43-全站缩略图字段.md) | 所有返回图片的字段加四档缩略图对象（thumb/small/medium/large）。新增 `dto.ThumbnailsDto` + `service.ThumbnailResolver`（批量 IN 查询、分批 500、失败静默降级）+ 表达式索引 `idx_uploads_path_norm`。**踩坑**：正则里的 `?` 被 GORM 当占位符，参数塞进 SQL 字符串导致解析静默全失败（编译过、单测过，真机才暴露）。7 个域真机验证 | 2026-12-02 |
+| 22 | [T-44 作者独立模型](22-T44-作者独立模型.md) | 用户指定以 user 为基础重新设计 author 模型、去敏感。新增 `dto.AuthorDto`（16 字段，零 email/phone/address/wallet/roles/config）替换 `*UserDto`；`service.AuthorBrief` **去掉 model.User 嵌入**改白名单字段（编译期门禁）+ 唯一搬运点 `authorBrief()`。顺带查清 `equipped_decorations` 为空是**孤儿数据**（作者用户行不存在），非填充 bug | 2026-12-02 |
 
 ## 当前任务线：配置迁移到 DB
 
