@@ -125,7 +125,7 @@ type ArticleDto struct {
 	Status string `json:"status" example:"PUBLISHED"`
 
 	AuthorID   string            `json:"author_id" example:"9f1d2e34-5678-4abc-9def-0123456789ab"`
-	Author     *AuthorBriefDto   `json:"author,omitempty"`
+	Author     *UserDto          `json:"author,omitempty"`
 	CategoryID string            `json:"category_id" example:"2b3c4d5e-0000-4f60-9bac-000000000002"`
 	Category   *CategoryBriefDto `json:"category,omitempty"`
 	Tags       []TagBriefDto     `json:"tags"`

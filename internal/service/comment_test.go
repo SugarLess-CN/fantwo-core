@@ -109,7 +109,7 @@ func TestBuildCommentView(t *testing.T) {
 		ArticleID:  "art-1",
 	}
 	authorMap := map[string]AuthorBrief{
-		"u-1": {ID: "u-1", Nickname: "小明", Username: "xm"},
+		"u-1": {User: model.User{BaseModel: model.BaseModel{ID: "u-1"}, Nickname: strPtr("小明"), Username: "xm"}},
 	}
 	likedSet := map[string]bool{"cmt-1": true}
 

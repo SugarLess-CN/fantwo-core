@@ -114326,7 +114326,7 @@
             "example": false
           },
           "author": {
-            "$ref": "#/components/schemas/dto.AuthorBriefDto"
+            "$ref": "#/components/schemas/dto.UserDto"
           },
           "author_id": {
             "type": "string",
@@ -114788,54 +114788,6 @@
           "content": {
             "type": "string",
             "example": "这是一段待审核的文本"
-          }
-        }
-      },
-      "dto.AuthorBriefDto": {
-        "type": "object",
-        "properties": {
-          "avatar": {
-            "type": "string",
-            "example": "https://cdn.example.com/a.png"
-          },
-          "certification": {
-            "description": "Certification 已通过的认证详情；未认证时不传。",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/dto.CertificationBriefDto"
-              }
-            ]
-          },
-          "equipped_decorations": {
-            "description": "EquippedDecorations 作者当前佩戴的装饰品，按 type 分组。\n\n空时不传（不是 null、不是空对象）—— 见 docs/21 §一 规则 ③。\n对齐原 NestJS processUserDecorations()：Record<decorationType, Decoration>。",
-            "type": "object",
-            "additionalProperties": {
-              "$ref": "#/components/schemas/dto.EquippedDecorationDto"
-            }
-          },
-          "id": {
-            "type": "string",
-            "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
-          },
-          "is_followed": {
-            "type": "boolean",
-            "example": false
-          },
-          "nick_id": {
-            "type": "integer",
-            "example": 10001234
-          },
-          "nick_id_str": {
-            "type": "string",
-            "example": "10001234"
-          },
-          "nickname": {
-            "type": "string",
-            "example": "小明"
-          },
-          "username": {
-            "type": "string",
-            "example": "xiaoming"
           }
         }
       },
@@ -115632,7 +115584,7 @@
             "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
           },
           "author": {
-            "$ref": "#/components/schemas/dto.AuthorBriefDto"
+            "$ref": "#/components/schemas/dto.UserDto"
           },
           "author_id": {
             "type": "string",
@@ -115722,7 +115674,7 @@
         "type": "object",
         "properties": {
           "author": {
-            "$ref": "#/components/schemas/dto.AuthorBriefDto"
+            "$ref": "#/components/schemas/dto.UserDto"
           },
           "author_id": {
             "type": "string",

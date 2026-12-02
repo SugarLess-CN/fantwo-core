@@ -51,8 +51,9 @@ func (r *UserAuthorResolver) ResolveAuthors(ctx context.Context, userIDs []strin
 		return out, nil
 	}
 	var users []model.User
-	if err := r.d.DB.Select("id", "username", "nickname", "avatar", "nick_id").
-		Where("id IN ?", uniq).Find(&users).Error; err != nil {
+	// 查完整用户字段（2026-12-02 用户指定：作者字段要齐全）。
+	// email/phone 等敏感字段在 authorBriefDto 里经 buildUserView(masked=true) 打码。
+	if err := r.d.DB.Where("id IN ?", uniq).Find(&users).Error; err != nil {
 		r.d.Logger.Warn("ResolveAuthors 查询失败: " + err.Error())
 		return out, err
 	}
@@ -63,16 +64,8 @@ func (r *UserAuthorResolver) ResolveAuthors(ctx context.Context, userIDs []strin
 	decos := batchEquippedDecorations(r.d.DB, r.d.Logger, uniq)
 	for i := range users {
 		u := &users[i]
-		nickID, nickIDStr := nickIDPair(u.NickID)
-		brief := AuthorBrief{
-			ID: u.ID, Username: u.Username, Avatar: u.Avatar,
-			NickID: nickID, NickIDStr: nickIDStr,
-		}
-		if u.Nickname != nil && *u.Nickname != "" {
-			brief.Nickname = *u.Nickname
-		} else {
-			brief.Nickname = u.Username
-		}
+		// 嵌入完整 model.User（昵称兜底在 buildUserView 里处理）
+		brief := AuthorBrief{User: *u}
 		// 没装扮时保持 nil + omitempty → 整个字段不传（不是 null）
 		if d, ok := decos[u.ID]; ok {
 			brief.EquippedDecorations = d

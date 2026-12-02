@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 
 	"github.com/SugarLess-CN/fantwo-core/internal/dto"
+	"github.com/SugarLess-CN/fantwo-core/internal/model"
 )
 
 // ---------- 权限点常量（对齐原 @Permissions 装饰器取值） ----------
@@ -76,29 +77,28 @@ func (a Actor) IsManager() bool {
 // 注意：本结构仍是 user 域 resolver（author_resolver.go）的返回类型，保留 *string
 // avatar（model.User.Avatar 是 *string）；对外输出前在组装层转成 dto.AuthorBriefDto。
 type AuthorBrief struct {
-	ID         string  `json:"id"`
-	Nickname   string  `json:"nickname,omitempty"`
-	NickID     int64   `json:"nick_id,omitempty"`
-	NickIDStr  string  `json:"nick_id_str,omitempty"`
-	Username   string  `json:"username,omitempty"`
-	Avatar     *string `json:"avatar,omitempty"`
-	IsFollowed bool    `json:"is_followed"`
+	// 嵌入完整用户模型（2026-12-02 用户指定：作者字段要齐全，不只简要 9 字段）。
+	// email/phone 等敏感字段在 authorBriefDto 里经 buildUserView(masked=true) 打码。
+	model.User
+	IsFollowed bool `json:"is_followed"`
 	// EquippedDecorations 作者当前佩戴的装扮，key 是大写枚举原值
 	// （AVATAR_FRAME / COMMENT_BUBBLE / ACHIEVEMENT_BADGE，见 decorationTypeKey）。
 	// nil 时走 omitempty → 整个字段不传（不是 null）。
 	EquippedDecorations map[string]dto.EquippedDecorationDto `json:"equipped_decorations,omitempty"`
 }
 
-// authorBriefDto 作者简要 → 对外 DTO（avatar 空指针转 ""，绝不输出 null）。
-func authorBriefDto(a AuthorBrief, cfg ConfigReader) dto.AuthorBriefDto {
-	return dto.AuthorBriefDto{
-		ID:                  a.ID,
-		Nickname:            a.Nickname,
-		Username:            a.Username,
-		Avatar:              normalizeUploadURL(cfg, strOrEmpty(a.Avatar)),
-		IsFollowed:          a.IsFollowed,
-		EquippedDecorations: a.EquippedDecorations,
+// authorBriefDto 作者 → 对外完整 UserDto（2026-12-02 用户指定：字段齐全，不只简要）。
+//
+// 敏感字段（email/phone）经 buildUserView(masked=true) 打码；
+// avatar 等 URL 经 normalizeUploadURL 规范化；is_followed / equipped_decorations 补上。
+func authorBriefDto(a AuthorBrief, cfg ConfigReader) dto.UserDto {
+	v := buildUserView(&a.User, true, false, cfg)
+	if v == nil {
+		return dto.UserDto{}
 	}
+	v.IsFollowed = a.IsFollowed
+	v.EquippedDecorations = a.EquippedDecorations
+	return *v
 }
 
 // TagBrief 标签简要（dto.TagBriefDto 的别名）。

@@ -278,7 +278,7 @@ definitions:
         example: false
         type: boolean
       author:
-        $ref: '#/definitions/dto.AuthorBriefDto'
+        $ref: '#/definitions/dto.UserDto'
       author_id:
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         type: string
@@ -626,43 +626,6 @@ definitions:
         type: string
     required:
     - content
-    type: object
-  dto.AuthorBriefDto:
-    properties:
-      avatar:
-        example: https://cdn.example.com/a.png
-        type: string
-      certification:
-        allOf:
-        - $ref: '#/definitions/dto.CertificationBriefDto'
-        description: Certification 已通过的认证详情；未认证时不传。
-      equipped_decorations:
-        additionalProperties:
-          $ref: '#/definitions/dto.EquippedDecorationDto'
-        description: |-
-          EquippedDecorations 作者当前佩戴的装饰品，按 type 分组。
-
-          空时不传（不是 null、不是空对象）—— 见 docs/21 §一 规则 ③。
-          对齐原 NestJS processUserDecorations()：Record<decorationType, Decoration>。
-        type: object
-      id:
-        example: 9f1d2e34-5678-4abc-9def-0123456789ab
-        type: string
-      is_followed:
-        example: false
-        type: boolean
-      nick_id:
-        example: 10001234
-        type: integer
-      nick_id_str:
-        example: "10001234"
-        type: string
-      nickname:
-        example: 小明
-        type: string
-      username:
-        example: xiaoming
-        type: string
     type: object
   dto.BannerDto:
     properties:
@@ -1240,7 +1203,7 @@ definitions:
         example: 64b59ed4-1a2b-4c3d-8e9f-0123456789ab
         type: string
       author:
-        $ref: '#/definitions/dto.AuthorBriefDto'
+        $ref: '#/definitions/dto.UserDto'
       author_id:
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         type: string
@@ -1303,7 +1266,7 @@ definitions:
   dto.CommentParentBriefDto:
     properties:
       author:
-        $ref: '#/definitions/dto.AuthorBriefDto'
+        $ref: '#/definitions/dto.UserDto'
       author_id:
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         type: string
