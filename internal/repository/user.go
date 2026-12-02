@@ -553,6 +553,33 @@ func (r *UserRepo) FindApprovedCert(db *gorm.DB, userID string) (*model.UserCert
 	return &c, nil
 }
 
+// FindApprovedCertsBatch 批量取多个用户「已通过」的认证（一人一条，取最近审核的那条）。
+//
+// 为什么需要批量版：文章列表一页 20 个作者，逐个 FindApprovedCert 是 20 次 SQL。
+// 排序口径与单条版一致（reviewed_at DESC），保证「有多个 APPROVED 时取最新」的语义不变。
+// 同一用户若有多条 APPROVED，这里只保留 reviewed_at 最新的那条。
+func (r *UserRepo) FindApprovedCertsBatch(db *gorm.DB, userIDs []string) (map[string]*model.UserCertification, error) {
+	out := make(map[string]*model.UserCertification, len(userIDs))
+	if len(userIDs) == 0 {
+		return out, nil
+	}
+	var rows []model.UserCertification
+	err := db.Where("user_id IN ? AND status = ?", userIDs, model.CertStatusApproved).
+		Order("reviewed_at DESC").Find(&rows).Error
+	if err != nil {
+		return out, err
+	}
+	for i := range rows {
+		u := rows[i].UserID
+		// 已排好序（reviewed_at DESC），首次出现即最新 → 后续同用户的跳过
+		if _, ok := out[u]; !ok {
+			row := rows[i]
+			out[u] = &row
+		}
+	}
+	return out, nil
+}
+
 // FindCertByID 按 ID 取认证记录。
 func (r *UserRepo) FindCertByID(db *gorm.DB, id string) (*model.UserCertification, error) {
 	var c model.UserCertification

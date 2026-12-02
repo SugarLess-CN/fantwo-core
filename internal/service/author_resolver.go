@@ -9,6 +9,7 @@ package service
 import (
 	"context"
 
+	"github.com/SugarLess-CN/fantwo-core/internal/dto"
 	"github.com/SugarLess-CN/fantwo-core/internal/model"
 	"github.com/SugarLess-CN/fantwo-core/internal/pkg/errcode"
 )
@@ -75,10 +76,26 @@ func (r *UserAuthorResolver) ResolveAuthors(ctx context.Context, userIDs []strin
 			r.d.Logger.Warn("批量查询关注态失败: " + err.Error())
 		}
 	}
+	// 认证角标：**一次批量查询**（这批作者里谁已通过认证）。
+	//
+	// 此前 AuthorBrief.Certification 只有声明、全仓零填充 → author.certification 恒不传。
+	// 与 is_followed / equipped_decorations 是同一类「声明了没接线」，这是最后一处。
+	certMap, cerr := r.d.Users.FindApprovedCertsBatch(r.d.DB, uniq)
+	if cerr != nil {
+		r.d.Logger.Warn("批量查询认证失败: " + cerr.Error())
+	}
 	for i := range users {
 		u := &users[i]
 		// 显式提取作者字段（authorBrief 是唯一搬运点，敏感字段进不来）
 		brief := authorBrief(u)
+		// 认证只暴露角标需要的三项（type/real_name/slogan），材料与审核意见不外传
+		if c, ok := certMap[u.ID]; ok && c != nil {
+			brief.Certification = &dto.CertificationBriefDto{
+				Type:     c.Type,
+				RealName: strOrEmpty(c.RealName),
+				Slogan:   strOrEmpty(c.Slogan),
+			}
+		}
 		// 没装扮时保持 nil + omitempty → 整个字段不传（不是 null）
 		if d, ok := decos[u.ID]; ok {
 			brief.EquippedDecorations = d
