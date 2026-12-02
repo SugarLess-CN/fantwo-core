@@ -14,15 +14,46 @@ import "time"
 // 嵌套子结构（文章 / 评论共用）
 // ---------------------------------------------------------------------------
 
-// AuthorBriefDto 作者简要信息（service.AuthorBrief 的对外形态，内容域与评论域共用）。
-type AuthorBriefDto struct {
-	ID         string `json:"id" example:"9f1d2e34-5678-4abc-9def-0123456789ab"`
-	Nickname   string `json:"nickname" example:"小明"`
-	NickID     int64  `json:"nick_id" example:"10001234"`
-	NickIDStr  string `json:"nick_id_str" example:"10001234"`
-	Username   string `json:"username" example:"xiaoming"`
-	Avatar     string `json:"avatar" example:"https://cdn.example.com/a.png"`
-	IsFollowed bool   `json:"is_followed" example:"false"`
+// AuthorDto 作者信息（2026-12-02 用户指定：**以 user 为基础重新设计的独立模型**）。
+//
+// 为什么不用 dto.UserDto：作者嵌在文章列表 / 评论区里，一页几十份；
+// 直接用完整用户模型会把 email / phone / address / wallet / roles / config
+// 等敏感与管理字段一并泄漏到公开内容流（即使打码，字段名和存在性也是泄漏面）。
+//
+// 取舍口径：**只保留「渲染作者这一块 UI 真正需要」的字段**，其余一律不出现。
+//
+//	· 保留：身份标识、昵称头像、简介、层级、内容/社交计数、关注态、佩戴装扮、认证、加入时间
+//	· 去掉（敏感）：email / phone / address / birth_date / gender / my_invite_code /
+//	  invite_earnings / invite_count / wallet / points / membership_end_date / remark
+//	· 去掉（管理）：status / roles / banned / config / last_login_* / permissions
+//	· 去掉（无展示价值）：background / experience / membership_level 原始枚举 / updated_at
+//
+// 字段命名与 dto.UserDto 同名同语义，前端从 user 迁到 author 不需要改字段名。
+type AuthorDto struct {
+	ID        string `json:"id" example:"9f1d2e34-5678-4abc-9def-0123456789ab"`
+	NickID    int64  `json:"nick_id" example:"10001234"`
+	NickIDStr string `json:"nick_id_str" example:"10001234"`
+	Username  string `json:"username" example:"xiaoming"`
+	Nickname  string `json:"nickname" example:"小明"`
+
+	// Avatar 头像（origin + 三档缩略图，2026-12-02 起图片字段统一为对象）。
+	Avatar ImageDto `json:"avatar"`
+	// Description 个人简介（作者卡片展示）。
+	Description string `json:"description" example:"喜欢拍风景"`
+
+	// Level 用户等级；Experience 经验值（等级进度条用）。
+	Level      int `json:"level" example:"5"`
+	Experience int `json:"experience" example:"1200"`
+
+	// 内容与社交计数（作者卡片 / 关注按钮旁展示）。
+	ArticleCount   int `json:"article_count" example:"42"`
+	FollowerCount  int `json:"follower_count" example:"128"`
+	FollowingCount int `json:"following_count" example:"36"`
+	Likes          int `json:"likes" example:"512"`
+
+	// IsMember 是否会员（展示会员标识）；IsFollowed 当前访客是否已关注该作者。
+	IsMember   bool `json:"is_member" example:"false"`
+	IsFollowed bool `json:"is_followed" example:"false"`
 
 	// EquippedDecorations 作者当前佩戴的装饰品，按 type 分组。
 	//
@@ -30,8 +61,11 @@ type AuthorBriefDto struct {
 	// 对齐原 NestJS processUserDecorations()：Record<decorationType, Decoration>。
 	EquippedDecorations map[string]EquippedDecorationDto `json:"equipped_decorations,omitempty"`
 
-	// Certification 已通过的认证详情；未认证时不传。
+	// Certification 已通过的认证详情；未认证时不传（展示认证角标）。
 	Certification *CertificationBriefDto `json:"certification,omitempty"`
+
+	// CreatedAt 注册时间（作者卡片的「加入于」）。
+	CreatedAt time.Time `json:"created_at" format:"date-time"`
 }
 
 // EquippedDecorationDto 佩戴中的装饰品（原 transformDecorationToFrontend 的 6 字段）。
@@ -128,7 +162,7 @@ type ArticleDto struct {
 	Status string `json:"status" example:"PUBLISHED"`
 
 	AuthorID   string            `json:"author_id" example:"9f1d2e34-5678-4abc-9def-0123456789ab"`
-	Author     *UserDto          `json:"author,omitempty"`
+	Author     *AuthorDto        `json:"author,omitempty"`
 	CategoryID string            `json:"category_id" example:"2b3c4d5e-0000-4f60-9bac-000000000002"`
 	Category   *CategoryBriefDto `json:"category,omitempty"`
 	Tags       []TagBriefDto     `json:"tags"`

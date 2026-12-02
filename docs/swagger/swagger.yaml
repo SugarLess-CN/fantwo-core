@@ -278,7 +278,7 @@ definitions:
         example: false
         type: boolean
       author:
-        $ref: '#/definitions/dto.UserDto'
+        $ref: '#/definitions/dto.AuthorDto'
       author_id:
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         type: string
@@ -629,6 +629,76 @@ definitions:
         type: string
     required:
     - content
+    type: object
+  dto.AuthorDto:
+    properties:
+      article_count:
+        description: 内容与社交计数（作者卡片 / 关注按钮旁展示）。
+        example: 42
+        type: integer
+      avatar:
+        allOf:
+        - $ref: '#/definitions/dto.ImageDto'
+        description: Avatar 头像（origin + 三档缩略图，2026-12-02 起图片字段统一为对象）。
+      certification:
+        allOf:
+        - $ref: '#/definitions/dto.CertificationBriefDto'
+        description: Certification 已通过的认证详情；未认证时不传（展示认证角标）。
+      created_at:
+        description: CreatedAt 注册时间（作者卡片的「加入于」）。
+        format: date-time
+        type: string
+      description:
+        description: Description 个人简介（作者卡片展示）。
+        example: 喜欢拍风景
+        type: string
+      equipped_decorations:
+        additionalProperties:
+          $ref: '#/definitions/dto.EquippedDecorationDto'
+        description: |-
+          EquippedDecorations 作者当前佩戴的装饰品，按 type 分组。
+
+          空时不传（不是 null、不是空对象）—— 见 docs/21 §一 规则 ③。
+          对齐原 NestJS processUserDecorations()：Record<decorationType, Decoration>。
+        type: object
+      experience:
+        example: 1200
+        type: integer
+      follower_count:
+        example: 128
+        type: integer
+      following_count:
+        example: 36
+        type: integer
+      id:
+        example: 9f1d2e34-5678-4abc-9def-0123456789ab
+        type: string
+      is_followed:
+        example: false
+        type: boolean
+      is_member:
+        description: IsMember 是否会员（展示会员标识）；IsFollowed 当前访客是否已关注该作者。
+        example: false
+        type: boolean
+      level:
+        description: Level 用户等级；Experience 经验值（等级进度条用）。
+        example: 5
+        type: integer
+      likes:
+        example: 512
+        type: integer
+      nick_id:
+        example: 10001234
+        type: integer
+      nick_id_str:
+        example: "10001234"
+        type: string
+      nickname:
+        example: 小明
+        type: string
+      username:
+        example: xiaoming
+        type: string
     type: object
   dto.BannerDto:
     properties:
@@ -1198,7 +1268,7 @@ definitions:
         example: 64b59ed4-1a2b-4c3d-8e9f-0123456789ab
         type: string
       author:
-        $ref: '#/definitions/dto.UserDto'
+        $ref: '#/definitions/dto.AuthorDto'
       author_id:
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         type: string
@@ -1261,7 +1331,7 @@ definitions:
   dto.CommentParentBriefDto:
     properties:
       author:
-        $ref: '#/definitions/dto.UserDto'
+        $ref: '#/definitions/dto.AuthorDto'
       author_id:
         example: 9f1d2e34-5678-4abc-9def-0123456789ab
         type: string

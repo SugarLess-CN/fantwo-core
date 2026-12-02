@@ -109,7 +109,9 @@ func TestBuildCommentView(t *testing.T) {
 		ArticleID:  "art-1",
 	}
 	authorMap := map[string]AuthorBrief{
-		"u-1": {User: model.User{BaseModel: model.BaseModel{ID: "u-1"}, Nickname: strPtr("小明"), Username: "xm"}},
+		// AuthorBrief 已去掉 model.User 嵌入（2026-12-02）：只能填白名单字段，
+		// 想加敏感字段会直接编译失败 —— 这就是那道门禁。
+		"u-1": {ID: "u-1", Nickname: "小明", Username: "xm"},
 	}
 	likedSet := map[string]bool{"cmt-1": true}
 

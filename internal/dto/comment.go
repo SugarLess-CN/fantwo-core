@@ -24,11 +24,11 @@ type CommentArticleBriefDto struct {
 // **刻意不嵌 article、不嵌 replies**：parent 里再带 article 会让「评论→父评论→文章→评论」
 // 无限递归且响应指数膨胀；这里只给「谁、说了什么、什么时候」。
 type CommentParentBriefDto struct {
-	ID        string    `json:"id" example:"5c6d7e8f-0000-4a1b-9c2d-000000000003"`
-	Content   string    `json:"content" example:"拍得真好"`
-	AuthorID  string    `json:"author_id" example:"9f1d2e34-5678-4abc-9def-0123456789ab"`
-	Author    *UserDto  `json:"author,omitempty"`
-	CreatedAt time.Time `json:"created_at" example:"2026-11-25T10:00:00Z"`
+	ID        string     `json:"id" example:"5c6d7e8f-0000-4a1b-9c2d-000000000003"`
+	Content   string     `json:"content" example:"拍得真好"`
+	AuthorID  string     `json:"author_id" example:"9f1d2e34-5678-4abc-9def-0123456789ab"`
+	Author    *AuthorDto `json:"author,omitempty"`
+	CreatedAt time.Time  `json:"created_at" example:"2026-11-25T10:00:00Z"`
 }
 
 // CommentDto 评论对外视图（service.CommentView）。
@@ -46,9 +46,9 @@ type CommentDto struct {
 	IsPinned   bool   `json:"is_pinned" example:"false"`
 	Status     string `json:"status" example:"PUBLISHED"`
 
-	AuthorID  string   `json:"author_id" example:"9f1d2e34-5678-4abc-9def-0123456789ab"`
-	Author    *UserDto `json:"author,omitempty"`
-	ArticleID string   `json:"article_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
+	AuthorID  string     `json:"author_id" example:"9f1d2e34-5678-4abc-9def-0123456789ab"`
+	Author    *AuthorDto `json:"author,omitempty"`
+	ArticleID string     `json:"article_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
 
 	// Article 内嵌文章精简视图（读接口填充；写接口只回本体，不带内嵌）。
 	Article *CommentArticleBriefDto `json:"article,omitempty"`

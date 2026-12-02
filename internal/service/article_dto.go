@@ -9,6 +9,7 @@ import (
 
 	"github.com/SugarLess-CN/fantwo-core/internal/dto"
 	"github.com/SugarLess-CN/fantwo-core/internal/model"
+	"time"
 )
 
 // ---------- 权限点常量（对齐原 @Permissions 装饰器取值） ----------
@@ -72,33 +73,97 @@ func (a Actor) IsManager() bool {
 // 因此「swagger 文档里的字段」与「运行期序列化的字段」是同一份定义，不会漂移。
 // 空值口径由 dto 保证（docs/21），组装层只负责把 model 的指针/可空值转成值类型。
 
-// AuthorBrief 作者简要信息（由 user 域 resolver 填充；未接入时为空）。
+// AuthorBrief 作者信息（服务层内部结构，2026-12-02 用户指定重新设计）。
 //
-// 注意：本结构仍是 user 域 resolver（author_resolver.go）的返回类型，保留 *string
-// avatar（model.User.Avatar 是 *string）；对外输出前在组装层转成 dto.AuthorBriefDto。
+// ⚠️ **不再嵌入 model.User**：嵌入会把 email / phone / address / wallet / roles / config
+// 等敏感与管理字段直接带进内容流（文章列表一页几十份 author）。
+// 这里只声明「渲染作者 UI 需要」的字段，从 model.User 逐个显式搬运 ——
+// 多一个字段都要改这里，等于一道强制的泄漏门禁。
 type AuthorBrief struct {
-	// 嵌入完整用户模型（2026-12-02 用户指定：作者字段要齐全，不只简要 9 字段）。
-	// email/phone 等敏感字段在 authorBriefDto 里经 buildUserView(masked=true) 打码。
-	model.User
-	IsFollowed bool `json:"is_followed"`
+	ID        string
+	NickID    int64
+	NickIDStr string
+	Username  string
+	Nickname  string
+
+	// AvatarRaw 头像原图地址（未规范化，组装成 dto.ImageDto 时再拼 upload_url）。
+	AvatarRaw string
+	// Description 个人简介。
+	Description string
+
+	Level      int
+	Experience int
+
+	ArticleCount   int
+	FollowerCount  int
+	FollowingCount int
+	Likes          int
+
+	IsMember   bool
+	IsFollowed bool
+
 	// EquippedDecorations 作者当前佩戴的装扮，key 是大写枚举原值
 	// （AVATAR_FRAME / COMMENT_BUBBLE / ACHIEVEMENT_BADGE，见 decorationTypeKey）。
 	// nil 时走 omitempty → 整个字段不传（不是 null）。
-	EquippedDecorations map[string]dto.EquippedDecorationDto `json:"equipped_decorations,omitempty"`
+	EquippedDecorations map[string]dto.EquippedDecorationDto
+
+	// Certification 已通过认证；未认证为 nil（omitempty 不传）。
+	Certification *dto.CertificationBriefDto
+
+	CreatedAt time.Time
 }
 
-// authorBriefDto 作者 → 对外完整 UserDto（2026-12-02 用户指定：字段齐全，不只简要）。
+// authorBrief 从 model.User 提取作者视图所需字段（唯一一处 model.User → AuthorBrief 的搬运点）。
 //
-// 敏感字段（email/phone）经 buildUserView(masked=true) 打码；
-// avatar 等 URL 经 normalizeUploadURL 规范化；is_followed / equipped_decorations 补上。
-func authorBriefDto(a AuthorBrief, cfg ConfigReader) dto.UserDto {
-	v := buildUserView(&a.User, true, false, cfg)
-	if v == nil {
-		return dto.UserDto{}
+// 新增作者展示字段时**只改这里和 dto.AuthorDto**，别的地方不要碰 model.User。
+func authorBrief(u *model.User) AuthorBrief {
+	if u == nil {
+		return AuthorBrief{}
 	}
-	v.IsFollowed = a.IsFollowed
-	v.EquippedDecorations = a.EquippedDecorations
-	return *v
+	nickID, nickIDStr := nickIDPair(u.NickID)
+	return AuthorBrief{
+		ID:             u.ID,
+		NickID:         nickID,
+		NickIDStr:      nickIDStr,
+		Username:       u.Username,
+		Nickname:       strOrEmpty(u.Nickname),
+		AvatarRaw:      strOrEmpty(u.Avatar),
+		Description:    strOrEmpty(u.Description),
+		Level:          u.Level,
+		Experience:     u.Experience,
+		ArticleCount:   u.ArticleCount,
+		FollowerCount:  u.FollowerCount,
+		FollowingCount: u.FollowingCount,
+		Likes:          u.Likes,
+		IsMember:       isMembershipActive(u),
+		CreatedAt:      u.CreatedAt,
+	}
+}
+
+// authorBriefDto 作者 → 对外 dto.AuthorDto（**不是** dto.UserDto：零敏感字段）。
+//
+// 图片字段（avatar）先填 origin，缩略图由各域的批量 attach 补（避免逐条查库）。
+func authorBriefDto(a AuthorBrief, cfg ConfigReader) dto.AuthorDto {
+	return dto.AuthorDto{
+		ID:                  a.ID,
+		NickID:              a.NickID,
+		NickIDStr:           a.NickIDStr,
+		Username:            a.Username,
+		Nickname:            a.Nickname,
+		Avatar:              imageOf(cfg, a.AvatarRaw),
+		Description:         a.Description,
+		Level:               a.Level,
+		Experience:          a.Experience,
+		ArticleCount:        a.ArticleCount,
+		FollowerCount:       a.FollowerCount,
+		FollowingCount:      a.FollowingCount,
+		Likes:               a.Likes,
+		IsMember:            a.IsMember,
+		IsFollowed:          a.IsFollowed,
+		EquippedDecorations: a.EquippedDecorations,
+		Certification:       a.Certification,
+		CreatedAt:           a.CreatedAt,
+	}
 }
 
 // TagBrief 标签简要（dto.TagBriefDto 的别名）。
