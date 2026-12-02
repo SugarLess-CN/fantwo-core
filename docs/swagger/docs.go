@@ -1436,15 +1436,17 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
+                        "default": 1,
                         "example": 1,
-                        "description": "页码",
+                        "description": "页码，最小 1",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 10,
                         "example": 10,
-                        "description": "每页条数",
+                        "description": "每页条数，范围 1~50",
                         "name": "limit",
                         "in": "query"
                     },
@@ -1470,8 +1472,9 @@ const docTemplate = `{
                             "likes"
                         ],
                         "type": "string",
+                        "default": "relevance",
                         "example": "relevance",
-                        "description": "排序方式（默认 relevance）",
+                        "description": "排序方式",
                         "name": "sort_by",
                         "in": "query"
                     }
@@ -12991,9 +12994,10 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "example": "风景",
-                        "description": "关键字",
+                        "description": "关键字（**必填**，空则 10001 search.keyword_required）",
                         "name": "keyword",
-                        "in": "query"
+                        "in": "query",
+                        "required": true
                     },
                     {
                         "type": "string",
@@ -13010,22 +13014,25 @@ const docTemplate = `{
                             "likes"
                         ],
                         "type": "string",
+                        "default": "relevance",
                         "example": "relevance",
-                        "description": "排序方式（默认 relevance）",
+                        "description": "排序方式",
                         "name": "sort_by",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "example": 1,
-                        "description": "页码",
+                        "description": "页码，最小 1",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 10,
                         "example": 10,
-                        "description": "每页条数",
+                        "description": "每页条数，范围 1~50",
                         "name": "limit",
                         "in": "query"
                     }
@@ -13117,22 +13124,25 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "integer",
+                        "default": 7,
                         "example": 7,
-                        "description": "统计近 N 天（默认 7，上限 90）",
+                        "description": "统计近 N 天，范围 1~90",
                         "name": "days",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 10,
                         "example": 10,
-                        "description": "返回条数（默认 10，上限 50）",
+                        "description": "返回条数，范围 1~50",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "example": 1,
-                        "description": "只统计命中结果数 ≥ N 的关键词（默认 1）",
+                        "description": "只统计命中结果数 ≥ N 的关键词",
                         "name": "min_results",
                         "in": "query"
                     },
@@ -13302,22 +13312,25 @@ const docTemplate = `{
                             "desc"
                         ],
                         "type": "string",
+                        "default": "desc",
                         "example": "desc",
-                        "description": "排序方向，大小写不敏感，默认 desc",
+                        "description": "排序方向，大小写不敏感",
                         "name": "sort_order",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "example": 1,
-                        "description": "页码",
+                        "description": "页码，最小 1",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 10,
                         "example": 10,
-                        "description": "每页条数",
+                        "description": "每页条数，范围 1~100",
                         "name": "limit",
                         "in": "query"
                     }
@@ -13379,15 +13392,17 @@ const docTemplate = `{
                     },
                     {
                         "type": "integer",
+                        "default": 1,
                         "example": 1,
-                        "description": "页码",
+                        "description": "页码，最小 1",
                         "name": "page",
                         "in": "query"
                     },
                     {
                         "type": "integer",
+                        "default": 10,
                         "example": 10,
-                        "description": "每页条数",
+                        "description": "每页条数，范围 1~100",
                         "name": "limit",
                         "in": "query"
                     },

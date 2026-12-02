@@ -240,9 +240,9 @@ var _ = dto.ResponseBody{}
 //	@Param		keyword query string false "标签名关键字" example(风景)
 //	@Param		name query string false "标签名关键字（旧名，keyword 为空时兜底）" example(风景)
 //	@Param		sort_by query string false "排序字段（与 /tag 同口径）" enums(sort, hot, latest, articleCount, followCount) example(latest)
-//	@Param		sort_order query string false "排序方向，大小写不敏感，默认 desc" enums(asc, desc) example(desc)
-//	@Param		page query integer false "页码" example(1)
-//	@Param		limit query integer false "每页条数" example(10)
+//	@Param		sort_order query string false "排序方向，大小写不敏感" enums(asc, desc) example(desc) default(desc)
+//	@Param		page query integer false "页码，最小 1" example(1) default(1)
+//	@Param		limit query integer false "每页条数，范围 1~100" example(10) default(10)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.TagDto}}
 //	@ID			SearchController_searchTags
 //	@Router		/search/tags [get]

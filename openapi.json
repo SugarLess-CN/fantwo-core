@@ -8883,18 +8883,27 @@
                   "data": {
                     "list": [
                       {
-                        "id": "4be83182",
-                        "title": "Sample Article",
-                        "author_name": "testuser1",
-                        "likes": 5,
-                        "created_at": "2026-11-24T12:00:00+08:00"
+                        "id": "4be83182-c0f1",
+                        "title": "风景摄影入门",
+                        "summary": "一句话说明",
+                        "cover": "https://cdn.example.com/cover.jpg",
+                        "type": "image",
+                        "status": "PUBLISHED",
+                        "author_id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                        "category_id": "2b3c4d5e-0000-4f60-9bac-000000000002",
+                        "views": 1280,
+                        "likes": 35,
+                        "favorite_count": 12,
+                        "comment_count": 8,
+                        "created_at": "2026-11-25T10:00:00+08:00",
+                        "updated_at": "2026-11-25T10:00:00+08:00"
                       }
                     ],
                     "meta": {
-                      "total": 15,
+                      "total": 1,
                       "page": 1,
                       "limit": 10,
-                      "total_pages": 2
+                      "total_pages": 1
                     }
                   },
                   "message": "Success",
@@ -9183,9 +9192,10 @@
           {
             "name": "page",
             "in": "query",
-            "description": "页码",
+            "description": "页码，最小 1",
             "schema": {
               "type": "integer",
+              "default": 1,
               "example": 1
             },
             "example": 1
@@ -9193,9 +9203,10 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "每页条数",
+            "description": "每页条数，范围 1~50",
             "schema": {
               "type": "integer",
+              "default": 10,
               "example": 10
             },
             "example": 10
@@ -9223,7 +9234,7 @@
           {
             "name": "sort_by",
             "in": "query",
-            "description": "排序方式（默认 relevance）",
+            "description": "排序方式",
             "schema": {
               "type": "string",
               "enum": [
@@ -9232,6 +9243,7 @@
                 "views",
                 "likes"
               ],
+              "default": "relevance",
               "example": "relevance"
             },
             "example": "relevance"
@@ -55386,12 +55398,29 @@
                 },
                 "example": {
                   "data": {
-                    "list": [],
+                    "list": [
+                      {
+                        "id": "4be83182-c0f1",
+                        "title": "风景摄影入门",
+                        "summary": "一句话说明",
+                        "cover": "https://cdn.example.com/cover.jpg",
+                        "type": "image",
+                        "status": "PUBLISHED",
+                        "author_id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                        "category_id": "2b3c4d5e-0000-4f60-9bac-000000000002",
+                        "views": 1280,
+                        "likes": 35,
+                        "favorite_count": 12,
+                        "comment_count": 8,
+                        "created_at": "2026-11-25T10:00:00+08:00",
+                        "updated_at": "2026-11-25T10:00:00+08:00"
+                      }
+                    ],
                     "meta": {
-                      "total": 0,
+                      "total": 1,
                       "page": 1,
                       "limit": 10,
-                      "total_pages": 0
+                      "total_pages": 1
                     }
                   },
                   "message": "Success",
@@ -81506,12 +81535,29 @@
                 },
                 "example": {
                   "data": {
-                    "list": [],
+                    "list": [
+                      {
+                        "id": "4be83182-c0f1",
+                        "title": "风景摄影入门",
+                        "summary": "一句话说明",
+                        "cover": "https://cdn.example.com/cover.jpg",
+                        "type": "image",
+                        "status": "PUBLISHED",
+                        "author_id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                        "category_id": "2b3c4d5e-0000-4f60-9bac-000000000002",
+                        "views": 1280,
+                        "likes": 35,
+                        "favorite_count": 12,
+                        "comment_count": 8,
+                        "created_at": "2026-11-25T10:00:00+08:00",
+                        "updated_at": "2026-11-25T10:00:00+08:00"
+                      }
+                    ],
                     "meta": {
-                      "total": 0,
+                      "total": 1,
                       "page": 1,
                       "limit": 10,
-                      "total_pages": 0
+                      "total_pages": 1
                     }
                   },
                   "message": "Success",
@@ -81800,7 +81846,8 @@
           {
             "name": "keyword",
             "in": "query",
-            "description": "关键字",
+            "description": "关键字（**必填**，空则 10001 search.keyword_required）",
+            "required": true,
             "schema": {
               "type": "string",
               "example": "风景"
@@ -81820,7 +81867,7 @@
           {
             "name": "sort_by",
             "in": "query",
-            "description": "排序方式（默认 relevance）",
+            "description": "排序方式",
             "schema": {
               "type": "string",
               "enum": [
@@ -81829,6 +81876,7 @@
                 "views",
                 "likes"
               ],
+              "default": "relevance",
               "example": "relevance"
             },
             "example": "relevance"
@@ -81836,9 +81884,10 @@
           {
             "name": "page",
             "in": "query",
-            "description": "页码",
+            "description": "页码，最小 1",
             "schema": {
               "type": "integer",
+              "default": 1,
               "example": 1
             },
             "example": 1
@@ -81846,9 +81895,10 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "每页条数",
+            "description": "每页条数，范围 1~50",
             "schema": {
               "type": "integer",
+              "default": 10,
               "example": 10
             },
             "example": 10
@@ -81894,18 +81944,27 @@
                   "data": {
                     "list": [
                       {
-                        "id": "4be83182",
-                        "title": "Sample Article",
-                        "author_name": "testuser1",
-                        "likes": 5,
-                        "created_at": "2026-11-24T12:00:00+08:00"
+                        "id": "4be83182-c0f1",
+                        "title": "风景摄影入门",
+                        "summary": "一句话说明",
+                        "cover": "https://cdn.example.com/cover.jpg",
+                        "type": "image",
+                        "status": "PUBLISHED",
+                        "author_id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                        "category_id": "2b3c4d5e-0000-4f60-9bac-000000000002",
+                        "views": 1280,
+                        "likes": 35,
+                        "favorite_count": 12,
+                        "comment_count": 8,
+                        "created_at": "2026-11-25T10:00:00+08:00",
+                        "updated_at": "2026-11-25T10:00:00+08:00"
                       }
                     ],
                     "meta": {
-                      "total": 15,
+                      "total": 1,
                       "page": 1,
                       "limit": 10,
-                      "total_pages": 2
+                      "total_pages": 1
                     }
                   },
                   "message": "Success",
@@ -82524,9 +82583,10 @@
           {
             "name": "days",
             "in": "query",
-            "description": "统计近 N 天（默认 7，上限 90）",
+            "description": "统计近 N 天，范围 1~90",
             "schema": {
               "type": "integer",
+              "default": 7,
               "example": 7
             },
             "example": 7
@@ -82534,9 +82594,10 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "返回条数（默认 10，上限 50）",
+            "description": "返回条数，范围 1~50",
             "schema": {
               "type": "integer",
+              "default": 10,
               "example": 10
             },
             "example": 10
@@ -82544,9 +82605,10 @@
           {
             "name": "min_results",
             "in": "query",
-            "description": "只统计命中结果数 ≥ N 的关键词（默认 1）",
+            "description": "只统计命中结果数 ≥ N 的关键词",
             "schema": {
               "type": "integer",
+              "default": 1,
               "example": 1
             },
             "example": 1
@@ -82604,12 +82666,29 @@
                 },
                 "example": {
                   "data": {
-                    "list": [],
+                    "list": [
+                      {
+                        "id": "4be83182-c0f1",
+                        "title": "风景摄影入门",
+                        "summary": "一句话说明",
+                        "cover": "https://cdn.example.com/cover.jpg",
+                        "type": "image",
+                        "status": "PUBLISHED",
+                        "author_id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                        "category_id": "2b3c4d5e-0000-4f60-9bac-000000000002",
+                        "views": 1280,
+                        "likes": 35,
+                        "favorite_count": 12,
+                        "comment_count": 8,
+                        "created_at": "2026-11-25T10:00:00+08:00",
+                        "updated_at": "2026-11-25T10:00:00+08:00"
+                      }
+                    ],
                     "meta": {
-                      "total": 0,
+                      "total": 1,
                       "page": 1,
                       "limit": 10,
-                      "total_pages": 0
+                      "total_pages": 1
                     }
                   },
                   "message": "Success",
@@ -82935,18 +83014,27 @@
                   "data": {
                     "list": [
                       {
-                        "id": "4be83182",
-                        "title": "Sample Article",
-                        "author_name": "testuser1",
-                        "likes": 5,
-                        "created_at": "2026-11-24T12:00:00+08:00"
+                        "id": "4be83182-c0f1",
+                        "title": "风景摄影入门",
+                        "summary": "一句话说明",
+                        "cover": "https://cdn.example.com/cover.jpg",
+                        "type": "image",
+                        "status": "PUBLISHED",
+                        "author_id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                        "category_id": "2b3c4d5e-0000-4f60-9bac-000000000002",
+                        "views": 1280,
+                        "likes": 35,
+                        "favorite_count": 12,
+                        "comment_count": 8,
+                        "created_at": "2026-11-25T10:00:00+08:00",
+                        "updated_at": "2026-11-25T10:00:00+08:00"
                       }
                     ],
                     "meta": {
-                      "total": 15,
+                      "total": 1,
                       "page": 1,
                       "limit": 10,
-                      "total_pages": 2
+                      "total_pages": 1
                     }
                   },
                   "message": "Success",
@@ -83296,12 +83384,27 @@
                 },
                 "example": {
                   "data": {
-                    "list": [],
+                    "list": [
+                      {
+                        "id": "tag-1",
+                        "name": "风景",
+                        "description": "风景摄影",
+                        "avatar": "https://cdn.example.com/tag.png",
+                        "background": "",
+                        "cover": "https://cdn.example.com/cover.jpg",
+                        "sort": 9,
+                        "article_count": 42,
+                        "follow_count": 8,
+                        "is_followed": true,
+                        "created_at": "2026-11-25T10:00:00+08:00",
+                        "updated_at": "2026-11-25T10:00:00+08:00"
+                      }
+                    ],
                     "meta": {
-                      "total": 0,
+                      "total": 1,
                       "page": 1,
                       "limit": 10,
-                      "total_pages": 0
+                      "total_pages": 1
                     }
                   },
                   "message": "Success",
@@ -83627,13 +83730,14 @@
           {
             "name": "sort_order",
             "in": "query",
-            "description": "排序方向，大小写不敏感，默认 desc",
+            "description": "排序方向，大小写不敏感",
             "schema": {
               "type": "string",
               "enum": [
                 "asc",
                 "desc"
               ],
+              "default": "desc",
               "example": "desc"
             },
             "example": "desc"
@@ -83641,9 +83745,10 @@
           {
             "name": "page",
             "in": "query",
-            "description": "页码",
+            "description": "页码，最小 1",
             "schema": {
               "type": "integer",
+              "default": 1,
               "example": 1
             },
             "example": 1
@@ -83651,9 +83756,10 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "每页条数",
+            "description": "每页条数，范围 1~100",
             "schema": {
               "type": "integer",
+              "default": 10,
               "example": 10
             },
             "example": 10
@@ -83712,12 +83818,29 @@
                 },
                 "example": {
                   "data": {
-                    "list": [],
+                    "list": [
+                      {
+                        "id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                        "nick_id": 10001,
+                        "nick_id_str": "10001",
+                        "username": "testuser1",
+                        "nickname": "测试用户",
+                        "avatar": "https://cdn.example.com/a.png",
+                        "description": "喜欢拍风景",
+                        "level": 5,
+                        "article_count": 12,
+                        "follower_count": 128,
+                        "following_count": 36,
+                        "is_followed": false,
+                        "is_member": false,
+                        "created_at": "2026-11-25T10:00:00+08:00"
+                      }
+                    ],
                     "meta": {
-                      "total": 0,
+                      "total": 1,
                       "page": 1,
                       "limit": 10,
-                      "total_pages": 0
+                      "total_pages": 1
                     }
                   },
                   "message": "Success",
@@ -84016,9 +84139,10 @@
           {
             "name": "page",
             "in": "query",
-            "description": "页码",
+            "description": "页码，最小 1",
             "schema": {
               "type": "integer",
+              "default": 1,
               "example": 1
             },
             "example": 1
@@ -84026,9 +84150,10 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "每页条数",
+            "description": "每页条数，范围 1~100",
             "schema": {
               "type": "integer",
+              "default": 10,
               "example": 10
             },
             "example": 10

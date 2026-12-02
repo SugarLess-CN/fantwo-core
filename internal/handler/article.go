@@ -129,11 +129,11 @@ func (h *ArticleHandler) Recommendations(c *gin.Context) {
 //	@Summary	文章搜索（ES 优先，ES 不可用时回落 DB）
 //	@Tags		文章
 //	@Produce	json
-//	@Param		page query integer false "页码" example(1)
-//	@Param		limit query integer false "每页条数" example(10)
+//	@Param		page query integer false "页码，最小 1" example(1) default(1)
+//	@Param		limit query integer false "每页条数，范围 1~50" example(10) default(10)
 //	@Param		keyword query string false "搜索关键字" example(风景)
 //	@Param		category_id query string false "分类 ID" example(2b3c4d5e-0000-4f60-9bac-000000000002)
-//	@Param		sort_by query string false "排序方式（默认 relevance）" enums(relevance, latest, views, likes) example(relevance)
+//	@Param		sort_by query string false "排序方式" enums(relevance, latest, views, likes) example(relevance) default(relevance)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.ArticleDto}}
 //	@ID			ArticleController_search
 //	@Router		/article/search [get]

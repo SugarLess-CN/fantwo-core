@@ -250,6 +250,40 @@ def _build_200_example(path, method, schema):
         if 'hot-search' in pp or 'hot_search' in pp or pp.endswith('/hot'):
             return [{"keyword": "风景", "count": 12},
                     {"keyword": "美食", "count": 9}]
+        # 搜索类：示例要带真实结构，不能给空 list（2026-12-02 用户要求「示例里面也要填」）。
+        # 按路径区分三种搜索结果，字段与各自 DTO 对齐。
+        if 'search/users' in pp:
+            return {"list": [{
+                "id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                "nick_id": 10001, "nick_id_str": "10001",
+                "username": "testuser1", "nickname": "测试用户",
+                "avatar": "https://cdn.example.com/a.png",
+                "description": "喜欢拍风景", "level": 5,
+                "article_count": 12, "follower_count": 128, "following_count": 36,
+                "is_followed": False, "is_member": False,
+                "created_at": "2026-11-25T10:00:00+08:00",
+            }], "meta": {"total": 1, "page": 1, "limit": 10, "total_pages": 1}}
+        if 'search/tags' in pp:
+            return {"list": [{
+                "id": "tag-1", "name": "风景",
+                "description": "风景摄影", "avatar": "https://cdn.example.com/tag.png",
+                "background": "", "cover": "https://cdn.example.com/cover.jpg",
+                "sort": 9, "article_count": 42, "follow_count": 8, "is_followed": True,
+                "created_at": "2026-11-25T10:00:00+08:00",
+                "updated_at": "2026-11-25T10:00:00+08:00",
+            }], "meta": {"total": 1, "page": 1, "limit": 10, "total_pages": 1}}
+        if 'search' in pp:
+            # /search 与 /article/search 共用（SearchArticleItemDto 字段）
+            return {"list": [{
+                "id": "4be83182-c0f1", "title": "风景摄影入门",
+                "summary": "一句话说明", "cover": "https://cdn.example.com/cover.jpg",
+                "type": "image", "status": "PUBLISHED",
+                "author_id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                "category_id": "2b3c4d5e-0000-4f60-9bac-000000000002",
+                "views": 1280, "likes": 35, "favorite_count": 12, "comment_count": 8,
+                "created_at": "2026-11-25T10:00:00+08:00",
+                "updated_at": "2026-11-25T10:00:00+08:00",
+            }], "meta": {"total": 1, "page": 1, "limit": 10, "total_pages": 1}}
         if 'article' in pp:
             if '{id}' in p or '{article_id}' in p:
                 return {"id": "4be83182-c0f1", "title": "Sample Article",
@@ -274,7 +308,6 @@ def _build_200_example(path, method, schema):
             if 'config' in pp: return {"storage": {"type": "local"}, "max_size": {"image": {"mb": 20}}}
             return {"id": "up-1", "path": "uploads/2026/11/24/file.png",
                     "url": "/uploads/2026/11/24/file.png", "size": 1024}
-        if 'search' in pp: return {"list": [], "meta": {"total": 0, "page": 1, "limit": 10, "total_pages": 0}}
         if 'points' in pp: return {"balance": 150, "transactions": []}
         if 'order' in pp or 'payment' in pp: return {"id": "ord-1", "status": "PENDING", "amount": 10}
         if 'role' in pp or 'permission' in pp: return {"list": [], "total": 0}

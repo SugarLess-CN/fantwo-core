@@ -8435,12 +8435,14 @@ paths:
     get:
       operationId: ArticleController_search
       parameters:
-      - description: 页码
+      - default: 1
+        description: 页码，最小 1
         example: 1
         in: query
         name: page
         type: integer
-      - description: 每页条数
+      - default: 10
+        description: 每页条数，范围 1~50
         example: 10
         in: query
         name: limit
@@ -8455,7 +8457,8 @@ paths:
         in: query
         name: category_id
         type: string
-      - description: 排序方式（默认 relevance）
+      - default: relevance
+        description: 排序方式
         enum:
         - relevance
         - latest
@@ -14710,17 +14713,19 @@ paths:
     get:
       operationId: SearchController_searchArticles
       parameters:
-      - description: 关键字
+      - description: 关键字（**必填**，空则 10001 search.keyword_required）
         example: 风景
         in: query
         name: keyword
+        required: true
         type: string
       - description: 分类 ID
         example: 2b3c4d5e-0000-4f60-9bac-000000000002
         in: query
         name: category_id
         type: string
-      - description: 排序方式（默认 relevance）
+      - default: relevance
+        description: 排序方式
         enum:
         - relevance
         - latest
@@ -14730,12 +14735,14 @@ paths:
         in: query
         name: sort_by
         type: string
-      - description: 页码
+      - default: 1
+        description: 页码，最小 1
         example: 1
         in: query
         name: page
         type: integer
-      - description: 每页条数
+      - default: 10
+        description: 每页条数，范围 1~50
         example: 10
         in: query
         name: limit
@@ -14786,17 +14793,20 @@ paths:
     get:
       operationId: SearchController_getHotKeywords
       parameters:
-      - description: 统计近 N 天（默认 7，上限 90）
+      - default: 7
+        description: 统计近 N 天，范围 1~90
         example: 7
         in: query
         name: days
         type: integer
-      - description: 返回条数（默认 10，上限 50）
+      - default: 10
+        description: 返回条数，范围 1~50
         example: 10
         in: query
         name: limit
         type: integer
-      - description: 只统计命中结果数 ≥ N 的关键词（默认 1）
+      - default: 1
+        description: 只统计命中结果数 ≥ N 的关键词
         example: 1
         in: query
         name: min_results
@@ -14897,7 +14907,8 @@ paths:
         in: query
         name: sort_by
         type: string
-      - description: 排序方向，大小写不敏感，默认 desc
+      - default: desc
+        description: 排序方向，大小写不敏感
         enum:
         - asc
         - desc
@@ -14905,12 +14916,14 @@ paths:
         in: query
         name: sort_order
         type: string
-      - description: 页码
+      - default: 1
+        description: 页码，最小 1
         example: 1
         in: query
         name: page
         type: integer
-      - description: 每页条数
+      - default: 10
+        description: 每页条数，范围 1~100
         example: 10
         in: query
         name: limit
@@ -14946,12 +14959,14 @@ paths:
         in: query
         name: keyword
         type: string
-      - description: 页码
+      - default: 1
+        description: 页码，最小 1
         example: 1
         in: query
         name: page
         type: integer
-      - description: 每页条数
+      - default: 10
+        description: 每页条数，范围 1~100
         example: 10
         in: query
         name: limit
