@@ -43,7 +43,7 @@ func parseCategoryQuery(c *gin.Context) repository.CategoryListQuery {
 //	@Accept		json
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		body body dto.CreateCategoryRequest true "categoryRequest{name,parentId}"
+//	@Param		body body dto.CreateCategoryRequest true "分类创建入参（name 必填；parent_id 为空=一级分类）"
 //	@Success	200	{object}	dto.ResponseBody{data=dto.CategoryDto}
 //	@ID			CategoryController_create
 //	@Router		/category [post]
@@ -63,9 +63,17 @@ func (h *CategoryHandler) Create(c *gin.Context) {
 
 // List 分类列表 GET /category（可选登录；tree=true 返回两级树）。
 //
-//	@Summary	分类列表
+//	@Summary	分类列表（名称搜索 + 多维过滤；默认只返回根分类，子分类内嵌 children）
 //	@Tags		分类
 //	@Produce	json
+//	@Param		name query string false "分类名关键字（**模糊搜索**，大小写不敏感 ILIKE %name%）" example(风景)
+//	@Param		status query string false "状态过滤" enums(ENABLED, DISABLED) example(ENABLED)
+//	@Param		parent_id query string false "父分类 ID（精确匹配，查它的子分类）。**不传 = 只返回根分类**，子分类内嵌在 children 里；传 `0` 等价于不传" example(2b3c4d5e-0000-4f60-9bac-000000000002)
+//	@Param		sort_by query string false "排序字段（**大小写敏感，取值为 camelCase**；不传或传其它值 → 按 sort 列）" enums(sort, articleCount, followCount, latest, createdAt) example(sort)
+//	@Param		sort_order query string false "排序方向。**只认 ASC，其余（含 desc）一律按 DESC 处理**" enums(ASC, DESC) example(DESC) default(DESC)
+//	@Param		tree query string false "是否返回完整分类树（true/1/yes/on 生效）。⚠️ **tree=true 时 name / status / parent_id / sort_by / sort_order / page / limit 全部被忽略**，恒返回全量树" enums(true, false) example(false)
+//	@Param		page query integer false "页码，最小 1" example(1) default(1)
+//	@Param		limit query integer false "每页条数" example(10) default(10)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.CategoryDto}}
 //	@ID			CategoryController_findAll
 //	@Router		/category [get]
@@ -105,7 +113,7 @@ func (h *CategoryHandler) FindOne(c *gin.Context) {
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		id path string true "分类 ID" example(9f1d2e34-5678-4abc-9def-0123456789ab)
-//	@Param		body body dto.UpdateCategoryRequest true "categoryRequest"
+//	@Param		body body dto.UpdateCategoryRequest true "分类更新入参（字段可选，传哪个改哪个）"
 //	@Success	200	{object}	dto.ResponseBody{data=dto.CategoryDto}
 //	@ID			CategoryController_update
 //	@Router		/category/{id} [patch]

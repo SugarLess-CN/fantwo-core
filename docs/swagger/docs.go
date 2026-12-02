@@ -2757,8 +2757,88 @@ const docTemplate = `{
                 "tags": [
                     "分类"
                 ],
-                "summary": "分类列表",
+                "summary": "分类列表（名称搜索 + 多维过滤；默认只返回根分类，子分类内嵌 children）",
                 "operationId": "CategoryController_findAll",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "风景",
+                        "description": "分类名关键字（**模糊搜索**，大小写不敏感 ILIKE %name%）",
+                        "name": "name",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ENABLED",
+                            "DISABLED"
+                        ],
+                        "type": "string",
+                        "example": "ENABLED",
+                        "description": "状态过滤",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "2b3c4d5e-0000-4f60-9bac-000000000002",
+                        "description": "父分类 ID（精确匹配，查它的子分类）。**不传 = 只返回根分类**，子分类内嵌在 children 里；传 ` + "`" + `0` + "`" + ` 等价于不传",
+                        "name": "parent_id",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "sort",
+                            "articleCount",
+                            "followCount",
+                            "latest",
+                            "createdAt"
+                        ],
+                        "type": "string",
+                        "example": "sort",
+                        "description": "排序字段（**大小写敏感，取值为 camelCase**；不传或传其它值 → 按 sort 列）",
+                        "name": "sort_by",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ASC",
+                            "DESC"
+                        ],
+                        "type": "string",
+                        "default": "DESC",
+                        "example": "DESC",
+                        "description": "排序方向。**只认 ASC，其余（含 desc）一律按 DESC 处理**",
+                        "name": "sort_order",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "true",
+                            "false"
+                        ],
+                        "type": "string",
+                        "example": "false",
+                        "description": "是否返回完整分类树（true/1/yes/on 生效）。⚠️ **tree=true 时 name / status / parent_id / sort_by / sort_order / page / limit 全部被忽略**，恒返回全量树",
+                        "name": "tree",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "example": 1,
+                        "description": "页码，最小 1",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 10,
+                        "example": 10,
+                        "description": "每页条数",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -2814,7 +2894,7 @@ const docTemplate = `{
                 "operationId": "CategoryController_create",
                 "parameters": [
                     {
-                        "description": "categoryRequest{name,parentId}",
+                        "description": "分类创建入参（name 必填；parent_id 为空=一级分类）",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -2958,7 +3038,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "categoryRequest",
+                        "description": "分类更新入参（字段可选，传哪个改哪个）",
                         "name": "body",
                         "in": "body",
                         "required": true,

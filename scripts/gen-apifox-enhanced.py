@@ -348,7 +348,21 @@ def _build_200_example(path, method, schema):
         if 'message' in pp: return {"list": [], "total": 0}
         if 'stats' in pp: return {"overview": {}, "trends": []}
         if 'banner' in pp or 'banners' in pp: return {"list": [], "total": 0}
-        if 'category' in pp: return {"list": [], "total": 0}
+        # 分类：创建/更新/详情返回**单个对象**，只有列表才返回分页形状。
+        # 之前不分方法一律给 {list,total}，导致 POST /category 的 200 示例是分页 ——
+        # 前端照示例解析会以为创建返回列表。
+        if 'category' in pp:
+            if m == 'get' and pp.rstrip('/').endswith('category'):
+                return {"list": [], "total": 0}
+            return {"id": "2b3c4d5e-0000-4f60-9bac-000000000002",
+                    "name": "风景摄影", "description": "一句话说明",
+                    "parent_id": "", "link": "",
+                    "avatar": _img(), "background": _img(),
+                    "cover": _img("https://cdn.example.com/cover.png"),
+                    "sort": 1, "status": "ENABLED",
+                    "article_count": 128, "follow_count": 16,
+                    "children": [],
+                    "created_at": now, "updated_at": now}
         if 'tag' in pp: return {"list": [], "total": 0}
         if 'invite' in pp: return {"list": [], "total": 0}
         if 'report' in pp: return {"list": [], "total": 0}
