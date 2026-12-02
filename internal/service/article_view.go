@@ -82,7 +82,7 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 	// 作者（跨域，可缺省）
 	authorMap := map[string]AuthorBrief{}
 	if s.authors != nil && len(authorIDs) > 0 {
-		if m, err := s.authors.ResolveAuthors(ctx, authorIDs); err == nil {
+		if m, err := s.authors.ResolveAuthors(ctx, authorIDs, actor.UserID); err == nil {
 			authorMap = m
 		} else {
 			s.log.Warn("批量解析作者信息失败", zap.Error(err))

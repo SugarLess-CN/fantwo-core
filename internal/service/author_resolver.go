@@ -29,7 +29,7 @@ func NewUserAuthorResolver(d *Deps) *UserAuthorResolver { return &UserAuthorReso
 
 // ResolveAuthors 批量解析作者简要信息（单次 IN 查询，无 N+1）。
 // DB 不可用或查询失败时返回空 map（内容域视图退化为只输出 authorId，不报错）。
-func (r *UserAuthorResolver) ResolveAuthors(ctx context.Context, userIDs []string) (map[string]AuthorBrief, error) {
+func (r *UserAuthorResolver) ResolveAuthors(ctx context.Context, userIDs []string, viewerID string) (map[string]AuthorBrief, error) {
 	out := make(map[string]AuthorBrief, len(userIDs))
 	if r == nil || r.d == nil || r.d.DB == nil || len(userIDs) == 0 {
 		return out, nil
@@ -62,6 +62,19 @@ func (r *UserAuthorResolver) ResolveAuthors(ctx context.Context, userIDs []strin
 	// 此前 AuthorBriefDto.equipped_decorations 只有声明、全仓无填充点 ——
 	// 文章列表 / 评论区的作者头像框因此一直不显示。
 	decos := batchEquippedDecorations(r.d.DB, r.d.Logger, uniq)
+	// 关注态：**一次批量查询**（viewerID → 这批作者里他关注了谁）。
+	//
+	// 此前 AuthorBrief.IsFollowed 只有声明、全仓零赋值 → 文章/评论的
+	// author.is_followed **恒为 false**（关注了也显示未关注）。
+	// 未登录（viewerID 为空）时整个跳过，全部保持 false —— 语义正确。
+	followSet := map[string]bool{}
+	if viewerID != "" {
+		if fs, err := r.d.Users.FollowingSet(r.d.DB, viewerID, uniq); err == nil {
+			followSet = fs
+		} else {
+			r.d.Logger.Warn("批量查询关注态失败: " + err.Error())
+		}
+	}
 	for i := range users {
 		u := &users[i]
 		// 显式提取作者字段（authorBrief 是唯一搬运点，敏感字段进不来）
@@ -70,6 +83,8 @@ func (r *UserAuthorResolver) ResolveAuthors(ctx context.Context, userIDs []strin
 		if d, ok := decos[u.ID]; ok {
 			brief.EquippedDecorations = d
 		}
+		// 不关注自己（自己看自己的文章时 is_followed 恒 false）
+		brief.IsFollowed = followSet[u.ID] && u.ID != viewerID
 		out[u.ID] = brief
 	}
 	return out, nil

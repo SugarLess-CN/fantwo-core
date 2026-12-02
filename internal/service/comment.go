@@ -658,7 +658,7 @@ func (s *CommentService) buildRenderCtx(ctx context.Context, actor Actor, cmts [
 	}
 
 	// 4) 作者：一次批量解析
-	rc.author = s.resolveAuthorMap(ctx, authorIDs)
+	rc.author = s.resolveAuthorMap(ctx, authorIDs, rc.actor.UserID)
 
 	// 父评论组装（此时作者昵称已就绪）
 	for i := range parents {
@@ -770,7 +770,7 @@ func (s *CommentService) buildTree(ctx context.Context, roots []model.Comment, a
 
 // BuildView 单条评论视图。
 func (s *CommentService) BuildView(ctx context.Context, c model.Comment, actor Actor) *CommentView {
-	authorMap := s.resolveAuthorMap(ctx, map[string]bool{c.AuthorID: true})
+	authorMap := s.resolveAuthorMap(ctx, map[string]bool{c.AuthorID: true}, actor.UserID)
 	liked := false
 	if !actor.Anonymous() {
 		if _, err := s.repo.FindLike(ctx, c.ID, actor.UserID); err == nil {
@@ -859,7 +859,7 @@ func buildCommentView(c model.Comment, authorMap map[string]AuthorBrief, likedSe
 }
 
 // resolveAuthorMap 批量解析作者信息（用户域未接入时返回空映射，视图仅保留 authorId）。
-func (s *CommentService) resolveAuthorMap(ctx context.Context, set map[string]bool) map[string]AuthorBrief {
+func (s *CommentService) resolveAuthorMap(ctx context.Context, set map[string]bool, viewerID string) map[string]AuthorBrief {
 	out := map[string]AuthorBrief{}
 	if s.authors == nil || len(set) == 0 {
 		return out
@@ -873,7 +873,7 @@ func (s *CommentService) resolveAuthorMap(ctx context.Context, set map[string]bo
 	if len(ids) == 0 {
 		return out
 	}
-	if m, err := s.authors.ResolveAuthors(ctx, ids); err == nil {
+	if m, err := s.authors.ResolveAuthors(ctx, ids, viewerID); err == nil {
 		out = m
 	} else {
 		s.log.Warn("批量解析评论作者失败", zap.Error(err))

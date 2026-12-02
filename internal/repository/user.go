@@ -405,6 +405,29 @@ func (r *UserRepo) FollowingIDs(db *gorm.DB, userID string) ([]string, error) {
 	return ids, err
 }
 
+// FollowingSet 批量判断「followerID 是否关注了 targetIDs 里的每一个人」。
+//
+// 为什么不是逐个 IsFollowing：文章列表一页 20 个作者，逐个查是 20 次 SQL（N+1）。
+// 这里一次 WHERE following_id IN (...) 拿回集合，内存判定。
+// 返回 map[被关注者ID]bool，只包含**确实关注了**的 id（未关注的不出现在 map 里）。
+func (r *UserRepo) FollowingSet(db *gorm.DB, followerID string, targetIDs []string) (map[string]bool, error) {
+	out := make(map[string]bool, len(targetIDs))
+	if followerID == "" || len(targetIDs) == 0 {
+		return out, nil
+	}
+	var ids []string
+	err := db.Model(&model.UserFollowing{}).
+		Where("follower_id = ? AND following_id IN ?", followerID, targetIDs).
+		Pluck("following_id", &ids).Error
+	if err != nil {
+		return out, err
+	}
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, nil
+}
+
 // CountFollowers 粉丝数。
 func (r *UserRepo) CountFollowers(db *gorm.DB, userID string) (int64, error) {
 	var n int64

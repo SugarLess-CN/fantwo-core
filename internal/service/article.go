@@ -19,7 +19,8 @@ import (
 // AuthorResolver 作者信息解析器：由用户域实现并注入。
 // 为 nil 时文章视图只输出 authorId，不做跨域聚合（保证本域可独立编译/测试）。
 type AuthorResolver interface {
-	ResolveAuthors(ctx context.Context, userIDs []string) (map[string]AuthorBrief, error)
+	// viewerID 是当前访客（未登录传 ""）：用于批量判定 is_followed。
+	ResolveAuthors(ctx context.Context, userIDs []string, viewerID string) (map[string]AuthorBrief, error)
 }
 
 // ArticleAuditor 文章审核提交器：由审核域 AuditService 实现并注入。
