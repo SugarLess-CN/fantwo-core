@@ -124,9 +124,12 @@ func TestBuildCommentView(t *testing.T) {
 	if v.IsLiked != true {
 		t.Error("likedSet 命中时 isLiked 应为 true")
 	}
+	// images 经 absoluteURLs 规范化（2026-12-02 所有出口图片路径都要拼接）：
+	// 测试环境无 upload_url 兜底 → 补成根相对路径 "/a.jpg"。
+	// 裸 "a.jpg" 浏览器会按当前路径解析成 /api/v1/a.jpg，不是可用地址。
 	imgs := v.Images
-	if len(imgs) != 1 || imgs[0] != "a.jpg" {
-		t.Errorf("images 应为 []string{a.jpg}，实际 %#v", v.Images)
+	if len(imgs) != 1 || imgs[0] != "/a.jpg" {
+		t.Errorf("images 应为 []string{/a.jpg}（规范化后），实际 %#v", v.Images)
 	}
 	if v.Replies == nil {
 		t.Error("replies 必须是已初始化切片（空即 []，不能是 null）")

@@ -159,23 +159,92 @@ func stripToRelPath(s string) string {
 	return s
 }
 
+// uploadURLBase 进程级 upload_url 兜底值（2026-12-02 用户指定：**所有**出口的图片路径
+// 一律拼完整地址，不再只返回数据库里的相对路径）。
+//
+// 为什么需要它：很多视图组装函数是**包级函数**（toCategoryView / toTagView /
+// toCollectionView / buildCommentView 等），拿不到 service 的 cfg，之前只能传 nil
+// → normalizeUploadURL 退化成相对路径。逐个函数改签名要动十几个调用点且容易漏，
+// 不如让 normalizeUploadURL 在 cfg==nil 时回退到这个包级值。
+//
+// 赋值时机：装配期由路由层 SetUploadURLBase 一次性写入（那里有 opt.Redis，
+// 能拿到正确的 infra.Default 单例）。**不要**在这里调 infra.Default ——
+// 它是 sync.Once，service 包抢先调用会创建一个 redis=nil 的实例污染全站。
+var uploadURLBase string
+
+// SetUploadURLBase 设置进程级 upload_url（装配期调用一次；传空串等于清空，回到相对路径）。
+func SetUploadURLBase(base string) {
+	base = strings.TrimRight(strings.TrimSpace(base), "/")
+	if strings.HasSuffix(base, "/api/v1") {
+		base = strings.TrimSuffix(base, "/api/v1")
+	}
+	uploadURLBase = base
+}
+
+// uploadBaseOf 取本次规范化该用的域名：显式 cfg 优先，其次进程级兜底值。
+func uploadBaseOf(cfg ConfigReader) string {
+	if cfg != nil {
+		if b := strings.TrimSpace(cfg.GetString(model.ConfigKeyUploadURL, "")); b != "" {
+			b = strings.TrimRight(b, "/")
+			if strings.HasSuffix(b, "/api/v1") {
+				b = strings.TrimSuffix(b, "/api/v1")
+			}
+			return b
+		}
+	}
+	return uploadURLBase
+}
+
+// absoluteURL 把「可能是相对路径」的图片地址补成绝对地址（2026-12-02 用户指定：
+// 所有出口的图片路径都要拼接，不能只返回数据库里的相对路径）。
+//
+// 与 normalizeUploadURL 的区别 —— **适用场景不同，别混用**：
+//
+//	normalizeUploadURL：本站上传产物（/uploads/ 下）。会剥掉任何已有域名强制换成
+//	                    upload_url（处理历史四种域名格式）。
+//	absoluteURL：        字段**允许存外链**（emoji 表情 / 积分活动图标 / 装扮图 /
+//	                    model 注释里的 example 就是 cdn.example.com）。外链必须原样保留，
+//	                    套 normalizeUploadURL 会把别人的域名剥掉变成我们的 404。
+//
+// 规则：空 → ""；带 :// 的绝对地址 → 原样；以 / 开头 → 按 upload_url 补域名。
+func absoluteURL(cfg ConfigReader, raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if strings.Contains(raw, "://") {
+		return raw
+	}
+	base := uploadBaseOf(cfg)
+	if base == "" {
+		if strings.HasPrefix(raw, "/") {
+			return raw
+		}
+		return "/" + raw
+	}
+	return base + "/" + strings.TrimLeft(raw, "/")
+}
+
+// absoluteURLs 批量版。
+func absoluteURLs(cfg ConfigReader, raw []string) []string {
+	out := make([]string, 0, len(raw))
+	for _, u := range raw {
+		out = append(out, absoluteURL(cfg, u))
+	}
+	return out
+}
+
 // normalizeUploadURL 把存量图片地址规范成「配置域名 + /uploads/ + 相对路径」。
 //
 // 空串原样返回空串（docs/21 字符串规则）。
-// cfg 为 nil 时退化为根相对路径（`/uploads/...`），本地开发可直接用。
+// 域名来源：显式 cfg > 进程级 uploadURLBase > 都没有才退化为根相对路径
+// （只有未装配（单测/降级）时才会走到最后这一步）。
 func normalizeUploadURL(cfg ConfigReader, raw string) string {
 	rel := stripToRelPath(raw)
 	if rel == "" {
 		return ""
 	}
-	base := ""
-	if cfg != nil {
-		base = strings.TrimSpace(cfg.GetString(model.ConfigKeyUploadURL, ""))
-		base = strings.TrimRight(base, "/")
-		if strings.HasSuffix(base, "/api/v1") {
-			base = strings.TrimSuffix(base, "/api/v1")
-		}
-	}
+	base := uploadBaseOf(cfg)
 	if base == "" {
 		return "/uploads/" + rel
 	}

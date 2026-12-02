@@ -272,8 +272,8 @@ func (s *AuthService) Register(ctx context.Context, in RegisterInput) (*model.Us
 // 复用 UserService.configOf 而不是自己写一份 if：那个函数已经是这个语义，
 // 两处各写一份迟早会漂移（一处 warn 一处直接返回 err）。
 func (s *AuthService) LoginResultWithConfig(ctx context.Context, u *model.User, token, refresh string) *dto.LoginResultDto {
-	out := LoginResult(u, token, refresh)
 	us := NewUserService(s.d)
+	out := us.LoginResult(u, token, refresh)
 	out.Config = us.configOf(ctx, u.ID)
 	// 认证摘要（brief 版）：登录后进自己主页要立刻看到认证标识，
 	// 否则得等 GET /user/profile 才出现（交接单 §二.9）。失败留 nil，不影响登录。

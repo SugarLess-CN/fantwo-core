@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/SugarLess-CN/fantwo-core/internal/dto"
 	"github.com/SugarLess-CN/fantwo-core/internal/model"
@@ -37,21 +36,12 @@ type UpdateTagRequest struct {
 	Sort        *int    `json:"sort"`
 }
 
-// TagView 标签视图。
-type TagView struct {
-	ID           string    `json:"id"`
-	Name         string    `json:"name"`
-	Description  *string   `json:"description,omitempty"`
-	Avatar       *string   `json:"avatar,omitempty"`
-	Background   *string   `json:"background,omitempty"`
-	Cover        *string   `json:"cover,omitempty"`
-	Sort         int       `json:"sort"`
-	ArticleCount int       `json:"article_count"`
-	FollowCount  int       `json:"follow_count"`
-	IsFollowed   bool      `json:"is_followed"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
-}
+// TagView 标签视图 —— **dto.TagDto 的别名**（2026-12-02 收敛契约漂移）。
+//
+// 此前是独立结构体且用 *string + omitempty：swagger 声明 dto.TagDto（值类型、空时 ""），
+// 运行时却抛 TagView（*string、可 null），文档与实现是两份 —— 正是 docs/18 要消灭的问题。
+// 改成别名后两者物理同一份；字符串字段按 docs/21 输出 ""，URL 字段由 toTagView 拼域名。
+type TagView = dto.TagDto
 
 // TagService 标签业务逻辑（对齐原 NestJS TagService）。
 type TagService struct {
@@ -410,10 +400,10 @@ func toTagView(t model.Tag, followed bool) TagView {
 	return TagView{
 		ID:           t.ID,
 		Name:         t.Name,
-		Description:  t.Description,
-		Avatar:       t.Avatar,
-		Background:   t.Background,
-		Cover:        t.Cover,
+		Description:  strOrEmpty(t.Description),
+		Avatar:       normalizeUploadURL(nil, strOrEmpty(t.Avatar)),
+		Background:   normalizeUploadURL(nil, strOrEmpty(t.Background)),
+		Cover:        normalizeUploadURL(nil, strOrEmpty(t.Cover)),
 		Sort:         t.Sort,
 		ArticleCount: t.ArticleCount,
 		FollowCount:  t.FollowCount,

@@ -34,7 +34,7 @@ func toPointsActivityDto(a *model.PointsActivity) *dto.PointsActivityDto {
 		DailyLimit:   a.DailyLimit,
 		TotalLimit:   a.TotalLimit,
 		ValidDays:    a.ValidDays,
-		Icon:         a.Icon,
+		Icon:         absoluteURL(nil, a.Icon),
 		Link:         a.Link,
 		IsActive:     a.IsActive,
 		Sort:         a.Sort,

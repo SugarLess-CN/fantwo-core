@@ -635,7 +635,7 @@ func (s *CommentService) buildRenderCtx(ctx context.Context, actor Actor, cmts [
 				brief := &dto.CommentArticleBriefDto{
 					ID:       id,
 					Title:    a.Title,
-					Cover:    strOrEmpty(a.Cover),
+					Cover:    normalizeUploadURL(nil, strOrEmpty(a.Cover)),
 					Summary:  strOrEmpty(a.Summary),
 					AuthorID: strOrEmpty(a.AuthorID),
 				}
@@ -699,7 +699,7 @@ func (s *CommentService) loadCategoryBriefs(ctx context.Context, ids []string) m
 			ID:     c.ID,
 			Name:   c.Name,
 			Link:   strOrEmpty(c.Link),
-			Avatar: strOrEmpty(c.Avatar),
+			Avatar: normalizeUploadURL(nil, strOrEmpty(c.Avatar)),
 			Status: c.Status,
 		}
 	}
@@ -777,7 +777,7 @@ func buildCommentView(c model.Comment, authorMap map[string]AuthorBrief, likedSe
 	v := CommentView{
 		ID:         c.ID,
 		Content:    c.Content,
-		Images:     ParseImagesList(c.Images),
+		Images:     absoluteURLs(nil, ParseImagesList(c.Images)),
 		Likes:      c.Likes,
 		ReplyCount: c.ReplyCount,
 		Floor:      c.Floor,

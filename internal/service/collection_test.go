@@ -34,8 +34,13 @@ func TestToTagView(t *testing.T) {
 	if followed.ArticleCount != 42 || followed.FollowCount != 8 {
 		t.Errorf("计数错误：article=%d follow=%d", followed.ArticleCount, followed.FollowCount)
 	}
-	if followed.Cover == nil || *followed.Cover != cover {
-		t.Error("封面未映射")
+	// TagView 已收敛为 dto.TagDto 别名（值类型，空时 ""），不再是 *string。
+	// cover 经 normalizeUploadURL 规范化：无 upload_url 兜底时是 /uploads/cover.jpg。
+	if followed.Cover != "/uploads/"+cover {
+		t.Errorf("封面未按 upload_url 规范化：%q", followed.Cover)
+	}
+	if followed.Description != desc {
+		t.Errorf("description 应输出值（空时 \"\"，不能是 nil）：%q", followed.Description)
 	}
 
 	notFollowed := toTagView(tag, false)

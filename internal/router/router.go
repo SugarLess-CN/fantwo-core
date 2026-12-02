@@ -16,8 +16,10 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/SugarLess-CN/fantwo-core/internal/middleware"
+	"github.com/SugarLess-CN/fantwo-core/internal/model"
 	"github.com/SugarLess-CN/fantwo-core/internal/pkg/errcode"
 	"github.com/SugarLess-CN/fantwo-core/internal/repository"
+	"github.com/SugarLess-CN/fantwo-core/internal/service"
 )
 
 // Option 路由依赖注入。
@@ -54,6 +56,21 @@ func New(opt Option) *gin.Engine {
 	r.NoMethod(func(c *gin.Context) {
 		response.Fail(c, errcode.ErrMethodNotAllowed)
 	})
+
+	// 进程级 upload_url 兜底（2026-12-02 用户指定：**所有**出口的图片路径都要拼接）。
+	//
+	// 很多视图组装是包级函数（toCategoryView / toTagView / toCollectionView 等），拿不到
+	// service 的 cfg，normalizeUploadURL(cfg=nil) 会退化成相对路径。这里统一设置一次
+	// 进程级兜底值，那些函数传 nil 也能拼出绝对地址。
+	//
+	// 必须在这里设而不是 service 包里调 infra.Default：Default 是 sync.Once，
+	// 谁先调谁定 redis —— 此处 opt.Redis 可用，是正确的首次调用点。
+	//
+	// 注意：这是「启动快照」，运行期改 upload_url 配置对包级函数不生效（带 cfg 的
+	// 调用点仍是实时的）。改配置后需重启 —— 已在 docs/08 生效时间表登记。
+	if cfgSvc := infraConfigSvc(opt); cfgSvc != nil {
+		service.SetUploadURLBase(cfgSvc.GetString(model.ConfigKeyUploadURL, ""))
+	}
 
 	// 健康检查（不走 /api/v1 前缀，便于探针直连）
 	r.GET("/health", health)

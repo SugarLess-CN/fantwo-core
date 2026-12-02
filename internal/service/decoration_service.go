@@ -738,7 +738,7 @@ func decoView(d model.Decoration) dto.DecorationDto {
 		Name:          d.Name,
 		Type:          d.Type,
 		Description:   d.Description,
-		ImageURL:      d.ImageURL,
+		ImageURL:      absoluteURL(nil, d.ImageURL),
 		PreviewURL:    d.PreviewURL,
 		Rarity:        d.Rarity,
 		BubbleColor:   d.BubbleColor,
@@ -1099,8 +1099,8 @@ func (s *DecorationService) articleBriefsMap(ids []string) map[string]dto.Decora
 		out[a.ID] = dto.DecorationArticleBriefDto{
 			ID:      a.ID,
 			Title:   a.Title,
-			Cover:   strOrEmpty(a.Cover),
-			Images:  ParseImagesList(a.Images),
+			Cover:   normalizeUploadURL(nil, strOrEmpty(a.Cover)),
+			Images:  absoluteURLs(nil, ParseImagesList(a.Images)),
 			Summary: strOrEmpty(a.Summary),
 		}
 	}
@@ -1123,7 +1123,7 @@ func (s *DecorationService) decoBriefsMap(ids []string) map[string]dto.Decoratio
 			ID:          d.ID,
 			Name:        d.Name,
 			Type:        d.Type,
-			ImageURL:    d.ImageURL,
+			ImageURL:    absoluteURL(nil, d.ImageURL),
 			PreviewURL:  d.PreviewURL,
 			Rarity:      d.Rarity,
 			BubbleColor: d.BubbleColor,

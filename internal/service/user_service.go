@@ -618,7 +618,7 @@ func batchEquippedDecorations(db *gorm.DB, log *zap.Logger, userIDs []string) ma
 			ID:          r.DecorationID,
 			Name:        r.Name,
 			Type:        r.Type,
-			ImageURL:    r.ImageURL,
+			ImageURL:    absoluteURL(nil, r.ImageURL),
 			Rarity:      r.Rarity,
 			BubbleColor: r.BubbleColor,
 		}
@@ -1319,7 +1319,7 @@ func (s *UserService) FavoriteDetail(ctx context.Context, userID, articleID stri
 		Favorited: true, FavoritedAt: fav.CreatedAt.Format(time.RFC3339),
 		Article: &dto.FavoriteItemDto{
 			ArticleID: articleID, Title: article.Title,
-			Cover: strOrEmpty(article.Cover), Summary: strOrEmpty(article.Summary),
+			Cover: normalizeUploadURL(s.d.Cfg, strOrEmpty(article.Cover)), Summary: strOrEmpty(article.Summary),
 			AuthorID: strOrEmpty(article.AuthorID), FavoritedAt: fav.CreatedAt.Format(time.RFC3339),
 		},
 	}, nil
@@ -1342,9 +1342,10 @@ var (
 )
 
 // ViewUser 对外暴露用户视图构造（handler 层拼装响应用；masked 控制手机/邮箱掩码）。
+// ViewUser 包级视图构造 —— **仅限测试/无 Deps 的场景**，图片地址只输出相对路径。
 //
-// 包级函数拿不到 Deps（没有 cfg），图片地址按「根相对路径」输出。
-// handler 若有 cfg 请用 ViewUserWithConfig —— 那样才会按 upload_url 拼绝对地址。
+// 2026-12-02 起生产代码禁用：所有出口的图片 URL 必须拼 upload_url（用户指定）。
+// 有 Deps 的地方一律走 ViewUserWithConfig。
 func ViewUser(u *model.User, masked bool) *UserView {
 	return buildUserView(u, masked, isMembershipActive(u), nil)
 }
@@ -1366,8 +1367,14 @@ func IsMember(u *model.User) bool { return isMembershipActive(u) }
 // 所有登录入口（账密 / 短信 / 微信 web+app / QQ web+app / GitHub）都必须走这里。
 // 不要在 handler 里手写 gin.H —— 之前 4 处手写导致「dto 声明一份、运行时另一份」，
 // 字段加漏了编译期发现不了（docs/21 §四之三 契约漂移）。
-func LoginResult(u *model.User, token, refresh string) *dto.LoginResultDto {
-	return &dto.LoginResultDto{UserDto: *ViewUser(u, true), Token: token, RefreshToken: refresh}
+// LoginResult 组装登录返回体（**UserService 方法**，2026-12-02 改）。
+//
+// 为什么从包级函数改成方法：包级函数拿不到 Deps，之前只能调 ViewUser 传 nil cfg，
+// 导致**所有登录入口**（密码/注册/短信/4 个 OAuth）返回的 avatar/background 都是
+// 相对路径 /uploads/...，而 profile 接口是绝对地址 —— 同一个用户两种地址形态，
+// 前端拼接后一半图挂掉。改成方法后走 s.d.Cfg，图片一律按 upload_url 拼绝对地址。
+func (s *UserService) LoginResult(u *model.User, token, refresh string) *dto.LoginResultDto {
+	return &dto.LoginResultDto{UserDto: *s.ViewUserWithConfig(u, true), Token: token, RefreshToken: refresh}
 }
 
 // ---------- 用户搜索（GET /search/users，公开） ----------

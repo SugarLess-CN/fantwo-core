@@ -170,7 +170,7 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 					ID:     c.ID,
 					Name:   c.Name,
 					Link:   strOrEmpty(c.Link),
-					Avatar: strOrEmpty(c.Avatar),
+					Avatar: normalizeUploadURL(s.cfg, strOrEmpty(c.Avatar)),
 					Status: c.Status,
 				}
 			}
