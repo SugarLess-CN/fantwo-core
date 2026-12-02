@@ -95210,7 +95210,7 @@
               }
             }
           },
-          "description": "auditRequest{pass,reason}"
+          "description": "审核入参：status=APPROVED|REJECTED，reason=意见"
         },
         "parameters": [
           {
@@ -95898,7 +95898,7 @@
               }
             }
           },
-          "description": "certApplyRequest{type,realName,idCard,attachments}"
+          "description": "申请入参：type 取 /user/certification/types 的 code"
         },
         "description": "",
         "deprecated": false,
@@ -96919,6 +96919,357 @@
                 },
                 "example": {
                   "data": {},
+                  "message": "Success",
+                  "status_code": 0,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (10001)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Invalid request",
+                  "status_code": 10001,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (10002)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Unauthorized",
+                  "status_code": 10002,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied (10003)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Permission denied",
+                  "status_code": 10003,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found (10004)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Resource not found",
+                  "status_code": 10004,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resource conflict (10005)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Resource conflict",
+                  "status_code": 10005,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests, please try again later (10006)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Too many requests, please try again later",
+                  "status_code": 10006,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error (10007)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Internal server error",
+                  "status_code": 10007,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          }
+        },
+        "description": "",
+        "deprecated": false,
+        "parameters": [],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/user/certification/types": {
+      "get": {
+        "summary": "可申请的认证身份类型",
+        "operationId": "UserCertificationController_findTypes",
+        "tags": [
+          "用户认证"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/dto.ResponseBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/dto.CertificationTypeDto"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {
+                      "code": "CREATOR",
+                      "name": "创作者",
+                      "description": "持续产出高质量原创作品的作者",
+                      "icon": {
+                        "origin": "https://cdn.example.com/badge/creator.png",
+                        "large": "https://cdn.example.com/badge/creator-large.png",
+                        "medium": "https://cdn.example.com/badge/creator-medium.png",
+                        "small": "https://cdn.example.com/badge/creator-small.png"
+                      },
+                      "require_materials": false,
+                      "sort": 20
+                    },
+                    {
+                      "code": "OBSERVER",
+                      "name": "观测者",
+                      "description": "长期关注社区、提供深度观察与记录的用户",
+                      "icon": {
+                        "origin": "https://cdn.example.com/badge/observer.png",
+                        "large": "https://cdn.example.com/badge/observer-large.png",
+                        "medium": "https://cdn.example.com/badge/observer-medium.png",
+                        "small": "https://cdn.example.com/badge/observer-small.png"
+                      },
+                      "require_materials": false,
+                      "sort": 30
+                    }
+                  ],
                   "message": "Success",
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
@@ -115105,6 +115456,7 @@
             "example": "官方认证 · 签约摄影师"
           },
           "type": {
+            "description": "Type 认证身份类型 code，**必须是 GET /user/certification/types 里返回的某个 code**\n（2026-12-02：身份有多种，存表可后台增减，客户端不要写死）。\n传不存在的 code → 10008；传已停用（enabled=false）的 code → 20032。",
             "type": "string",
             "example": "CREATOR"
           }
@@ -115485,10 +115837,12 @@
         ],
         "properties": {
           "reason": {
+            "description": "Reason 审核意见（拒绝时建议填写，会回显给申请人）。",
             "type": "string",
             "example": "违规内容"
           },
           "status": {
+            "description": "Status 审核结论：**只有 APPROVED / REJECTED 两个合法值**（PENDING/REVOKED 传进来是 10008）。",
             "type": "string",
             "example": "APPROVED"
           }
@@ -116181,7 +116535,12 @@
           },
           "type": {
             "type": "string",
-            "example": "OFFICIAL"
+            "example": "CREATOR"
+          },
+          "type_name": {
+            "description": "TypeName 身份展示名（「创作者」/「观测者」/「审核员」/「评论家」…），角标直接显示。",
+            "type": "string",
+            "example": "创作者"
           }
         }
       },
@@ -116235,9 +116594,49 @@
             "type": "string",
             "example": "CREATOR"
           },
+          "type_name": {
+            "description": "TypeName 身份展示名（如「创作者」），直接用于角标文案，前端不必自己维护映射。",
+            "type": "string",
+            "example": "创作者"
+          },
           "user_id": {
             "type": "string",
             "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
+          }
+        }
+      },
+      "dto.CertificationTypeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "CREATOR"
+          },
+          "description": {
+            "description": "Description 这个身份代表什么（申请页说明文字）。",
+            "type": "string",
+            "example": "持续产出高质量原创作品的作者"
+          },
+          "icon": {
+            "description": "Icon 角标图标（origin + 三档缩略图对象，与全站图片口径一致）。",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/dto.ImageDto"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "example": "创作者"
+          },
+          "require_materials": {
+            "description": "RequireMaterials 申请时是否必须提交材料。",
+            "type": "boolean",
+            "example": false
+          },
+          "sort": {
+            "type": "integer",
+            "example": 20
           }
         }
       },

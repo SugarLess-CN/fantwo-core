@@ -568,11 +568,14 @@ func (s *UserService) CancelDeletion(ctx context.Context, userID string) (*dto.D
 // ---------- 认证（官方/创作者） ----------
 
 // certDto 认证视图（返回 dto 类型，字段空值规则见 docs/21）。
-func certDto(c *model.UserCertification) *dto.CertificationDto {
+// certDto 认证记录 → DTO。typeName 由调用方传入（类型名查表得来，
+// 不在这个纯函数里查库 —— 否则列表场景会 N+1）。
+func certDto(c *model.UserCertification, typeName string) *dto.CertificationDto {
 	return &dto.CertificationDto{
 		ID:               c.ID,
 		UserID:           c.UserID,
 		Type:             c.Type,
+		TypeName:         typeName,
 		Status:           c.Status,
 		RealName:         strOrEmpty(c.RealName),
 		OrganizationName: strOrEmpty(c.OrganizationName),
@@ -585,6 +588,50 @@ func certDto(c *model.UserCertification) *dto.CertificationDto {
 		CertifiedAt: timePtrRFC3339(c.CertifiedAt),
 		CreatedAt:   c.CreatedAt.Format(time.RFC3339),
 	}
+}
+
+// certTypeName 单条查类型展示名（详情/单条场景用；列表场景用 CertTypeNameMap 批量）。
+//
+// 查不到（类型被后台删了）时返回 code 本身 —— 前端至少能看到原始值，不是空白。
+func (s *UserService) certTypeName(code string) string {
+	if s == nil || s.d == nil || s.d.DB == nil {
+		return code
+	}
+	m, err := s.d.Users.CertTypeNameMap(s.d.DB)
+	if err != nil {
+		return code
+	}
+	if n, ok := m[code]; ok && n != "" {
+		return n
+	}
+	return code
+}
+
+// ListCertTypes 列出开放申请的认证身份类型（公开接口，前端申请页数据源）。
+//
+// 2026-12-02 用户指定：认证身份有很多种（创作者/观测者/审核员/评论家/…）。
+// 类型存表不写死，所以必须给前端一个「有哪些身份可申请」的查询入口。
+func (s *UserService) ListCertTypes(ctx context.Context) ([]dto.CertificationTypeDto, *errcode.Err) {
+	if e := s.d.ready(); e != nil {
+		return nil, e
+	}
+	rows, err := s.d.Users.ListEnabledCertTypes(s.d.DB)
+	if err != nil {
+		return nil, errcode.ErrInternal
+	}
+	out := make([]dto.CertificationTypeDto, 0, len(rows))
+	for i := range rows {
+		r := &rows[i]
+		out = append(out, dto.CertificationTypeDto{
+			Code:             r.Code,
+			Name:             r.Name,
+			Description:      r.Description,
+			Icon:             imageOf(s.d.Cfg, r.Icon),
+			RequireMaterials: r.RequireMaterials,
+			Sort:             r.Sort,
+		})
+	}
+	return out, nil
 }
 
 // ApplyCertInput 认证申请入参。
@@ -602,8 +649,24 @@ func (s *UserService) ApplyCertification(ctx context.Context, userID string, in 
 	if e := s.d.ready(); e != nil {
 		return nil, e
 	}
-	if in.Type != model.CertTypeOfficial && in.Type != model.CertTypeCreator {
+	// 身份类型校验：从表里查（2026-12-02 起身份有很多种且可后台增减）。
+	//
+	// 与旧实现（硬编码 OFFICIAL/CREATOR 两个值）的区别：加新身份不用改代码。
+	// 但**必须 enabled**：停用的身份不允许新申请（已有该身份的人不受影响）。
+	types, terr := s.d.Users.CertTypeCodes(s.d.DB)
+	if terr != nil {
+		return nil, errcode.ErrInternal
+	}
+	ct, ok := types[in.Type]
+	if !ok {
 		return nil, errcode.ErrInvalidParam
+	}
+	if !ct.Enabled {
+		return nil, errcode.ErrCertificationTypeDisabled
+	}
+	// 该身份要求提交材料时，材料为空直接拒 —— 否则审核端拿到空申请
+	if ct.RequireMaterials && len(in.Materials) == 0 {
+		return nil, errcode.ErrCertificationMaterialsRequired
 	}
 	if latest, err := s.d.Users.FindLatestCert(s.d.DB, userID); err == nil {
 		if latest.Status == model.CertStatusPending || latest.Status == model.CertStatusApproved {
@@ -624,7 +687,7 @@ func (s *UserService) ApplyCertification(ctx context.Context, userID string, in 
 	if err := s.d.Users.CreateCert(s.d.DB, cert); err != nil {
 		return nil, errcode.ErrInternal
 	}
-	return certDto(cert), nil
+	return certDto(cert, ct.Name), nil
 }
 
 // LatestCertification 我的最新认证记录（无则 null）。
@@ -639,7 +702,7 @@ func (s *UserService) LatestCertification(ctx context.Context, userID string) (i
 	if err != nil {
 		return nil, errcode.ErrInternal
 	}
-	return certDto(cert), nil
+	return certDto(cert, s.certTypeName(cert.Type)), nil
 }
 
 // MyCertifications 我的全部认证记录（GET /user/certification/me）。
@@ -654,9 +717,10 @@ func (s *UserService) MyCertifications(ctx context.Context, userID string) ([]*d
 		s.d.Logger.Error("list certifications", zapErr(err))
 		return nil, errcode.ErrInternal
 	}
+	nameMap, _ := s.d.Users.CertTypeNameMap(s.d.DB)
 	out := make([]*dto.CertificationDto, 0, len(rows))
 	for i := range rows {
-		out = append(out, certDto(&rows[i]))
+		out = append(out, certDto(&rows[i], nameMap[rows[i].Type]))
 	}
 	return out, nil
 }
@@ -705,9 +769,10 @@ func (s *UserService) AdminListCerts(ctx context.Context, page, limit int, statu
 	if err != nil {
 		return nil, 0, errcode.ErrInternal
 	}
+	nameMap, _ := s.d.Users.CertTypeNameMap(s.d.DB)
 	out := make([]*dto.CertificationDto, 0, len(list))
 	for i := range list {
-		out = append(out, certDto(&list[i]))
+		out = append(out, certDto(&list[i], nameMap[list[i].Type]))
 	}
 	return out, total, nil
 }
@@ -752,7 +817,7 @@ func (s *UserService) AuditCertification(ctx context.Context, certID, reviewerID
 		return nil, errcode.ErrInternal
 	}
 	cert.Status, cert.ReviewedAt, cert.CertifiedAt = in.Status, &now, certifiedAt
-	return certDto(cert), nil
+	return certDto(cert, s.certTypeName(cert.Type)), nil
 }
 
 // RevokeCertification 撤销已通过的认证。
@@ -777,7 +842,7 @@ func (s *UserService) RevokeCertification(ctx context.Context, certID, reviewerI
 		return nil, errcode.ErrInternal
 	}
 	cert.Status, cert.ReviewedAt, cert.CertifiedAt = model.CertStatusRevoked, &now, nil
-	return certDto(cert), nil
+	return certDto(cert, s.certTypeName(cert.Type)), nil
 }
 
 // ExecuteDueDeletions 扫描到期注销并执行（asynq handler / 定时任务兜底）。

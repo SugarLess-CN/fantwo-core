@@ -5,7 +5,7 @@
 //	用户管理 46 操作 → /user**
 //	角色管理 10 操作 → /role**
 //	权限管理 5 操作  → /permission**
-//	用户认证 7 操作  → /user/certification/**
+//	用户认证 8 操作  → /user/certification/**（含公开的类型列表）
 //
 // 任务书里点名的 /auth/*、/admin/roles*、/admin/permissions/all 在 swagger 中
 // 不存在，作为**别名**一并挂载（同一 handler，不引入第二套实现）。
@@ -179,6 +179,8 @@ func RegisterUserRoutes(v1 *gin.RouterGroup, opt Option) {
 		rel.GET("/user/:id/followers/count", actionH.FollowerCount)
 		rel.GET("/user/:id/followings/count", actionH.FollowingCount)
 		rel.GET("/user/certification/identity/:user_id", actionH.CertIdentityOf)
+		// 可申请的认证身份类型（公开，无需登录）—— 2026-12-02：身份有多种且可后台增减
+		rel.GET("/user/certification/types", actionH.CertTypes)
 
 		// 用户详情（公开，可选登录）—— 对齐原 NestJS `user.controller.ts:342`：
 		//   @Get(":id") @UseGuards(JwtAuthGuard) @NoAuth()

@@ -105,7 +105,7 @@ func TestUserProfileCertificationOmitempty(t *testing.T) {
 	cert := &model.UserCertification{UserID: "u-2", Type: model.CertTypeCreator, Status: "APPROVED"}
 	cert.ID = "c-1"
 	cert.ReviewedAt = &rev
-	p.Certification = certDto(cert)
+	p.Certification = certDto(cert, "创作者")
 	raw2, _ := json.Marshal(p)
 	var m2 map[string]interface{}
 	_ = json.Unmarshal(raw2, &m2)

@@ -351,6 +351,18 @@ def _build_200_example(path, method, schema):
         # 分类：创建/更新/详情返回**单个对象**，只有列表才返回分页形状。
         # 之前不分方法一律给 {list,total}，导致 POST /category 的 200 示例是分页 ——
         # 前端照示例解析会以为创建返回列表。
+        # 认证身份类型列表（2026-12-02 新增）：数组元素是对象，别给空 {}。
+        if 'certification/types' in pp:
+            return [
+                {"code": "CREATOR", "name": "创作者",
+                 "description": "持续产出高质量原创作品的作者",
+                 "icon": _img("https://cdn.example.com/badge/creator.png"),
+                 "require_materials": False, "sort": 20},
+                {"code": "OBSERVER", "name": "观测者",
+                 "description": "长期关注社区、提供深度观察与记录的用户",
+                 "icon": _img("https://cdn.example.com/badge/observer.png"),
+                 "require_materials": False, "sort": 30},
+            ]
         if 'category' in pp:
             if m == 'get' and pp.rstrip('/').endswith('category'):
                 return {"list": [], "total": 0}

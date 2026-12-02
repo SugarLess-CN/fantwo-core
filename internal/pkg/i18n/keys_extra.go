@@ -17,6 +17,9 @@ const (
 	UserCertificationExists     Key = "user.certification_exists"
 	UserCertificationNotFound   Key = "user.certification_not_found"
 	UserCertificationNotPending Key = "user.certification_not_pending"
+	// 认证身份类型（2026-12-02）
+	UserCertificationTypeDisabled      Key = "user.certification_type_disabled"
+	UserCertificationMaterialsRequired Key = "user.certification_materials_required"
 
 	// 会员
 	MembershipDuplicated Key = "membership.duplicated"

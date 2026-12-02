@@ -580,6 +580,44 @@ func (r *UserRepo) FindApprovedCertsBatch(db *gorm.DB, userIDs []string) (map[st
 	return out, nil
 }
 
+// ListEnabledCertTypes 列出**开放申请**的认证身份类型（公开接口用）。
+//
+// 只取 enabled=true，按 sort 升序（越小越靠前）。
+func (r *UserRepo) ListEnabledCertTypes(db *gorm.DB) ([]model.CertificationType, error) {
+	var out []model.CertificationType
+	err := db.Where("enabled = ?", true).Order("sort ASC, code ASC").Find(&out).Error
+	return out, err
+}
+
+// CertTypeCodes 全部身份类型的 code 集合（含 disabled）。
+//
+// 校验申请时用这个而不是只查 enabled：已停用的身份不该允许**新申请**，
+// 但判断「这个 code 到底存不存在」要看全集 —— 两者语义不同，别混用。
+func (r *UserRepo) CertTypeCodes(db *gorm.DB) (map[string]model.CertificationType, error) {
+	out := map[string]model.CertificationType{}
+	var rows []model.CertificationType
+	if err := db.Find(&rows).Error; err != nil {
+		return out, err
+	}
+	for _, t := range rows {
+		out[t.Code] = t
+	}
+	return out, nil
+}
+
+// CertTypeNameMap code → 展示名（批量补 type_name 用，避免逐条查）。
+func (r *UserRepo) CertTypeNameMap(db *gorm.DB) (map[string]string, error) {
+	out := map[string]string{}
+	var rows []model.CertificationType
+	if err := db.Find(&rows).Error; err != nil {
+		return out, err
+	}
+	for _, t := range rows {
+		out[t.Code] = t.Name
+	}
+	return out, nil
+}
+
 // FindCertByID 按 ID 取认证记录。
 func (r *UserRepo) FindCertByID(db *gorm.DB, id string) (*model.UserCertification, error) {
 	var c model.UserCertification

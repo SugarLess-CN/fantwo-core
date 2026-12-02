@@ -188,8 +188,10 @@ def check(doc):
     off = {k: v for k, v in prefixes.items() if not k.startswith("#/components/")}
     if off:
         bad.append(f"$ref 前缀越界 {off}")
-    if s["paths"] != 260 or s["ops"] != 334:
-        bad.append(f"paths/ops 不是 260/334（实际 {s['paths']}/{s['ops']}）")
+    # 基线随端点增减同步：新增/删除端点时必须改这里，否则 --check 会一直报不符。
+    # 260/334 → 261/335（2026-12-02 新增 GET /user/certification/types 认证身份类型列表）
+    if s["paths"] != 261 or s["ops"] != 335:
+        bad.append(f"paths/ops 不是 261/335（实际 {s['paths']}/{s['ops']}）")
     return bad, s, prefixes
 
 

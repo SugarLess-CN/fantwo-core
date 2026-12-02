@@ -84,14 +84,25 @@ func (r *UserAuthorResolver) ResolveAuthors(ctx context.Context, userIDs []strin
 	if cerr != nil {
 		r.d.Logger.Warn("批量查询认证失败: " + cerr.Error())
 	}
+	// 类型名映射同样只查一次（身份类型是字典表，行数个位数）
+	certTypeNames, nerr := r.d.Users.CertTypeNameMap(r.d.DB)
+	if nerr != nil {
+		r.d.Logger.Warn("查询认证类型名失败: " + nerr.Error())
+	}
 	for i := range users {
 		u := &users[i]
 		// 显式提取作者字段（authorBrief 是唯一搬运点，敏感字段进不来）
 		brief := authorBrief(u)
 		// 认证只暴露角标需要的三项（type/real_name/slogan），材料与审核意见不外传
 		if c, ok := certMap[u.ID]; ok && c != nil {
+			// 身份展示名（「创作者」「观测者」…）—— 前端不必自己维护 code→中文 映射表
+			name := certTypeNames[c.Type]
+			if name == "" {
+				name = c.Type // 类型被后台删过就退回 code，不留空白
+			}
 			brief.Certification = &dto.CertificationBriefDto{
 				Type:     c.Type,
+				TypeName: name,
 				RealName: strOrEmpty(c.RealName),
 				Slogan:   strOrEmpty(c.Slogan),
 			}

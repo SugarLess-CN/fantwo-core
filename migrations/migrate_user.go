@@ -28,6 +28,8 @@ func MigrateUser(db *gorm.DB) error {
 		&model.UserBlock{},
 		&model.UserFollowing{},
 		&model.UserCertification{},
+		// 认证身份类型（2026-12-02）：身份有很多种且会持续增加 → 做成表而非代码常量
+		&model.CertificationType{},
 		&model.AccountDeletion{},
 		// 第三方账号绑定（T-37）：独立表而非 user 表加列 —— 同一平台 web/app 渠道
 		// 产生不同 openid，单表列存不下；(provider, openid) 复合唯一索引表达平台内唯一。
@@ -35,6 +37,10 @@ func MigrateUser(db *gorm.DB) error {
 		// 钱包流水
 		&model.WalletTransaction{},
 	); err != nil {
+		return err
+	}
+	// 认证身份类型种子（幂等：只补缺失的 code，不覆盖后台已改的行）
+	if err := ensureCertificationTypeSeeds(db); err != nil {
 		return err
 	}
 	// user.nick_id 的取值序列与存量回填（必须晚于 AutoMigrate —— 列要先存在）。
@@ -106,4 +112,33 @@ func ensureNickIDSequence(db *gorm.DB) error {
 	//    写在 AutoMigrate 之后是因为 gorm 的 index tag 已声明 idx_user_nick_id，
 	//    这里只是确保老库也有（AutoMigrate 对已存在表会补索引，此句为双保险）。
 	return db.Exec(`CREATE INDEX IF NOT EXISTS idx_user_nick_id ON "user" (nick_id)`).Error
+}
+
+// ensureCertificationTypeSeeds 幂等写入内置认证身份类型。
+//
+// 只插入**缺失的 code**：后台已经改过的行（比如把「创作者」改名）不会被启动覆盖，
+// 否则运维改一次、重启一次就被打回原形。
+func ensureCertificationTypeSeeds(db *gorm.DB) error {
+	if db == nil {
+		return nil
+	}
+	var codes []string
+	if err := db.Model(&model.CertificationType{}).Pluck("code", &codes).Error; err != nil {
+		return err
+	}
+	exist := make(map[string]bool, len(codes))
+	for _, c := range codes {
+		exist[c] = true
+	}
+	for i := range model.CertificationTypeSeeds {
+		seed := model.CertificationTypeSeeds[i]
+		if exist[seed.Code] {
+			continue
+		}
+		row := seed
+		if err := db.Create(&row).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }

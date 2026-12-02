@@ -38,6 +38,9 @@ const (
 	BizCertNotFound        = 20024
 	BizCertNotPending      = 20025
 	BizOAuthNotConfigured  = 20026
+	// 认证身份类型（2026-12-02 身份有多种类且可后台增减）
+	BizCertTypeDisabled      = 20032 // 该身份类型已停止受理申请
+	BizCertMaterialsRequired = 20033 // 该身份要求提交材料
 	// 第三方账号绑定管理（T-37e）
 	BizOAuthUnbindLastMethod = 20028 // 解绑后无任何登录方式
 	BizOAuthBindingNotFound  = 20029 // 绑定不存在
@@ -111,6 +114,13 @@ var (
 	ErrCertificationNotFound = &Err{BizCode: BizCertNotFound, HTTP: http.StatusNotFound, Key: i18n.UserCertificationNotFound}
 	// ErrCertificationNotPending 认证记录不在待审核状态。
 	ErrCertificationNotPending = &Err{BizCode: BizCertNotPending, HTTP: http.StatusConflict, Key: i18n.UserCertificationNotPending}
+	// ErrCertificationTypeDisabled 认证身份类型已停止受理申请。
+	//
+	// 与 ErrInvalidParam 的区别：传了一个**不存在**的 type 是参数错（10001）；
+	// 传了一个**存在但已停用**的 type 是业务错（20032），前端应提示「该身份暂不受理申请」。
+	ErrCertificationTypeDisabled = &Err{BizCode: BizCertTypeDisabled, HTTP: http.StatusBadRequest, Key: i18n.UserCertificationTypeDisabled}
+	// ErrCertificationMaterialsRequired 该身份要求提交材料但未提交。
+	ErrCertificationMaterialsRequired = &Err{BizCode: BizCertMaterialsRequired, HTTP: http.StatusBadRequest, Key: i18n.UserCertificationMaterialsRequired}
 	// ErrOAuthNotConfigured 第三方登录未配置（任一 provider 的 appid / secret 缺失）。
 	//
 	// 语义一直是通用的，旧名 ErrGithubOAuthNotConfigured 只在 GitHub 是唯一渠道时

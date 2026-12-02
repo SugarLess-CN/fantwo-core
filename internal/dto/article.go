@@ -82,7 +82,9 @@ type EquippedDecorationDto struct {
 //
 // 与 CertificationDto 的区别：只带展示需要的 4 个字段，不含申请材料/审核记录。
 type CertificationBriefDto struct {
-	Type     string `json:"type" example:"OFFICIAL"`
+	Type string `json:"type" example:"CREATOR"`
+	// TypeName 身份展示名（「创作者」/「观测者」/「审核员」/「评论家」…），角标直接显示。
+	TypeName string `json:"type_name" example:"创作者"`
 	RealName string `json:"real_name" example:"张三"`
 	Slogan   string `json:"slogan" example:"记录光"`
 }

@@ -290,7 +290,7 @@ func (h *UserActionHandler) WalletWithdraw(c *gin.Context) {
 //	@Accept		json
 //	@Produce	json
 //	@Security	BearerAuth
-//	@Param		body body dto.ApplyCertificationRequest true "certApplyRequest{type,realName,idCard,attachments}"
+//	@Param		body body dto.ApplyCertificationRequest true "申请入参：type 取 /user/certification/types 的 code"
 //	@Success	200	{object}	dto.ResponseBody{data=dto.CertificationDto}
 //	@ID			UserController_apply
 //	@Router		/user/certification/apply [post]
@@ -318,6 +318,27 @@ func (h *UserActionHandler) CertApply(c *gin.Context) {
 //	@Router		/user/certification/status [get]
 func (h *UserActionHandler) CertStatus(c *gin.Context) {
 	out, e := h.svc.LatestCertification(c.Request.Context(), middleware.CurrentUserID(c))
+	if e != nil {
+		response.Fail(c, e)
+		return
+	}
+	response.Success(c, out)
+}
+
+// CertTypes GET /user/certification/types（可申请的认证身份类型，**公开端点**）。
+//
+//	@Summary	可申请的认证身份类型
+//	@Tags		用户认证
+//	@Produce	json
+//	@Success	200	{object}	dto.ResponseBody{data=[]dto.CertificationTypeDto}
+//	@ID			UserCertificationController_findTypes
+//	@Router		/user/certification/types [get]
+//
+// 2026-12-02 用户指定：认证身份有很多种（创作者/观测者/审核员/评论家/…）。
+// 类型存表且可后台增减，所以前端申请页必须先拉这个列表，不能把身份写死在客户端。
+// **无需登录**：未登录用户也应能看到「有哪些身份可以申请」。
+func (h *UserActionHandler) CertTypes(c *gin.Context) {
+	out, e := h.svc.ListCertTypes(c.Request.Context())
 	if e != nil {
 		response.Fail(c, e)
 		return
@@ -412,7 +433,7 @@ func (h *UserActionHandler) CertApplications(c *gin.Context) {
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		id path string true "申请 ID" example(9f1d2e34-5678-4abc-9def-0123456789ab)
-//	@Param		body body dto.AuditCertificationRequest true "auditRequest{pass,reason}"
+//	@Param		body body dto.AuditCertificationRequest true "审核入参：status=APPROVED|REJECTED，reason=意见"
 //	@Success	200	{object}	dto.ResponseBody{data=dto.CertificationDto}
 //	@ID			UserController_audit
 //	@Router		/user/certification/admin/applications/{id}/audit [patch]

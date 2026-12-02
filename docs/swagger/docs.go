@@ -15114,7 +15114,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "auditRequest{pass,reason}",
+                        "description": "审核入参：status=APPROVED|REJECTED，reason=意见",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -15221,7 +15221,7 @@ const docTemplate = `{
                 "operationId": "UserController_apply",
                 "parameters": [
                     {
-                        "description": "certApplyRequest{type,realName,idCard,attachments}",
+                        "description": "申请入参：type 取 /user/certification/types 的 code",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -15404,6 +15404,41 @@ const docTemplate = `{
                                     "properties": {
                                         "data": {
                                             "$ref": "#/definitions/dto.CertificationDto"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "/user/certification/types": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "用户认证"
+                ],
+                "summary": "可申请的认证身份类型",
+                "operationId": "UserCertificationController_findTypes",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/dto.ResponseBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.CertificationTypeDto"
+                                            }
                                         }
                                     }
                                 }
@@ -18274,6 +18309,7 @@ const docTemplate = `{
                     "example": "官方认证 · 签约摄影师"
                 },
                 "type": {
+                    "description": "Type 认证身份类型 code，**必须是 GET /user/certification/types 里返回的某个 code**\n（2026-12-02：身份有多种，存表可后台增减，客户端不要写死）。\n传不存在的 code → 10008；传已停用（enabled=false）的 code → 20032。",
                     "type": "string",
                     "example": "CREATOR"
                 }
@@ -18654,10 +18690,12 @@ const docTemplate = `{
             ],
             "properties": {
                 "reason": {
+                    "description": "Reason 审核意见（拒绝时建议填写，会回显给申请人）。",
                     "type": "string",
                     "example": "违规内容"
                 },
                 "status": {
+                    "description": "Status 审核结论：**只有 APPROVED / REJECTED 两个合法值**（PENDING/REVOKED 传进来是 10008）。",
                     "type": "string",
                     "example": "APPROVED"
                 }
@@ -19350,7 +19388,12 @@ const docTemplate = `{
                 },
                 "type": {
                     "type": "string",
-                    "example": "OFFICIAL"
+                    "example": "CREATOR"
+                },
+                "type_name": {
+                    "description": "TypeName 身份展示名（「创作者」/「观测者」/「审核员」/「评论家」…），角标直接显示。",
+                    "type": "string",
+                    "example": "创作者"
                 }
             }
         },
@@ -19404,9 +19447,49 @@ const docTemplate = `{
                     "type": "string",
                     "example": "CREATOR"
                 },
+                "type_name": {
+                    "description": "TypeName 身份展示名（如「创作者」），直接用于角标文案，前端不必自己维护映射。",
+                    "type": "string",
+                    "example": "创作者"
+                },
                 "user_id": {
                     "type": "string",
                     "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
+                }
+            }
+        },
+        "dto.CertificationTypeDto": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "example": "CREATOR"
+                },
+                "description": {
+                    "description": "Description 这个身份代表什么（申请页说明文字）。",
+                    "type": "string",
+                    "example": "持续产出高质量原创作品的作者"
+                },
+                "icon": {
+                    "description": "Icon 角标图标（origin + 三档缩略图对象，与全站图片口径一致）。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ImageDto"
+                        }
+                    ]
+                },
+                "name": {
+                    "type": "string",
+                    "example": "创作者"
+                },
+                "require_materials": {
+                    "description": "RequireMaterials 申请时是否必须提交材料。",
+                    "type": "boolean",
+                    "example": false
+                },
+                "sort": {
+                    "type": "integer",
+                    "example": 20
                 }
             }
         },

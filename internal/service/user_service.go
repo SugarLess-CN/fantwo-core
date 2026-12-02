@@ -176,7 +176,7 @@ func (s *UserService) Profile(ctx context.Context, userID string) (*dto.UserProf
 	base.EquippedDecorations = s.userDecorationsOne(userID)
 	out := &dto.UserProfileDto{UserDto: *base}
 	if cert, err := s.d.Users.FindApprovedCert(s.d.DB, userID); err == nil {
-		out.Certification = certDto(cert)
+		out.Certification = certDto(cert, s.certTypeName(cert.Type))
 	}
 	// 自动签到（原 getProfile 副作用）：失败不影响主流程。
 	_, _ = s.Sign(ctx, userID, true)

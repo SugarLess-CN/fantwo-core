@@ -118,11 +118,28 @@ type UserProfileDto struct {
 }
 
 // CertificationDto 认证记录视图（service.certDto，11 字段）。
+// CertificationTypeDto 认证身份类型（GET /user/certification/types）。
+//
+// 前端申请页的数据源：身份有很多种且可后台增减，不能写死在前端。
+type CertificationTypeDto struct {
+	Code string `json:"code" example:"CREATOR"`
+	Name string `json:"name" example:"创作者"`
+	// Description 这个身份代表什么（申请页说明文字）。
+	Description string `json:"description" example:"持续产出高质量原创作品的作者"`
+	// Icon 角标图标（origin + 三档缩略图对象，与全站图片口径一致）。
+	Icon ImageDto `json:"icon"`
+	// RequireMaterials 申请时是否必须提交材料。
+	RequireMaterials bool `json:"require_materials" example:"false"`
+	Sort             int  `json:"sort" example:"20"`
+}
+
 type CertificationDto struct {
 	ID     string `json:"id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
 	UserID string `json:"user_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
 	Type   string `json:"type" example:"CREATOR"`
-	Status string `json:"status" example:"APPROVED"`
+	// TypeName 身份展示名（如「创作者」），直接用于角标文案，前端不必自己维护映射。
+	TypeName string `json:"type_name" example:"创作者"`
+	Status   string `json:"status" example:"APPROVED"`
 	// 字符串值类型：空时 ""（docs/21-JSON序列化规范.md）
 	RealName         string `json:"real_name" example:"张三"`
 	OrganizationName string `json:"organization_name" example:"某某工作室"`
@@ -702,6 +719,9 @@ type DeletionStatusDto struct {
 //
 // 字段与 Apifox 的 ApplyCertificationDto 一致（交叉校验过）；只有 type 必填。
 type ApplyCertificationRequest struct {
+	// Type 认证身份类型 code，**必须是 GET /user/certification/types 里返回的某个 code**
+	// （2026-12-02：身份有多种，存表可后台增减，客户端不要写死）。
+	// 传不存在的 code → 10008；传已停用（enabled=false）的 code → 20032。
 	Type             string   `json:"type" binding:"required" example:"CREATOR"`
 	RealName         string   `json:"real_name" example:"张三"`
 	OrganizationName string   `json:"organization_name" example:"某某工作室"`
@@ -712,7 +732,9 @@ type ApplyCertificationRequest struct {
 
 // AuditCertificationRequest 认证审核（service.AuditCertInput，2 字段）。
 type AuditCertificationRequest struct {
+	// Status 审核结论：**只有 APPROVED / REJECTED 两个合法值**（PENDING/REVOKED 传进来是 10008）。
 	Status string `json:"status" binding:"required" example:"APPROVED"`
+	// Reason 审核意见（拒绝时建议填写，会回显给申请人）。
 	Reason string `json:"reason" example:"违规内容"`
 }
 

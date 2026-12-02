@@ -301,9 +301,11 @@ var enCatalogExtra = map[Key]string{
 	UserDeletionNotPending: "No pending account deletion request",
 	UserAccountDeleted:     "This account has been deleted",
 
-	UserCertificationExists:     "A certification is already pending or approved",
-	UserCertificationNotFound:   "Certification record not found",
-	UserCertificationNotPending: "This certification is not pending review",
+	UserCertificationExists:            "A certification is already pending or approved",
+	UserCertificationNotFound:          "Certification record not found",
+	UserCertificationNotPending:        "This certification is not pending review",
+	UserCertificationTypeDisabled:      "This certification type is not accepting applications",
+	UserCertificationMaterialsRequired: "Materials are required for this certification type",
 
 	MembershipDuplicated: "Membership is still active, no need to renew",
 
