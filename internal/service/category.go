@@ -157,6 +157,14 @@ func (s *CategoryService) List(ctx context.Context, q repository.CategoryListQue
 		return buildCategoryTree(all), int64(len(all)), nil
 	}
 
+	// 默认行为对齐原仓库 category.service.ts findAll：
+	// 不传 parent_id 时**只查根分类**（parent_id IS NULL），并 leftJoinAndSelect children
+	// 把子分类内嵌到父分类的 children 里；传了 parent_id 才查那个父分类的子分类。
+	// （2026-12-01 修复：原实现返回平铺全部、children 恒为空，与原仓库不一致）
+	if q.ParentID == "" {
+		q.OnlyRoot = true
+	}
+
 	rows, total, err := s.repo.List(ctx, q)
 	if err != nil {
 		s.log.Error("查询分类列表失败", zap.Error(err))
@@ -164,7 +172,17 @@ func (s *CategoryService) List(ctx context.Context, q repository.CategoryListQue
 	}
 	out := make([]CategoryView, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, toCategoryView(r))
+		v := toCategoryView(r)
+		// 只查根分类时，把直接子分类填进 children（原仓库 leftJoinAndSelect children）
+		if q.OnlyRoot {
+			if children, err := s.repo.Children(ctx, r.ID); err == nil && len(children) > 0 {
+				v.Children = make([]CategoryView, 0, len(children))
+				for _, ch := range children {
+					v.Children = append(v.Children, toCategoryView(ch))
+				}
+			}
+		}
+		out = append(out, v)
 	}
 	return out, total, nil
 }
