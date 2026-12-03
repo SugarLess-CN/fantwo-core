@@ -30,6 +30,7 @@ import (
 	sioredis "github.com/zishang520/socket.io/adapters/redis/v3"
 	sioadapter "github.com/zishang520/socket.io/adapters/redis/v3/adapter"
 	"github.com/zishang520/socket.io/servers/socket/v3"
+	"github.com/zishang520/socket.io/v3/pkg/types"
 )
 
 // SIOGateway socket.io 协议的消息网关。
@@ -72,6 +73,24 @@ func NewSIOGateway(hub *Hub, auth MsgAuthFunc, dispatch MsgDispatchFunc, presenc
 		bySock: make(map[string]*sioConn),
 	}
 	opts := socket.DefaultServerOptions()
+
+	// CORS 必须放开（2026-12-03 修，对齐原仓库 @WebSocketGateway({ cors: true })）。
+	//
+	// **不加这段会导致 App 连同都连不上**：库内部只在 `Cors != nil && Cors.Origin != nil`
+	// 时才自定义 gorilla/websocket 的 CheckOrigin；否则用 gorilla **默认策略** ——
+	// 要求请求头 Origin 的 host 与 Host **完全相同**，不同就 400。
+	//
+	// 实测（公网，同一服务）：
+	//   Origin: https://testend.cerylab.com → 101（与 Host 相同）
+	//   Origin: http://localhost:8080       → 400（App/H5 调试常见）
+	//   Origin: http://192.168.1.5:3000     → 400（局域网真机调试）
+	//   无 Origin（curl/python 客户端）      → 101 —— 所以自动化测试一直是通的，
+	//                                          问题只在真实客户端上复现，极易漏掉。
+	opts.SetCors(&types.Cors{
+		Origin:               "*",
+		Methods:              "GET,HEAD,PUT,PATCH,POST,DELETE",
+		OptionsSuccessStatus: 204,
+	})
 	if rdb != nil {
 		rc := sioredis.NewRedisClient(context.Background(), rdb)
 		rc.On("error", func(args ...any) {
@@ -145,6 +164,33 @@ func (g *SIOGateway) Handler() http.Handler {
 
 // handshakeToken 从 socket.io handshake 取 token：auth.token → Authorization → query.token。
 // 与原生网关 extractToken 的优先级一致。
+// headerValue **大小写不敏感**地取一个 handshake header（对齐原仓库 header.util.ts 的 getHeaderValue）。
+//
+// 为什么必须忽略大小写：原 NestJS 实现是 `name.toLowerCase()` 遍历比较，
+// 而这里如果直接 `hs.Headers["Authorization"]` 就是大小写敏感 ——
+// 客户端传 `authorization`（全小写，RN/uni-app 常见）时取不到 token，
+// 表现是「连上了立刻被断开」，非常难排查。device-id 同理。
+func headerValue(hs *socket.Handshake, name string) string {
+	if hs == nil || len(hs.Headers) == 0 {
+		return ""
+	}
+	target := strings.ToLower(name)
+	for k, v := range hs.Headers {
+		if strings.ToLower(k) != target {
+			continue
+		}
+		switch val := v.(type) {
+		case string:
+			return strings.TrimSpace(val)
+		case []string:
+			if len(val) > 0 {
+				return strings.TrimSpace(val[0])
+			}
+		}
+	}
+	return ""
+}
+
 func handshakeToken(hs *socket.Handshake) string {
 	if hs == nil {
 		return ""
@@ -155,7 +201,7 @@ func handshakeToken(hs *socket.Handshake) string {
 	if v, ok := hs.Auth["authorization"].(string); ok && v != "" {
 		return strings.TrimSpace(strings.TrimPrefix(v, "Bearer "))
 	}
-	if v, ok := hs.Headers["Authorization"].(string); ok && v != "" {
+	if v := headerValue(hs, "Authorization"); v != "" {
 		return strings.TrimSpace(strings.TrimPrefix(v, "Bearer "))
 	}
 	switch q := hs.Query["token"].(type) {
@@ -176,8 +222,10 @@ func (g *SIOGateway) onConnect(s *socket.Socket) {
 	socketID := string(s.Id())
 	deviceID := ""
 	if hs := s.Handshake(); hs != nil {
-		if v, ok := hs.Headers["Device-Id"].(string); ok {
-			deviceID = v
+		// 大小写不敏感：客户端可能传 device-id / Device-Id / Device-ID
+		deviceID = headerValue(hs, "Device-Id")
+		if deviceID == "" {
+			deviceID = headerValue(hs, "X-Device-Id")
 		}
 	}
 
