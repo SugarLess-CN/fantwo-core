@@ -171,6 +171,7 @@ func handshakeToken(hs *socket.Handshake) string {
 
 // onConnect 连接建立：登记、入用户房间、上线广播、回 connected 帧、绑定事件。
 func (g *SIOGateway) onConnect(s *socket.Socket) {
+	incSIOConnection() // 计入 /health 的 websocket.socketio_connections
 	user, _ := s.Data().(MsgUser)
 	socketID := string(s.Id())
 	deviceID := ""
@@ -231,6 +232,7 @@ func (g *SIOGateway) onConnect(s *socket.Socket) {
 
 // onDisconnect 断开：注销、下线广播。
 func (g *SIOGateway) onDisconnect(s *socket.Socket, user MsgUser) {
+	decSIOConnection()
 	socketID := string(s.Id())
 	g.mu.Lock()
 	delete(g.bySock, socketID)

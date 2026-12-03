@@ -41,9 +41,16 @@ type dependencyStatus struct {
 }
 
 // wsStatus WS 连接摘要。
+//
+// 两种协议分开计数（2026-12-03）：客户端走 socket.io，而 connections 只统计原生
+// WebSocket —— 不分开的话 App 全连上来了 health 里仍是 0（实测过）。
 type wsStatus struct {
+	// Connections 原生 WebSocket 连接数。
 	Connections int64 `json:"connections"`
-	Rooms       int64 `json:"rooms"`
+	// Rooms 原生 WebSocket 房间数。
+	Rooms int64 `json:"rooms"`
+	// SocketIOConnections socket.io 连接数（App 实际使用的协议）。
+	SocketIOConnections int64 `json:"socketio_connections"`
 }
 
 // healthData /health 返回载荷。
@@ -70,8 +77,9 @@ func health(c *gin.Context) {
 		Uptime:       int64(time.Since(processStartedAt).Seconds()),
 		Dependencies: make(map[string]dependencyStatus, 2),
 		WebSocket: wsStatus{
-			Connections: ws.ActiveConnections(),
-			Rooms:       ws.ActiveRooms(),
+			Connections:         ws.ActiveConnections(),
+			Rooms:               ws.ActiveRooms(),
+			SocketIOConnections: ws.ActiveSIOConnections(),
 		},
 		Queue: queue.CollectStats(hDeps.redis),
 	}

@@ -32,6 +32,21 @@ func ActiveConnections() int64 { return activeConnections.Load() }
 // ActiveRooms 当前进程内活跃房间总数。
 func ActiveRooms() int64 { return activeRooms.Load() }
 
+// activeSIOConnections socket.io 协议的活跃连接数（2026-12-03 新增）。
+//
+// 为什么要单独一个计数：App 全走 socket.io（`/socket.io/?EIO=4`），
+// 而 activeConnections 只统计**原生 WebSocket** Hub 的连接。
+// 两者不互通 —— 若不分开统计，/health 里 websocket.connections 恒为 0，
+// 运维会误判「没有任何客户端连进来」（2026-12-03 实测确认过）。
+var activeSIOConnections atomic.Int64
+
+// ActiveSIOConnections 当前进程内活跃 socket.io 连接数。
+func ActiveSIOConnections() int64 { return activeSIOConnections.Load() }
+
+// incSIOConnection / decSIOConnection 由 SIOGateway 的连接生命周期调用。
+func incSIOConnection() { activeSIOConnections.Add(1) }
+func decSIOConnection() { activeSIOConnections.Add(-1) }
+
 // EventName 事件名占位（对齐 message.gateway.ts 的事件面；payload 待业务批次定稿）。
 const (
 	// 服务端 → 客户端

@@ -209,7 +209,19 @@ func SuccessPage(c *gin.Context, list interface{}, total int64, page, limit int)
 
 // Health 健康检查响应：{"status_code":0}（探针端点，data/message/trace_id 全省略）。
 func Health(c *gin.Context, data interface{}) {
-	c.JSON(http.StatusOK, Body{StatusCode: 0})
+	// 2026-12-03 修：原来只写 StatusCode，**data 参数被整个丢掉**，
+	// trace_id / timestamp 也没填 —— /health 实测返回
+	// {"status_code":0,"trace_id":"","timestamp":0}，
+	// 运维看不到依赖状态、WS 连接数、队列积压（探针等于没有信息）。
+	b := Body{
+		StatusCode: 0,
+		TraceID:    traceOf(c),
+		Timestamp:  time.Now().UnixMilli(),
+	}
+	if data != nil {
+		b.Data = data
+	}
+	c.JSON(http.StatusOK, b)
 }
 
 // Fail 失败响应：{"message","status_code","message_args","trace_id","timestamp"}，data 省略。
