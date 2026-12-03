@@ -206,9 +206,14 @@ type UploadAnimatedOptsDto struct {
 
 // UploadWatermarkDto 水印参数（与 watermark.go 的 watermarkOptions 同源）。
 type UploadWatermarkDto struct {
-	Enabled      bool    `json:"enabled" example:"true"`
-	TextTemplate string  `json:"text_template" example:"PicArt"`
-	Opacity      float64 `json:"opacity" example:"0.6"`
+	// Enabled 水印总开关（config 键 upload_watermark_enabled）。
+	Enabled bool `json:"enabled" example:"true"`
+	// TextTemplate 水印文案模板（config 键 upload_watermark_text_template）。
+	// 占位符：{nickname} 上传者昵称、{username} 用户名、{site} 站点名。
+	TextTemplate string `json:"text_template" example:"©{nickname}"`
+	// Opacity 不透明度 0~1（config 键 upload_watermark_opacity_percent 除以 100）。
+	// 默认 0.16 —— 淡到不干扰看图，但截图外传时仍能追溯来源。
+	Opacity float64 `json:"opacity" example:"0.16"`
 	// Type 水印形态（2026-12-02）：1=全屏平铺（斜向铺满），2=单点定位。
 	Type int `json:"type" example:"2"`
 	// Location 单点定位的九宫格位置（type=2 生效）：
@@ -217,7 +222,8 @@ type UploadWatermarkDto struct {
 	//   7 左下  8 下中  9 右下
 	Location int `json:"location" example:"9"`
 	// Position 【已废弃】旧字符串位置，type/location 生效后被忽略；仅为兼容旧前端保留。
-	Position   string   `json:"position" example:"bottom-right"`
+	Position string `json:"position" example:"bottom-right"`
+	// SkipScenes 不加水印的上传场景（固定含 avatar：头像不加水印）。
 	SkipScenes []string `json:"skip_scenes"`
 }
 

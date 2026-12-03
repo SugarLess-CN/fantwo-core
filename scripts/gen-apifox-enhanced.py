@@ -329,6 +329,52 @@ def _build_200_example(path, method, schema):
         if 'config' in pp:
             if 'public' in pp:
                 return {"site": {"site_name": "PicArt", "site_description": "PicArt 社区"}}
+            if 'upload' in pp:
+                return {
+                    "storage": {"type": "local"},
+                    "compression": {
+                        "image": {"max_width": 1920, "quality": 75, "format": "webp",
+                                  "preserve_animation": True,
+                                  "skip_precompress_mime_types": ["image/gif"]},
+                        "video": {"enabled": True, "max_width": 1920, "max_height": 1080, "crf": 23},
+                    },
+                    "limits": {
+                        "max_size": {
+                            "image": {"mb": 20, "bytes": 20971520},
+                            "video": {"mb": 500, "bytes": 524288000},
+                            "audio": {"mb": 50, "bytes": 52428800},
+                            "other": {"mb": 100, "bytes": 104857600},
+                        },
+                        "max_file_count": 10,
+                    },
+                    "allowed_mime_types": {
+                        "image": ["image/jpeg", "image/png", "image/gif", "image/webp"],
+                        "video": ["video/mp4", "video/webm"],
+                        "audio": ["audio/mpeg", "audio/wav"],
+                        "other": ["application/pdf", "application/zip"],
+                    },
+                    "image_processing": {
+                        "compression_enabled": True, "format": "webp", "quality": 85,
+                        "max_width": 3840, "max_height": 2160, "keep_original": True,
+                        "animated": {"static_thumb": True, "original_keeps_animation": True},
+                    },
+                    "watermark": {
+                        "enabled": True,
+                        "text_template": "{nickname}",
+                        "opacity": 0.16,
+                        "type": 2,
+                        "location": 9,
+                        "position": "bottom-right",
+                        "skip_scenes": ["avatar"],
+                    },
+                    "video_processing": {
+                        "compression_enabled": True, "preset": "medium", "crf": 23,
+                        "max_width": 1920, "max_height": 1080,
+                        "video_bitrate": "5000k", "audio_bitrate": "128k",
+                        "min_compress_size": 10,
+                    },
+                    "queue": {"video_compression": "video-compression", "task_type": "video:compress"},
+                }
             return {"success": True}
         if 'upload' in pp:
             if 'config' in pp: return {"storage": {"type": "local"}, "max_size": {"image": {"mb": 20}}}

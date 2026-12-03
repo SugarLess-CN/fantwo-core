@@ -26751,6 +26751,7 @@
             "type": "object",
             "properties": {
                 "enabled": {
+                    "description": "Enabled 水印总开关（config 键 upload_watermark_enabled）。",
                     "type": "boolean",
                     "example": true
                 },
@@ -26760,8 +26761,9 @@
                     "example": 9
                 },
                 "opacity": {
+                    "description": "Opacity 不透明度 0~1（config 键 upload_watermark_opacity_percent 除以 100）。\n默认 0.16 —— 淡到不干扰看图，但截图外传时仍能追溯来源。",
                     "type": "number",
-                    "example": 0.6
+                    "example": 0.16
                 },
                 "position": {
                     "description": "Position 【已废弃】旧字符串位置，type/location 生效后被忽略；仅为兼容旧前端保留。",
@@ -26769,14 +26771,16 @@
                     "example": "bottom-right"
                 },
                 "skip_scenes": {
+                    "description": "SkipScenes 不加水印的上传场景（固定含 avatar：头像不加水印）。",
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
                 },
                 "text_template": {
+                    "description": "TextTemplate 水印文案模板（config 键 upload_watermark_text_template）。\n占位符：{nickname} 上传者昵称、{username} 用户名、{site} 站点名。",
                     "type": "string",
-                    "example": "PicArt"
+                    "example": "©{nickname}"
                 },
                 "type": {
                     "description": "Type 水印形态（2026-12-02）：1=全屏平铺（斜向铺满），2=单点定位。",
