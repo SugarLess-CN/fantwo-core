@@ -223,6 +223,30 @@ def _img(url=""):
     }
 
 
+def _collection_example(now):
+    """文章合集导航示例（列表与详情共用，2026-12-04）。
+
+    抽成函数是因为原先只有列表分支带 collection，详情分支是个极简旧示例
+    （连 author/cover/images 都没有）—— 前端看详情文档会以为没有这个字段。
+    """
+    return {
+            "id": "col-1", "name": "摄影教程系列",
+            "description": "从入门到进阶",
+            "avatar": _img(), "cover": _img("https://cdn.example.com/col.png"),
+            "is_public": True, "item_count": 15, "views": 100,
+            "created_at": now, "updated_at": now,
+            "current": {"item_id": "ci-2", "article_id": "4be83182", "index": 2, "sort": 2},
+            "navigation": {
+                "prev": {"item_id": "ci-1", "article_id": "art-prev",
+                         "title": "第一篇：器材选择",
+                         "cover": _img("https://cdn.example.com/p.jpg"), "index": 1},
+                "next": {"item_id": "ci-3", "article_id": "art-next",
+                         "title": "第三篇：后期处理",
+                         "cover": _img("https://cdn.example.com/n.jpg"), "index": 3},
+            },
+    }
+
+
 def _build_200_example(path, method, schema):
     """按路径与方法构造真实感的 200 example。"""
     now = "2026-11-24T12:00:00+08:00"
@@ -242,6 +266,18 @@ def _build_200_example(path, method, schema):
         # 示例被 Apifox 当契约展示，前端照抄就写错字段名（`scripts/json-naming-check.py` 管不到示例）。
         pp = p.lower()
         meta10 = {"total": 15, "page": 1, "limit": 10, "total_pages": 2}
+
+        # DELETE 一律返回删除结果，**不能沿用同路径 GET 的实体示例**（2026-12-04 修）。
+        #
+        # 原来的 fake_data 只按 path 关键词判断、完全不看 method，于是
+        # `DELETE /article/{id}` 的 schema 是 dto.DeleteResultDto（{id,deleted}），
+        # 示例却是整篇文章（含 content/images/collection）—— 文档与契约自相矛盾，
+        # 前端照示例解析会拿到一堆不存在的字段。MCP 反查时发现的。
+        if m == 'delete':
+            # 少数删除接口只返回标记（dto.DeletedFlagDto，无 id）
+            if 'browse' in pp and '{article_id}' in p:
+                return {"deleted": True}
+            return {"id": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab", "deleted": True}
         # 登录态示例。**callback 必须单独认**（2026-11-28 收口修复）：
         # "/user/oauth/qq/web/callback" 这类路径不含 login/register 关键词，
         # 原来落到最后的 return {} → 示例 data 是空对象，
@@ -302,9 +338,27 @@ def _build_200_example(path, method, schema):
             }], "meta": {"total": 1, "page": 1, "limit": 10, "total_pages": 1}}
         if 'article' in pp:
             if '{id}' in p or '{article_id}' in p:
+                # 详情示例与列表项同形（2026-12-04）：补 author/cover/images/collection，
+                # 并带 content（详情才加载正文，列表不加载 —— 见 ArticleDto.Content 注释）。
                 return {"id": "4be83182-c0f1", "title": "Sample Article",
-                        "content": "Article content here.", "status": "PUBLISHED",
-                        "likes": 5, "comment_count": 3, "created_at": now}
+                        "summary": "一句话摘要",
+                        "content": "<p>Article content here.</p>",
+                        "status": "PUBLISHED",
+                        "cover": _img("https://cdn.example.com/cover.jpg"),
+                        "images": [_img("https://cdn.example.com/1.jpg"),
+                                   _img("https://cdn.example.com/2.jpg")],
+                        "author_id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                        "author": {"id": "8f423bad-4edb-4246-9351-01bc12ad0bf0",
+                                   "username": "testuser1", "nickname": "测试用户",
+                                   "avatar": _img("https://cdn.example.com/a.png"),
+                                   "is_followed": False},
+                        "tags": [], "downloads": [],
+                        "reaction_stats": {"like": 0, "love": 0, "haha": 0,
+                                           "wow": 0, "sad": 0, "angry": 0, "dislike": 0},
+                        "user_reaction": "",
+                        "likes": 5, "views": 128, "comment_count": 3,
+                        "collection": _collection_example(now),
+                        "created_at": now, "updated_at": now}
             # 文章列表项：cover / images 是**图片对象**（origin + 三档缩略图），
             # 接口改造后不再返回裸 URL 字符串，示例必须同形。
             return {"list": [{"id": "4be83182", "title": "Sample Article",
@@ -317,22 +371,7 @@ def _build_200_example(path, method, schema):
                                          "username": "testuser1", "nickname": "测试用户",
                                          "avatar": _img("https://cdn.example.com/a.png")},
                               "likes": 5, "views": 128, "comment_count": 3,
-                              "collection": {
-                                  "id": "col-1", "name": "摄影教程系列",
-                                  "description": "从入门到进阶",
-                                  "avatar": _img(), "cover": _img("https://cdn.example.com/col.png"),
-                                  "is_public": True, "item_count": 15, "views": 100,
-                                  "created_at": now, "updated_at": now,
-                                  "current": {"item_id": "ci-2", "article_id": "4be83182", "index": 2, "sort": 2},
-                                  "navigation": {
-                                      "prev": {"item_id": "ci-1", "article_id": "art-prev",
-                                               "title": "第一篇：器材选择",
-                                               "cover": _img("https://cdn.example.com/p.jpg"), "index": 1},
-                                      "next": {"item_id": "ci-3", "article_id": "art-next",
-                                               "title": "第三篇：后期处理",
-                                               "cover": _img("https://cdn.example.com/n.jpg"), "index": 3},
-                                  },
-                              },
+                              "collection": _collection_example(now),
                               "created_at": now}],
                     "meta": dict(meta10)}
         if 'comment' in pp:
