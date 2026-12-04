@@ -190,6 +190,61 @@ type UserConfigDto struct {
 	Remark                    string  `json:"remark" example:"备注"`
 }
 
+// UserPublicDto GET /user/{id} 的响应（公开用户详情）。
+//
+// # 为什么不直接复用 UserDto
+//
+// UserDto.Config 是 *UserConfigDto（28 字段，含佣金与通知偏好），被 login / profile 共用 ——
+// 那两处必须给完整配置（前端进设置页要用）。而 /user/{id} 是**公开端点**，
+// 只能给隐私开关那 10 个字段（用户 2026-12-04 指定）。
+//
+// 同一个 JSON 键 `config` 在两类接口里结构不同，Go 侧无法用一个字段表达两种类型，
+// 故这里内嵌 UserDto 并**用同名字段遮蔽**（shadow）内嵌的 Config：
+// 外层 Config 是 *UserPublicConfigDto，序列化时覆盖内嵌的同名 json tag。
+// service 组装时把内嵌的 Config 置 nil，避免两份配置同时出现。
+type UserPublicDto struct {
+	UserDto
+
+	// Config 遮蔽内嵌 UserDto.Config —— 公开视图只给 10 字段。
+	Config *UserPublicConfigDto `json:"config,omitempty"`
+}
+
+// UserPublicConfigDto 他人可见的用户配置（GET /user/{id} 的 config 块）。
+//
+// # 为什么独立成 DTO 而不复用 UserConfigDto
+//
+// UserConfigDto 有 28 字段，含**佣金比例**（article/membership/product/service_commission_rate、
+// enable_custom_commission）与**通知偏好**（11 个 enable_*_notification）——
+// 这些是账号持有者的私有经营/偏好数据，别人不该看到。
+//
+// 用户 2026-12-04 指定：/user/{id} 要返回 config，但**只给隐私开关 + 水印 + 备注 + 标识与时间**，
+// 佣金相关一律不返回。前端拿这些字段决定「要不要显示该用户的收藏/评论/合集/粉丝/关注/标签页签」。
+//
+// 字段清单（10 个，与用户截图红框一一对应）：
+//
+//	id / user_id / updated_at
+//	hide_collections / hide_comments / hide_favorites / hide_followers / hide_followings / hide_tags
+//	remark / watermark_enabled
+//
+// **不含** created_at —— 用户只要 updated_at（隐私设置的最后修改时间对访客有意义，
+// 创建时间没有）。也**不含**任何 commission / notification 字段。
+type UserPublicConfigDto struct {
+	ID        string `json:"id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
+	UserID    string `json:"user_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
+	UpdatedAt string `json:"updated_at" format:"date-time"`
+
+	// 六个隐私开关：true = 该用户对访客隐藏这个板块。
+	HideCollections bool `json:"hide_collections" example:"false"`
+	HideComments    bool `json:"hide_comments" example:"false"`
+	HideFavorites   bool `json:"hide_favorites" example:"false"`
+	HideFollowers   bool `json:"hide_followers" example:"false"`
+	HideFollowings  bool `json:"hide_followings" example:"false"`
+	HideTags        bool `json:"hide_tags" example:"false"`
+
+	Remark           string `json:"remark" example:"备注"`
+	WatermarkEnabled bool   `json:"watermark_enabled" example:"false"`
+}
+
 // ---------------------------------------------------------------------------
 // 认证 / 登录（请求 + 响应）
 // ---------------------------------------------------------------------------

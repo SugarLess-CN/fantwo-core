@@ -47,6 +47,7 @@
 | 24 | [T-45 认证身份类型体系](24-T45-认证身份类型体系.md) | 用户指定身份有多种（创作者/观测者/审核员/评论家/…）且会持续增加 → **类型做成 `certification_type` 表不写死代码**（幂等种子 5 种）。新增公开端点 `GET /user/certification/types`；申请校验从硬编码两值改为查表，新增 20032（身份已停用）/20033（缺材料）；`CertificationDto`/`CertificationBriefDto`/作者角标全带 `type_name`。顺带修审核入参注解（pass→status） | 2026-12-02 |
 | 25 | [T-46 水印改造](25-T46-水印改造.md) | 水印改为 **type(1=全屏平铺 / 2=九宫格单点) + location(1-9)** 双形态；绘制从手写 font.Drawer **换成第三方 `fogleman/gg`**（MIT，变换栈+锚点文字）。踩两坑：`gg.DrawStringAnchored` 的 ay 语义把基线推出画布（水印消失）、字体子集缺 `©®™`（重做子集）。配色改白描边+深主体以适配浅底 | 2026-12-02 |
 | 26 | [T-47 文章合集导航](26-T47-文章合集导航.md) | 文章详情/列表补 `collection`：所属作者合集 + current(index/sort) + navigation(prev/next 的 id/标题/封面)。语义对齐原仓库（只认作者本人合集、多合集取最新、导航只含已发布、sort ASC 阅读顺序、首末篇 omitempty）。整页固定 3 次查询无 N+1。顺带修 collections/collection_items 的 id 列 char(36)→varchar(36)（短 ID 空格填充隐患） | 2026-12-04 |
+| 27 | [T-48 用户详情公开配置](27-T48-用户详情公开配置.md) | `/user/{id}` 改为对所有人返回 `config`，但只含 11 字段（6 个 hide_* + remark + watermark_enabled + id/user_id/updated_at），**去掉佣金与通知偏好**。新增 UserPublicConfigDto + UserPublicDto（内嵌 UserDto 并遮蔽 config 键，login/profile 的完整 28 字段不受影响）。三视角真机 + 真值透传 + 线上验证 + Apifox schema:+2 | 2026-12-04 |
 
 ## 当前任务线：配置迁移到 DB
 

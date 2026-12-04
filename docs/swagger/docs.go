@@ -17490,7 +17490,7 @@ const docTemplate = `{
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/dto.UserDto"
+                                            "$ref": "#/definitions/dto.UserPublicDto"
                                         }
                                     }
                                 }
@@ -27321,6 +27321,215 @@ const docTemplate = `{
                     "allOf": [
                         {
                             "$ref": "#/definitions/dto.UserConfigDto"
+                        }
+                    ]
+                },
+                "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2026-11-25T10:00:00Z"
+                },
+                "description": {
+                    "type": "string",
+                    "example": "喜欢拍风景"
+                },
+                "email": {
+                    "type": "string",
+                    "example": "a***@example.com"
+                },
+                "equipped_decorations": {
+                    "description": "EquippedDecorations 佩戴中的装饰品，按 type 分组（avatar_frame / comment_bubble）。\n\n空时不传（不是 null、不是空对象）—— docs/21 §一 规则 ③。\n列表接口批量装配走「一次 IN 查询」，不做逐用户查询（见 service.attachUserDecorations）。",
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/dto.EquippedDecorationDto"
+                    }
+                },
+                "experience": {
+                    "type": "integer",
+                    "example": 430
+                },
+                "follower_count": {
+                    "type": "integer",
+                    "example": 128
+                },
+                "following_count": {
+                    "type": "integer",
+                    "example": 36
+                },
+                "gender": {
+                    "type": "string",
+                    "example": "FEMALE"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
+                },
+                "invite_count": {
+                    "type": "integer",
+                    "example": 0
+                },
+                "invite_earnings": {
+                    "type": "number",
+                    "example": 0
+                },
+                "is_followed": {
+                    "description": "IsFollowed 当前登录用户是否已关注此人。\n\n三个列表接口（GET /user、关注列表、粉丝列表）与详情都用它 —— 关注/粉丝列表\n的按钮原本全是「关注」态，用户点一次才准（交接单 §二.3）。\n值类型 bool（不 omitempty、不是 null）：未登录即 false，前端可直接判。\n看自己主页恒为 false（不能出现「关注自己」）。",
+                    "type": "boolean",
+                    "example": false
+                },
+                "is_member": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "level": {
+                    "type": "integer",
+                    "example": 5
+                },
+                "likes": {
+                    "type": "integer",
+                    "example": 512
+                },
+                "membership_end_date": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "membership_level": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "membership_level_name": {
+                    "type": "string",
+                    "example": "普通用户"
+                },
+                "membership_status": {
+                    "type": "string",
+                    "example": "INACTIVE"
+                },
+                "my_invite_code": {
+                    "type": "string",
+                    "example": "AB12CD"
+                },
+                "nick_id": {
+                    "description": "NickID 对外展示用的号码（**bigint 自增，从 10001 起**；唯一主键仍是 id）。\n\n是否可改 / 是否允许重名由**配置开关**决定（默认都关，见下）：\n  nick_id_allow_modify    false → 用户不能改，只能系统发号\n  nick_id_allow_duplicate false → 改号时查重，撞号 10005\n\n⚠️ 必须与 NickIDStr **成对使用**：\n  · NickID      number —— 方便前端直接比较/排序，但超过 2^53-1 会丢精度\n  · NickIDStr   string —— **精确值**，展示与回传一律用它\n只给 number 的话，前端 JSON.parse 那一刻精度就已经丢了，之后无法补救。\n老用户没有该值时输出 0 / \"\"（不是 null）。",
+                    "type": "integer",
+                    "example": 10001234
+                },
+                "nick_id_str": {
+                    "type": "string",
+                    "example": "10001234"
+                },
+                "nickname": {
+                    "description": "---- 字符串字段：值类型，空时 \"\"（不是 null、不是省略）----\n见 docs/21-JSON序列化规范.md §一。model 层保持 *string（数据库要区分 NULL），\n转换发生在 service.buildUserView → strOrEmpty()。",
+                    "type": "string",
+                    "example": "爱丽丝"
+                },
+                "phone": {
+                    "type": "string",
+                    "example": "138****8000"
+                },
+                "points": {
+                    "type": "integer",
+                    "example": 320
+                },
+                "roles": {
+                    "description": "---- 数组字段：去掉 omitempty，空时输出 []（不是省略、不是 null）----",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.RoleBriefDto"
+                    }
+                },
+                "status": {
+                    "type": "string",
+                    "example": "ACTIVE"
+                },
+                "username": {
+                    "type": "string",
+                    "example": "alice"
+                },
+                "wallet": {
+                    "type": "number",
+                    "example": 100.5
+                }
+            }
+        },
+        "dto.UserPublicConfigDto": {
+            "type": "object",
+            "properties": {
+                "hide_collections": {
+                    "description": "六个隐私开关：true = 该用户对访客隐藏这个板块。",
+                    "type": "boolean",
+                    "example": false
+                },
+                "hide_comments": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "hide_favorites": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "hide_followers": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "hide_followings": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "hide_tags": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "id": {
+                    "type": "string",
+                    "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
+                },
+                "remark": {
+                    "type": "string",
+                    "example": "备注"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "user_id": {
+                    "type": "string",
+                    "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
+                },
+                "watermark_enabled": {
+                    "type": "boolean",
+                    "example": false
+                }
+            }
+        },
+        "dto.UserPublicDto": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "example": "杭州"
+                },
+                "article_count": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "avatar": {
+                    "$ref": "#/definitions/dto.ImageDto"
+                },
+                "background": {
+                    "$ref": "#/definitions/dto.ImageDto"
+                },
+                "birth_date": {
+                    "description": "---- 时间字段：空时不传（时间没有\"空\"的自然表示，见规范 §一）----",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "1998-06-01T00:00:00Z"
+                },
+                "config": {
+                    "description": "Config 遮蔽内嵌 UserDto.Config —— 公开视图只给 10 字段。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.UserPublicConfigDto"
                         }
                     ]
                 },

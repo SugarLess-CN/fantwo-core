@@ -300,10 +300,14 @@ func (h *UserHandler) Create(c *gin.Context) {
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		id path string true "用户 ID" example(9f1d2e34-5678-4abc-9def-0123456789ab)
-//	@Success	200	{object}	dto.ResponseBody{data=dto.UserDto}
+//	@Success	200	{object}	dto.ResponseBody{data=dto.UserPublicDto}
 //	@Failure	404	{object}	dto.ResponseBody
 //	@ID			UserController_findOne
 //	@Router		/user/{id} [get]
+//
+// config 块是**公开 10 字段**（dto.UserPublicConfigDto）：6 个 hide_* 隐私开关 +
+// remark + watermark_enabled + id/user_id/updated_at。**不含佣金比例与通知偏好** ——
+// 那些只在 login / profile / GET /user/config 里给账号持有者本人。
 func (h *UserHandler) FindOne(c *gin.Context) {
 	view, e := h.svc.FindUser(c.Request.Context(), c.Param("id"), actorOf(c))
 	if e != nil {

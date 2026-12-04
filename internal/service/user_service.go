@@ -474,7 +474,7 @@ func (s *UserService) BindPhone(ctx context.Context, userID string, in BindPhone
 //
 // 详情类接口：带上 config（docs/28 §四：列表 N 个用户各带 28 字段配置会让响应体爆炸，
 // 所以只有详情填）。
-func (s *UserService) FindUser(ctx context.Context, id string, actor Actor) (*UserView, *errcode.Err) {
+func (s *UserService) FindUser(ctx context.Context, id string, actor Actor) (*dto.UserPublicDto, *errcode.Err) {
 	if e := s.d.ready(); e != nil {
 		return nil, e
 	}
@@ -487,20 +487,51 @@ func (s *UserService) FindUser(ctx context.Context, id string, actor Actor) (*Us
 	}
 	view := buildUserView(user, true, isMembershipActive(user), s.d.Cfg)
 	s.attachUserImages(ctx, view)
-	// ⚠️ 该端点是**公开**的（OptionalAuth，对齐原 JS 的 @NoAuth），所以敏感字段必须按「是不是自己」收：
-	//   · Config（佣金比例 / 隐私开关 / 通知偏好）—— 只有自己看自己才给；
-	//   · Wallet（真实余额）—— 只有自己看自己才给，他人一律 0。
-	// 原 NestJS 的 findOne 会把 config 一并返回（它那版是 @NoAuth 却也带 config，属原版缺陷），
-	// 我们恢复公开语义的同时收紧字段，不把缺陷一起复刻。
-	if actor.UserID != "" && actor.UserID == id {
-		view.Config = s.configOf(ctx, id)
-	} else {
+	// ⚠️ 该端点是**公开**的（OptionalAuth，对齐原 JS 的 @NoAuth）：
+	//   · Wallet（真实余额）—— 只有自己看自己才给，他人一律 0；
+	//   · Config —— **任何人都给，但只给公开 10 字段**（用户 2026-12-04 指定）。
+	//
+	// 改动前是「只有自己看自己才给完整 28 字段 config」，于是访客拿不到隐私开关，
+	// 无法判断该用户的收藏/评论/合集/粉丝/关注/标签页签要不要显示。
+	// 现在改为所有人可见 PublicConfig（6 个 hide_* + remark + watermark_enabled + id/user_id/updated_at），
+	// **佣金比例与通知偏好一律不返回**（那是账号持有者的私有经营数据）。
+	if actor.UserID == "" || actor.UserID != id {
 		view.Wallet = 0
 	}
 	// 佩戴装扮 + 关注态：单个用户各一次查询（详情页不讲究这点开销，
 	// 但复用批量装配保证两条路径的装配逻辑只有一份实现）。
 	s.attachListContext(ctx, []*UserView{view}, actor)
-	return view, nil
+
+	out := &dto.UserPublicDto{UserDto: *view}
+	// 内嵌的完整 Config 必须清掉，否则与外层遮蔽字段语义重复（虽然序列化被覆盖，
+	// 但留着会让后续维护者误以为完整配置也在这个响应里）。
+	out.UserDto.Config = nil
+	out.Config = s.publicConfigOf(ctx, id)
+	return out, nil
+}
+
+// publicConfigOf 组装他人可见的配置块（10 字段，无佣金/通知）。
+//
+// 读不到配置时返回 nil（整个 config 字段不传）—— 与 configOf 同口径，
+// 配置读取失败不该让用户详情接口整体失败。
+func (s *UserService) publicConfigOf(ctx context.Context, userID string) *dto.UserPublicConfigDto {
+	full := s.configOf(ctx, userID)
+	if full == nil {
+		return nil
+	}
+	return &dto.UserPublicConfigDto{
+		ID:               full.ID,
+		UserID:           full.UserID,
+		UpdatedAt:        full.UpdatedAt,
+		HideCollections:  full.HideCollections,
+		HideComments:     full.HideComments,
+		HideFavorites:    full.HideFavorites,
+		HideFollowers:    full.HideFollowers,
+		HideFollowings:   full.HideFollowings,
+		HideTags:         full.HideTags,
+		Remark:           full.Remark,
+		WatermarkEnabled: full.WatermarkEnabled,
+	}
 }
 
 // configOf 详情类响应用的配置块（失败返回 nil —— 配置读不到不该让资料接口整体失败）。
