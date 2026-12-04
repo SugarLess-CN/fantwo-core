@@ -58,6 +58,14 @@ type CollectionService struct {
 	repo *repository.CollectionRepository
 	arts *repository.ArticleRepository
 	log  *zap.Logger
+	// artSvc 完整的文章服务（2026-12-04 F-017）：合集条目要内嵌文章视图，
+	// 必须复用装配好的 ArticleService —— 它带 tags/cats/authors/thumbs/cfg。
+	//
+	// 为什么不能手工造：原实现在 buildArticleViewsFor 里 `&ArticleService{repo, log}`
+	// 只赋两个字段，而 BuildViews 还要用 s.tags / s.cats（当时无判空）
+	// → nil receiver panic → GET /collection/{id}/items 恒 500。
+	// nil 时回落到「只带 repo/log」的旧路径（BuildViews 已加判空，不会再崩）。
+	artSvc *ArticleService
 }
 
 // NewCollectionService 构造合集服务。
@@ -71,6 +79,9 @@ func NewCollectionService(
 	}
 	return &CollectionService{repo: repo, arts: arts, log: log}
 }
+
+// SetArticleService 注入完整文章服务（装配期调用），供合集条目内嵌文章视图复用。
+func (s *CollectionService) SetArticleService(a *ArticleService) { s.artSvc = a }
 
 // ErrCollectionNotFound 合集不存在。
 var ErrCollectionNotFound = errcode.ErrNotFound.WithKey(i18n.CollectionNotFound)
@@ -478,7 +489,7 @@ func (s *CollectionService) buildItemViews(ctx context.Context, items []model.Co
 	for _, it := range items {
 		ids = append(ids, it.ArticleID)
 	}
-	articleViews := s.buildArticleViewsFor(ctx, ids)
+	articleViews := s.buildArticleViewsFor(ctx, ids, actor)
 	byID := map[string]*ArticleView{}
 	for i := range articleViews {
 		byID[articleViews[i].ID] = &articleViews[i]
@@ -501,19 +512,25 @@ func (s *CollectionService) buildItemViews(ctx context.Context, items []model.Co
 }
 
 // buildArticleViewsFor 合集条目内嵌文章视图（轻量：不含正文）。
-func (s *CollectionService) buildArticleViewsFor(ctx context.Context, ids []string) []ArticleView {
+//
+// actor 必须透传（2026-12-04 F-017）：原实现写死 Actor{}，导致合集里的文章
+// is_liked / is_favorited / user_reaction / author.is_followed 全是访客态零值 ——
+// 用户在 /article 列表看到「已赞」，进合集却显示「未赞」。
+func (s *CollectionService) buildArticleViewsFor(ctx context.Context, ids []string, actor Actor) []ArticleView {
 	m, err := s.arts.FindByIDs(ctx, ids)
 	if err != nil {
 		s.log.Warn("批量查询合集文章失败", zap.Error(err))
 		return nil
 	}
 	rows := articleListFromMap(m, ids)
-	// 复用 ArticleService 的视图组装能力（保持字段一致）
-	svc := &ArticleService{
-		repo: s.arts,
-		log:  s.log,
+	// 复用**装配好的** ArticleService（2026-12-04 F-017）：它带 tags/cats/authors/
+	// thumbs/cfg，字段与 /article 列表完全一致。未注入时才回落最小构造
+	// （BuildViews 已对 tags/cats 判空，不会再 panic，只是不内嵌标签与分类）。
+	svc := s.artSvc
+	if svc == nil {
+		svc = &ArticleService{repo: s.arts, log: s.log}
 	}
-	return svc.BuildViews(ctx, rows, Actor{}, false)
+	return svc.BuildViews(ctx, rows, actor, false)
 }
 
 // toCollectionView 实体转视图。

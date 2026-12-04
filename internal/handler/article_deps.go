@@ -57,6 +57,9 @@ func NewContentHandlers(db *gorm.DB, log *zap.Logger) *ContentHandlers {
 	tagSvc := service.NewTagService(tagRepo, articleRepo, log)
 	categorySvc := service.NewCategoryService(categoryRepo, log)
 	collectionSvc := service.NewCollectionService(collectionRepo, articleRepo, log)
+	// 合集条目内嵌文章视图必须复用完整 articleSvc（F-017）：
+	// 否则 BuildViews 拿不到 tags/cats，历史上直接 nil panic → 接口 500。
+	collectionSvc.SetArticleService(articleSvc)
 
 	// 注册内容域跨域事件订阅（report.handled 删内容 / 审核状态回写）。
 	// DB 为 nil 时内部直接跳过；sync.Once 保证装配多次也只注册一次。

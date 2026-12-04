@@ -22,6 +22,7 @@
 | F-014 | [转换器丢请求体](F-014-转换器丢请求体.md) | `swagger2_to_oas3` 要求 consumes 含 application/json 才出 requestBody，35 个操作没写 `@Accept json` → 请求体整个消失（旧产物 requestBody=0）；formData 从未转 multipart → 上传无法传文件；参数 type 留在顶层 + 路径参数缺失 = 非法 OAS3。修：三处根因 + 新增 `scripts/gen-openapi.py` 固化链路（requestBody 0→119、paths 248/322→260/334） | P1 | 2026-11-28 | ✅ 已修复 |
 | F-015 | [后端只有原生WS而App用socket.io](F-015-后端只有原生WS而App用socket.io.md) | App 连 `/socket.io/?EIO=4`（socket.io v4），Go 侧只有原生 WebSocket，线协议不同 → 握手必 404 → 私信发不出去、会话列表恒空。修：引入 `zishang520/socket.io` v3（MIT），新增 `SIOGateway` 复用同一套 Auth/Dispatch/Presence，抽 `MsgEmitter` 让业务代码零改动，双协议推送。真 socket.io 客户端端到端 12/12。**追加**：接 Redis adapter 支持多实例（rdb=nil 退化为单实例），并修 adapter 默认 msgpack 导致跨实例载荷变 PascalCase 的坑 | P0 | 2026-12-02 | ✅ 已修复 |
 | F-016 | [作者 is_followed 恒为 false](F-016-作者关注态恒为false.md) | `AuthorBrief.IsFollowed` 只有声明、全仓零赋值 → 关注后内容流 `author.is_followed` 恒 false。新增 `UserRepo.FollowingSet` 批量查询 + `ResolveAuthors` 加 `viewerID` 参数。7 场景真机验证 | 2026-12-02 |
+| F-017 | [合集内文章列表恒 500](F-017-合集内文章列表恒500.md) | `CollectionService.buildArticleViewsFor` 手工造 `&ArticleService{repo,log}` 只赋 2 个依赖，而 `BuildViews` 访问 `s.tags`/`s.cats` 无判空 → nil receiver panic（栈顶 `CategoryRepository.FindByIDs(0x0,...)`）。改为复用装配好的 articleSvc（指针共享，thumbs/cfg 自动生效）+ BuildViews 两处判空 + actor 透传（修合集内 is_liked 恒 false）。线上实测 200，分类/封面/缩略图/访客态全部正常 | 2026-12-04 |
 
 ---
 

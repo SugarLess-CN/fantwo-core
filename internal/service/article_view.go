@@ -61,7 +61,10 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 		}
 	}
 	tagEntity := map[string]model.Tag{}
-	if len(allTagIDs) > 0 {
+	// s.tags 判空（2026-12-04 F-017）：BuildViews 被多处复用，调用方若漏注入
+	// tags 仓储，这里会 nil receiver panic → 整个接口 500。降级为「标签不内嵌」，
+	// 文章主体照常返回 —— 与 authors/thumbs 的 nil 安全口径一致。
+	if s.tags != nil && len(allTagIDs) > 0 {
 		if tags, err := s.tags.FindByIDs(ctx, allTagIDs); err == nil {
 			for _, t := range tags {
 				tagEntity[t.ID] = t
@@ -71,7 +74,8 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 
 	// 分类
 	catEntity := map[string]model.Category{}
-	if len(catIDs) > 0 {
+	// s.cats 判空（同上）：合集条目视图曾因此 panic，见 F-017。
+	if s.cats != nil && len(catIDs) > 0 {
 		if cats, err := s.cats.FindByIDs(ctx, catIDs); err == nil {
 			for _, c := range cats {
 				catEntity[c.ID] = c
