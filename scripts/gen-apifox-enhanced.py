@@ -691,7 +691,52 @@ def swagger2_to_oas3(d):
     # 不改写的后果：OAS3 文档里 #/definitions/ 路径不存在 → Apifox 解析不到 →
     # 静默降级成 {"type":"object","properties":{}} 空对象，且导入日志仍 100% 成功。
     _rewrite_refs(o3)
+    # 全局 header 去重（用户 2026-12-04 铁律）：必须在 return 前、_rewrite_refs 之后。
+    strip_global_headers(o3)
     return o3
+
+
+# GLOBAL_HEADERS 已在 Apifox **全局 header** 配置，逐接口再声明就是重复（用户 2026-12-04 铁律）。
+#
+# 为什么要在转换器里硬过滤，而不是只删源码注解：
+#   ① 源码注解可能被人再加回来（历史上 auth.go/oauth.go 有 6 处）；
+#   ② Apifox 侧还有历史残留的 Device-Name / Device-Type —— 本地 spec 根本没有这两个，
+#      是早期导入进去的，只有让每次导入都产出「不含这些 header」的 spec 才能覆盖掉。
+# 大小写不敏感匹配：did / Did / DID / device-id / Device-Id / X-Device-Id 一律剔除。
+GLOBAL_HEADERS = {
+    "did", "device-id", "x-device-id", "device-name", "device-type",
+    "authorization",
+}
+
+
+def strip_global_headers(o3):
+    """剔除所有 operation 里与全局 header 重复的参数（就地修改，返回剔除计数）。
+
+    只动 in == "header" 的项；path / query / body 参数一律不碰。
+    """
+    removed = 0
+    for path, item in (o3.get("paths") or {}).items():
+        if not isinstance(item, dict):
+            continue
+        for method, op in item.items():
+            if not isinstance(op, dict):
+                continue
+            params = op.get("parameters")
+            if not isinstance(params, list):
+                continue
+            kept = []
+            for prm in params:
+                if (isinstance(prm, dict) and prm.get("in") == "header"
+                        and str(prm.get("name", "")).lower() in GLOBAL_HEADERS):
+                    removed += 1
+                    continue
+                kept.append(prm)
+            if kept:
+                op["parameters"] = kept
+            else:
+                # 空数组不如不传（OAS3 允许省略 parameters）
+                op.pop("parameters", None)
+    return removed
 
 
 def _rewrite_refs(node):

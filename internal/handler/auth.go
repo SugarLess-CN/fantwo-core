@@ -38,7 +38,6 @@ type loginRequest struct {
 //	@Tags			用户认证
 //	@Accept			json
 //	@Produce		json
-//	@Param		Device-Id header string false "设备标识，缺省 default" example(uuid-1)
 //	@Param			body body dto.LoginRequest	true	"登录参数"
 //	@Success		200			{object}	dto.ResponseBody{data=dto.LoginResultDto}
 //	@Failure		401			{object}	dto.ResponseBody
@@ -67,7 +66,6 @@ func (h *AuthHandler) Login(c *gin.Context) {
 //	@Tags			用户认证
 //	@Accept			json
 //	@Produce		json
-//	@Param			device-id header string true "设备标识（与登录同口径，缺省 20016）" example(device-abc123)
 //	@Param			body body dto.RegisterRequest	true	"registerRequest{username,nickname,password,email,phone,invite_code,verification_code}"
 //	@Success		200		{object}	dto.ResponseBody{data=dto.LoginResultDto}
 //	@Failure		409		{object}	dto.ResponseBody
@@ -104,7 +102,6 @@ func (h *AuthHandler) Register(c *gin.Context) {
 //	@Tags			用户认证
 //	@Accept			json
 //	@Produce		json
-//	@Param		Device-Id header string true "设备标识" example(uuid-1)
 //	@Param			body body dto.RefreshTokenRequest	true	"刷新令牌请求体"
 //	@Success		200			{object}	dto.ResponseBody{data=dto.RefreshTokenResultDto}
 //	@Failure		401			{object}	dto.ResponseBody
@@ -335,7 +332,6 @@ func deviceIDOf(c *gin.Context) string {
 //	@Produce	json
 //	@Success	200	{object}	dto.ResponseBody{data=dto.OAuthURLDto}
 //	@ID			UserController_getGithubOAuthUrl
-//	@Param			did header string true "设备标识（**必填**，请求头 `did`，最长 128 字节）。OAuth 回调是浏览器 302 跳转、前端加不了自定义 header，所以必须在这一步随 state 存下，回调时后端取回用于签发双 token（refresh_token 与设备绑定）。缺失返回 20016 auth.device_id_required" example(dev-abc123)
 //	@Router		/user/oauth/github/url [get]
 func (h *AuthHandler) GithubURL(c *gin.Context) {
 	out, e := h.svc.GithubAuthURL(c.Request.Context(), deviceIDOf(c))

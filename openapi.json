@@ -103394,20 +103394,9 @@
           },
           "description": "登录参数"
         },
-        "parameters": [
-          {
-            "name": "Device-Id",
-            "in": "header",
-            "description": "设备标识，缺省 default",
-            "schema": {
-              "type": "string",
-              "example": "uuid-1"
-            },
-            "example": "uuid-1"
-          }
-        ],
         "description": "",
         "deprecated": false,
+        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -106298,21 +106287,9 @@
             }
           }
         },
-        "parameters": [
-          {
-            "name": "did",
-            "in": "header",
-            "description": "设备标识（**必填**，请求头 `did`，最长 128 字节）。OAuth 回调是浏览器 302 跳转、前端加不了自定义 header，所以必须在这一步随 state 存下，回调时后端取回用于签发双 token（refresh_token 与设备绑定）。缺失返回 20016 auth.device_id_required",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "dev-abc123"
-            },
-            "example": "dev-abc123"
-          }
-        ],
         "description": "",
         "deprecated": false,
+        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -107575,21 +107552,9 @@
             }
           }
         },
-        "parameters": [
-          {
-            "name": "did",
-            "in": "header",
-            "description": "设备标识（**必填**，请求头 `did`，最长 128 字节）。OAuth 回调是浏览器 302 跳转、前端加不了自定义 header，所以必须在这一步随 state 存下，回调时后端取回用于签发双 token（refresh_token 与设备绑定）。缺失返回 20016 auth.device_id_required",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "dev-abc123"
-            },
-            "example": "dev-abc123"
-          }
-        ],
         "description": "",
         "deprecated": false,
+        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -108852,21 +108817,9 @@
             }
           }
         },
-        "parameters": [
-          {
-            "name": "did",
-            "in": "header",
-            "description": "设备标识（**必填**，请求头 `did`，最长 128 字节）。OAuth 回调是浏览器 302 跳转、前端加不了自定义 header，所以必须在这一步随 state 存下，回调时后端取回用于签发双 token（refresh_token 与设备绑定）。缺失返回 20016 auth.device_id_required",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "dev-abc123"
-            },
-            "example": "dev-abc123"
-          }
-        ],
         "description": "",
         "deprecated": false,
+        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -112161,21 +112114,9 @@
           },
           "description": "刷新令牌请求体"
         },
-        "parameters": [
-          {
-            "name": "Device-Id",
-            "in": "header",
-            "description": "设备标识",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "uuid-1"
-            },
-            "example": "uuid-1"
-          }
-        ],
         "description": "",
         "deprecated": false,
+        "parameters": [],
         "security": [
           {
             "BearerAuth": []
@@ -112450,21 +112391,9 @@
           },
           "description": "registerRequest{username,nickname,password,email,phone,invite_code,verification_code}"
         },
-        "parameters": [
-          {
-            "name": "device-id",
-            "in": "header",
-            "description": "设备标识（与登录同口径，缺省 20016）",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "example": "device-abc123"
-            },
-            "example": "device-abc123"
-          }
-        ],
         "description": "",
         "deprecated": false,
+        "parameters": [],
         "security": [
           {
             "BearerAuth": []
