@@ -18336,6 +18336,70 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.ArticleCollectionDto": {
+            "type": "object",
+            "properties": {
+                "avatar": {
+                    "description": "Avatar / Cover 图片对象（origin + 三档缩略图，与全站图片口径一致）。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ImageDto"
+                        }
+                    ]
+                },
+                "cover": {
+                    "$ref": "#/definitions/dto.ImageDto"
+                },
+                "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "current": {
+                    "description": "Current 当前文章在合集中的位置。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.CollectionCurrentDto"
+                        }
+                    ]
+                },
+                "description": {
+                    "type": "string",
+                    "example": "从入门到进阶"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
+                },
+                "is_public": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "item_count": {
+                    "type": "integer",
+                    "example": 15
+                },
+                "name": {
+                    "type": "string",
+                    "example": "摄影教程系列"
+                },
+                "navigation": {
+                    "description": "Navigation 上一篇 / 下一篇（首篇时 prev 不传，末篇时 next 不传）。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.CollectionNavigationDto"
+                        }
+                    ]
+                },
+                "updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "views": {
+                    "type": "integer",
+                    "example": 100
+                }
+            }
+        },
         "dto.ArticleCollectionInfoDto": {
             "type": "object",
             "properties": {
@@ -18429,6 +18493,14 @@ const docTemplate = `{
                 "category_id": {
                     "type": "string",
                     "example": "2b3c4d5e-0000-4f60-9bac-000000000002"
+                },
+                "collection": {
+                    "description": "Collection 合集导航（2026-12-03 用户指定）：当前文章所属的作者合集 + 上一篇/下一篇。\n\n仅当文章被**作者本人**收进某个合集时才有值；否则整个字段不传（omitempty）。\n列表页与详情页共用同一结构（BuildViews 批量填充，无 N+1）。",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/dto.ArticleCollectionDto"
+                        }
+                    ]
                 },
                 "comment_count": {
                     "type": "integer",
@@ -19609,6 +19681,29 @@ const docTemplate = `{
                 }
             }
         },
+        "dto.CollectionCurrentDto": {
+            "type": "object",
+            "properties": {
+                "article_id": {
+                    "type": "string",
+                    "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
+                },
+                "index": {
+                    "description": "Index 1-based 序号（第几篇）。找不到时为 0。",
+                    "type": "integer",
+                    "example": 3
+                },
+                "item_id": {
+                    "description": "ItemID collection_items 行 ID（不是文章 ID）。",
+                    "type": "string",
+                    "example": "5c6d7e8f-0000-4a1b-9c2d-000000000003"
+                },
+                "sort": {
+                    "type": "integer",
+                    "example": 2
+                }
+            }
+        },
         "dto.CollectionDetailDto": {
             "type": "object",
             "properties": {
@@ -19757,6 +19852,42 @@ const docTemplate = `{
                 "sort": {
                     "type": "integer",
                     "example": 3
+                }
+            }
+        },
+        "dto.CollectionNavItemDto": {
+            "type": "object",
+            "properties": {
+                "article_id": {
+                    "type": "string",
+                    "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
+                },
+                "cover": {
+                    "$ref": "#/definitions/dto.ImageDto"
+                },
+                "index": {
+                    "description": "Index 1-based 序号（与 current.index 同口径）。",
+                    "type": "integer",
+                    "example": 4
+                },
+                "item_id": {
+                    "type": "string",
+                    "example": "5c6d7e8f-0000-4a1b-9c2d-000000000003"
+                },
+                "title": {
+                    "type": "string",
+                    "example": "第二篇：构图基础"
+                }
+            }
+        },
+        "dto.CollectionNavigationDto": {
+            "type": "object",
+            "properties": {
+                "next": {
+                    "$ref": "#/definitions/dto.CollectionNavItemDto"
+                },
+                "prev": {
+                    "$ref": "#/definitions/dto.CollectionNavItemDto"
                 }
             }
         },

@@ -94,6 +94,9 @@ type ArticleService struct {
 	cfg ConfigReader
 	// thumbs 缩略图批量解析器（2026-12-02）：cover / images 的缩略图集合。nil 安全。
 	thumbs *ImageResolver
+	// collections 合集仓储（2026-12-03）：文章详情的合集导航（上下篇）。nil 安全 ——
+	// 未注入时 collection 字段整个不传，不影响文章主流程。
+	collections *repository.CollectionRepository
 }
 
 // NewArticleService 构造文章服务。
@@ -135,6 +138,11 @@ func (s *ArticleService) SetConfigReader(c ConfigReader) { s.cfg = c }
 
 // SetImageResolver 注入缩略图解析器（2026-12-02）：cover / images 带四档缩略图。
 func (s *ArticleService) SetImageResolver(r *ImageResolver) { s.thumbs = r }
+
+// SetCollectionRepository 注入合集仓储（2026-12-03）：文章带合集导航（上下篇）。
+func (s *ArticleService) SetCollectionRepository(r *repository.CollectionRepository) {
+	s.collections = r
+}
 
 // ErrArticleNotFound 文章不存在。
 var ErrArticleNotFound = errcode.ErrNotFound.WithKey(i18n.ArticleNotFound)

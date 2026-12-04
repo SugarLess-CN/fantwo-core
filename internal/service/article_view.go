@@ -187,6 +187,8 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 	}
 	// 缩略图：所有 cover + images 收齐后**一次批量查询**（禁止在循环里逐图查）。
 	s.attachImages(ctx, out)
+	// 合集导航：整页固定 3 次查询（2026-12-03 用户指定，列表与详情共用）。
+	s.attachCollections(ctx, out)
 	return out
 }
 

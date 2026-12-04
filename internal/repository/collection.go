@@ -191,3 +191,133 @@ func (r *CollectionRepository) NextItemSort(ctx context.Context, collectionID st
 		Select("COALESCE(MAX(sort),0)").Scan(&max).Error
 	return max + 1, err
 }
+
+// ---------- 文章详情的合集导航（2026-12-03 用户指定） ----------
+
+// AuthorCollectionItem 查「文章作者自己创建的、包含该文章的」最新合集项。
+//
+// 对齐原仓库 article.service.ts:1224：
+//
+//	where: { articleId, userId: author.id }, order: { createdAt: DESC }
+//
+// 为什么限定 userId = 作者：别人把这篇文章收进自己的收藏夹，
+// 不应该让文章详情页出现那个人的合集导航 —— 导航是作者对自己作品的编排。
+// 查不到返回 (nil, nil)（文章不在任何作者合集里，属正常情况）。
+func (r *CollectionRepository) AuthorCollectionItem(ctx context.Context, articleID, authorID string) (*model.CollectionItem, error) {
+	if articleID == "" || authorID == "" {
+		return nil, nil
+	}
+	var it model.CollectionItem
+	err := r.db.WithContext(ctx).
+		Where("article_id = ? AND user_id = ?", articleID, authorID).
+		Order("created_at DESC").First(&it).Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &it, nil
+}
+
+// CollectionNavItem 合集导航项（只取导航所需字段，不加载文章正文）。
+//
+// 对齐原仓库的 select 列表：item.id / item.articleId / item.sort / item.createdAt
+// + article.id / article.title / article.cover / article.status。
+type CollectionNavItem struct {
+	ItemID    string `gorm:"column:item_id"`
+	ArticleID string `gorm:"column:article_id"`
+	Sort      int    `gorm:"column:sort"`
+	Title     string `gorm:"column:title"`
+	Cover     string `gorm:"column:cover"`
+	Status    string `gorm:"column:status"`
+}
+
+// PublishedNavItems 取合集内**已发布**文章的导航项，按 sort ASC, created_at DESC。
+//
+// ⚠️ 排序与 ListItems（sort DESC）**相反** —— 这是有意的：
+// 列表页展示用 DESC（新加的在前），而上下篇导航用 ASC（阅读顺序，第 1 篇 → 第 N 篇），
+// 对齐原仓库 article.service.ts:1253 `.orderBy("item.sort", "ASC")`。
+//
+// JOIN articles 过滤 status='PUBLISHED'：草稿/待审核的文章不出现在导航里，
+// 否则读者点「下一篇」会跳到 403。
+func (r *CollectionRepository) PublishedNavItems(ctx context.Context, collectionID string) ([]CollectionNavItem, error) {
+	var rows []CollectionNavItem
+	err := r.db.WithContext(ctx).
+		Table("collection_items AS ci").
+		Select("ci.id AS item_id, ci.article_id AS article_id, ci.sort AS sort, a.title AS title, a.cover AS cover, a.status AS status").
+		Joins("JOIN articles AS a ON a.id = ci.article_id AND a.deleted_at = 0").
+		Where("ci.collection_id = ? AND ci.deleted_at = 0 AND a.status = ?", collectionID, model.ArticleStatusPublished).
+		Order("ci.sort ASC, ci.created_at DESC").
+		Scan(&rows).Error
+	return rows, err
+}
+
+// AuthorCollectionItemRow 批量查询的行（带 article_id / user_id 用于归组）。
+type AuthorCollectionItemRow struct {
+	model.CollectionItem
+}
+
+// AuthorCollectionItemsBatch 批量查「各文章作者自己的、包含该文章的」最新合集项。
+//
+// 为什么批量：列表页一页 20 篇，逐篇调 AuthorCollectionItem 是 20 次 SQL。
+// 这里一次 IN 查询拿回所有候选行，按 created_at DESC 排序后在内存里
+// 对每个 (article_id, user_id) 只保留第一条（= 最新），与单条版语义一致。
+//
+// pairs 是 (articleID, authorID) 组合；authorID 为空的文章直接跳过。
+func (r *CollectionRepository) AuthorCollectionItemsBatch(ctx context.Context, articleIDs []string) ([]model.CollectionItem, error) {
+	if len(articleIDs) == 0 {
+		return nil, nil
+	}
+	var rows []model.CollectionItem
+	err := r.db.WithContext(ctx).
+		Where("article_id IN ?", articleIDs).
+		Order("created_at DESC").Find(&rows).Error
+	return rows, err
+}
+
+// ByIDs 批量取合集（一次 IN 查询）。返回 map[collectionID]model.Collection。
+func (r *CollectionRepository) ByIDs(ctx context.Context, ids []string) (map[string]model.Collection, error) {
+	out := make(map[string]model.Collection, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	var rows []model.Collection
+	if err := r.db.WithContext(ctx).Where("id IN ?", ids).Find(&rows).Error; err != nil {
+		return out, err
+	}
+	for _, c := range rows {
+		out[c.ID] = c
+	}
+	return out, nil
+}
+
+// PublishedNavItemsBatch 批量取多个合集的已发布导航项。
+//
+// 返回 map[collectionID][]CollectionNavItem，每个合集内按 sort ASC, created_at DESC。
+// 一次 IN 查询 + JOIN，避免「每篇文章查一次合集项」的 N+1。
+func (r *CollectionRepository) PublishedNavItemsBatch(ctx context.Context, collectionIDs []string) (map[string][]CollectionNavItem, error) {
+	out := make(map[string][]CollectionNavItem, len(collectionIDs))
+	if len(collectionIDs) == 0 {
+		return out, nil
+	}
+	type row struct {
+		CollectionID string `gorm:"column:collection_id"`
+		CollectionNavItem
+	}
+	var rows []row
+	err := r.db.WithContext(ctx).
+		Table("collection_items AS ci").
+		Select("ci.collection_id AS collection_id, ci.id AS item_id, ci.article_id AS article_id, ci.sort AS sort, a.title AS title, a.cover AS cover, a.status AS status").
+		Joins("JOIN articles AS a ON a.id = ci.article_id AND a.deleted_at = 0").
+		Where("ci.collection_id IN ? AND ci.deleted_at = 0 AND a.status = ?", collectionIDs, model.ArticleStatusPublished).
+		Order("ci.collection_id ASC, ci.sort ASC, ci.created_at DESC").
+		Scan(&rows).Error
+	if err != nil {
+		return out, err
+	}
+	for _, rw := range rows {
+		out[rw.CollectionID] = append(out[rw.CollectionID], rw.CollectionNavItem)
+	}
+	return out, nil
+}

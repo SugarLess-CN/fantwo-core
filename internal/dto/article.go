@@ -14,6 +14,58 @@ import "time"
 // 嵌套子结构（文章 / 评论共用）
 // ---------------------------------------------------------------------------
 
+// ArticleCollectionDto 文章详情的合集信息（含上下篇导航）。
+//
+// 对齐原仓库 article.service.ts:1267 的 (processedArticle as any).collection 结构，
+// 字段名按全站口径转 snake_case。
+type ArticleCollectionDto struct {
+	ID          string `json:"id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
+	Name        string `json:"name" example:"摄影教程系列"`
+	Description string `json:"description" example:"从入门到进阶"`
+	// Avatar / Cover 图片对象（origin + 三档缩略图，与全站图片口径一致）。
+	Avatar    ImageDto `json:"avatar"`
+	Cover     ImageDto `json:"cover"`
+	IsPublic  bool     `json:"is_public" example:"true"`
+	ItemCount int      `json:"item_count" example:"15"`
+	Views     int      `json:"views" example:"100"`
+	CreatedAt string   `json:"created_at" format:"date-time"`
+	UpdatedAt string   `json:"updated_at" format:"date-time"`
+
+	// Current 当前文章在合集中的位置。
+	Current CollectionCurrentDto `json:"current"`
+	// Navigation 上一篇 / 下一篇（首篇时 prev 不传，末篇时 next 不传）。
+	Navigation CollectionNavigationDto `json:"navigation"`
+}
+
+// CollectionCurrentDto 当前文章在合集内的定位。
+type CollectionCurrentDto struct {
+	// ItemID collection_items 行 ID（不是文章 ID）。
+	ItemID    string `json:"item_id" example:"5c6d7e8f-0000-4a1b-9c2d-000000000003"`
+	ArticleID string `json:"article_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
+	// Index 1-based 序号（第几篇）。找不到时为 0。
+	Index int `json:"index" example:"3"`
+	Sort  int `json:"sort" example:"2"`
+}
+
+// CollectionNavigationDto 上下篇导航。
+//
+// prev / next 是指针 + omitempty：首篇没有上一篇、末篇没有下一篇时**整个字段不传**
+// （docs/21 对象规则），前端用 `if (collection.navigation.next)` 判断即可。
+type CollectionNavigationDto struct {
+	Prev *CollectionNavItemDto `json:"prev,omitempty"`
+	Next *CollectionNavItemDto `json:"next,omitempty"`
+}
+
+// CollectionNavItemDto 导航项（只含跳转与展示所需的最小字段，不带正文）。
+type CollectionNavItemDto struct {
+	ItemID    string   `json:"item_id" example:"5c6d7e8f-0000-4a1b-9c2d-000000000003"`
+	ArticleID string   `json:"article_id" example:"64b59ed4-1a2b-4c3d-8e9f-0123456789ab"`
+	Title     string   `json:"title" example:"第二篇：构图基础"`
+	Cover     ImageDto `json:"cover"`
+	// Index 1-based 序号（与 current.index 同口径）。
+	Index int `json:"index" example:"4"`
+}
+
 // AuthorDto 作者信息（2026-12-02 用户指定：**以 user 为基础重新设计的独立模型**）。
 //
 // 为什么不用 dto.UserDto：作者嵌在文章列表 / 评论区里，一页几十份；
@@ -168,7 +220,12 @@ type ArticleDto struct {
 	CategoryID string            `json:"category_id" example:"2b3c4d5e-0000-4f60-9bac-000000000002"`
 	Category   *CategoryBriefDto `json:"category,omitempty"`
 	Tags       []TagBriefDto     `json:"tags"`
-	ActivityID string            `json:"activity_id" example:""`
+	// Collection 合集导航（2026-12-03 用户指定）：当前文章所属的作者合集 + 上一篇/下一篇。
+	//
+	// 仅当文章被**作者本人**收进某个合集时才有值；否则整个字段不传（omitempty）。
+	// 列表页与详情页共用同一结构（BuildViews 批量填充，无 N+1）。
+	Collection *ArticleCollectionDto `json:"collection,omitempty"`
+	ActivityID string                `json:"activity_id" example:""`
 
 	AllowReprint bool `json:"allow_reprint" example:"false"`
 

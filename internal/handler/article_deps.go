@@ -125,6 +125,16 @@ func (cs *ContentHandlers) BindImageResolver(r *service.ImageResolver) {
 	}
 }
 
+// BindCollectionRepository 注入合集仓储（2026-12-03）：文章带合集导航（上下篇）。
+func (cs *ContentHandlers) BindCollectionRepository(r *repository.CollectionRepository) {
+	if cs == nil || r == nil {
+		return
+	}
+	if cs.Article != nil && cs.Article.svc != nil {
+		cs.Article.svc.SetCollectionRepository(r)
+	}
+}
+
 // 注入后：文章「请求发布」会落 PENDING 并提交审核、评论创建后立即提交审核；
 // 审核结果经 article.status.changed / comment.status.changed 事件回写（content_events.go）。
 func (cs *ContentHandlers) BindAudit(auditor *service.AuditService) {

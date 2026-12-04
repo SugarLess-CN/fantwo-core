@@ -317,6 +317,22 @@ def _build_200_example(path, method, schema):
                                          "username": "testuser1", "nickname": "测试用户",
                                          "avatar": _img("https://cdn.example.com/a.png")},
                               "likes": 5, "views": 128, "comment_count": 3,
+                              "collection": {
+                                  "id": "col-1", "name": "摄影教程系列",
+                                  "description": "从入门到进阶",
+                                  "avatar": _img(), "cover": _img("https://cdn.example.com/col.png"),
+                                  "is_public": True, "item_count": 15, "views": 100,
+                                  "created_at": now, "updated_at": now,
+                                  "current": {"item_id": "ci-2", "article_id": "4be83182", "index": 2, "sort": 2},
+                                  "navigation": {
+                                      "prev": {"item_id": "ci-1", "article_id": "art-prev",
+                                               "title": "第一篇：器材选择",
+                                               "cover": _img("https://cdn.example.com/p.jpg"), "index": 1},
+                                      "next": {"item_id": "ci-3", "article_id": "art-next",
+                                               "title": "第三篇：后期处理",
+                                               "cover": _img("https://cdn.example.com/n.jpg"), "index": 3},
+                                  },
+                              },
                               "created_at": now}],
                     "meta": dict(meta10)}
         if 'comment' in pp:

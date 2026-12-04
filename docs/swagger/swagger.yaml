@@ -221,6 +221,47 @@ definitions:
         example: 64b59ed4-1a2b-4c3d-8e9f-0123456789ab
         type: string
     type: object
+  dto.ArticleCollectionDto:
+    properties:
+      avatar:
+        allOf:
+        - $ref: '#/definitions/dto.ImageDto'
+        description: Avatar / Cover 图片对象（origin + 三档缩略图，与全站图片口径一致）。
+      cover:
+        $ref: '#/definitions/dto.ImageDto'
+      created_at:
+        format: date-time
+        type: string
+      current:
+        allOf:
+        - $ref: '#/definitions/dto.CollectionCurrentDto'
+        description: Current 当前文章在合集中的位置。
+      description:
+        example: 从入门到进阶
+        type: string
+      id:
+        example: 64b59ed4-1a2b-4c3d-8e9f-0123456789ab
+        type: string
+      is_public:
+        example: true
+        type: boolean
+      item_count:
+        example: 15
+        type: integer
+      name:
+        example: 摄影教程系列
+        type: string
+      navigation:
+        allOf:
+        - $ref: '#/definitions/dto.CollectionNavigationDto'
+        description: Navigation 上一篇 / 下一篇（首篇时 prev 不传，末篇时 next 不传）。
+      updated_at:
+        format: date-time
+        type: string
+      views:
+        example: 100
+        type: integer
+    type: object
   dto.ArticleCollectionInfoDto:
     properties:
       article_id:
@@ -291,6 +332,14 @@ definitions:
       category_id:
         example: 2b3c4d5e-0000-4f60-9bac-000000000002
         type: string
+      collection:
+        allOf:
+        - $ref: '#/definitions/dto.ArticleCollectionDto'
+        description: |-
+          Collection 合集导航（2026-12-03 用户指定）：当前文章所属的作者合集 + 上一篇/下一篇。
+
+          仅当文章被**作者本人**收进某个合集时才有值；否则整个字段不传（omitempty）。
+          列表页与详情页共用同一结构（BuildViews 批量填充，无 N+1）。
       comment_count:
         example: 0
         type: integer
@@ -1154,6 +1203,23 @@ definitions:
         example: true
         type: boolean
     type: object
+  dto.CollectionCurrentDto:
+    properties:
+      article_id:
+        example: 64b59ed4-1a2b-4c3d-8e9f-0123456789ab
+        type: string
+      index:
+        description: Index 1-based 序号（第几篇）。找不到时为 0。
+        example: 3
+        type: integer
+      item_id:
+        description: ItemID collection_items 行 ID（不是文章 ID）。
+        example: 5c6d7e8f-0000-4a1b-9c2d-000000000003
+        type: string
+      sort:
+        example: 2
+        type: integer
+    type: object
   dto.CollectionDetailDto:
     properties:
       avatar:
@@ -1270,6 +1336,31 @@ definitions:
       sort:
         example: 3
         type: integer
+    type: object
+  dto.CollectionNavItemDto:
+    properties:
+      article_id:
+        example: 64b59ed4-1a2b-4c3d-8e9f-0123456789ab
+        type: string
+      cover:
+        $ref: '#/definitions/dto.ImageDto'
+      index:
+        description: Index 1-based 序号（与 current.index 同口径）。
+        example: 4
+        type: integer
+      item_id:
+        example: 5c6d7e8f-0000-4a1b-9c2d-000000000003
+        type: string
+      title:
+        example: 第二篇：构图基础
+        type: string
+    type: object
+  dto.CollectionNavigationDto:
+    properties:
+      next:
+        $ref: '#/definitions/dto.CollectionNavItemDto'
+      prev:
+        $ref: '#/definitions/dto.CollectionNavItemDto'
     type: object
   dto.CollectionReorderResultDto:
     properties:
