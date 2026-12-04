@@ -125,9 +125,18 @@ func (s *ArticleService) Favorite(ctx context.Context, articleID string, actor A
 		s.log.Error("查询收藏失败", zap.Error(err))
 		return nil, errcode.ErrInternal
 	}
-	if err := s.repo.CreateFavorite(ctx, &model.ArticleFavorite{UserID: actor.UserID, ArticleID: articleID}); err != nil {
-		s.log.Error("写入收藏失败", zap.Error(err))
+	// 复活软删旧行优先（F-018）：部分唯一索引已解决冲突，但不复活会让
+	// 每轮「收藏→取消→再收藏」新增一行墓碑。
+	restored, rerr := s.repo.RestoreFavorite(ctx, actor.UserID, articleID)
+	if rerr != nil {
+		s.log.Error("复活收藏记录失败", zap.Error(rerr))
 		return nil, errcode.ErrInternal
+	}
+	if !restored {
+		if err := s.repo.CreateFavorite(ctx, &model.ArticleFavorite{UserID: actor.UserID, ArticleID: articleID}); err != nil {
+			s.log.Error("写入收藏失败", zap.Error(err))
+			return nil, errcode.ErrInternal
+		}
 	}
 	if err := s.repo.IncrCounter(ctx, articleID, "favorite_count", 1); err != nil {
 		s.log.Warn("收藏计数自增失败", zap.Error(err))
@@ -220,7 +229,19 @@ func (s *ArticleService) Dislike(ctx context.Context, articleID string, actor Ac
 		TagIDs:     tagText,
 		Reason:     req.Reason,
 	}
-	if err := s.repo.CreateDislike(ctx, d); err != nil {
+	// 复活软删旧行优先（F-018）。点踩带 reason/category 等快照字段，
+	// 复活后需要按本次请求刷新（否则留着上次的理由）。
+	restored, rerr := s.repo.RestoreDislike(ctx, actor.UserID, articleID)
+	if rerr != nil {
+		s.log.Error("复活不喜欢记录失败", zap.Error(rerr))
+		return nil, errcode.ErrInternal
+	}
+	if restored {
+		if err := s.repo.RefreshDislike(ctx, actor.UserID, articleID, d); err != nil {
+			s.log.Error("刷新不喜欢记录失败", zap.Error(err))
+			return nil, errcode.ErrInternal
+		}
+	} else if err := s.repo.CreateDislike(ctx, d); err != nil {
 		s.log.Error("写入不喜欢失败", zap.Error(err))
 		return nil, errcode.ErrInternal
 	}

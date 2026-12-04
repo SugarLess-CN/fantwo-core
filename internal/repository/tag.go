@@ -229,3 +229,21 @@ func (r *TagRepository) UserFollowedSet(ctx context.Context, userID string, tagI
 	}
 	return out, err
 }
+
+// RestoreFollow 复活软删的关注行（2026-12-04 F-018）。
+//
+// 返回 true 表示找到并复活了旧行（调用方不必再 INSERT）；false 表示没有旧行。
+// 用 Unscoped 绕过软删过滤才能看到墓碑行；只改 deleted_at，
+// **保留原始 created_at**（首次关注时间，有审计价值）。
+//
+// 为什么需要：唯一索引改成部分索引后 INSERT 已不会冲突，但每轮
+// 「关注→取消→再关注」都插新行会让表无限膨胀、同一对 (user,tag) 留多条墓碑。
+func (r *TagRepository) RestoreFollow(ctx context.Context, userID, tagID string) (bool, error) {
+	res := r.db.WithContext(ctx).Unscoped().Model(&model.TagFollow{}).
+		Where("user_id = ? AND tag_id = ? AND deleted_at <> 0", userID, tagID).
+		Update("deleted_at", 0)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	return res.RowsAffected > 0, nil
+}

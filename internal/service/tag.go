@@ -323,8 +323,21 @@ func (s *TagService) Follow(ctx context.Context, tagID string, actor Actor) (*dt
 
 	err := s.repo.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		repo := s.repo.WithTx(tx)
-		if err := repo.CreateFollow(ctx, &model.TagFollow{UserID: actor.UserID, TagID: tagID}); err != nil {
+		// 复活软删的旧行（2026-12-04 F-018）。
+		//
+		// 唯一索引已改成部分索引（WHERE deleted_at = 0），软删行不再占键，
+		// 直接 INSERT 也能成功 —— 但那样每轮「关注→取消→再关注」都新增一行，
+		// 表会无限膨胀且同一对 (user,tag) 留下多条墓碑。
+		// 这里先尝试把旧行 deleted_at 归零（保留原始 created_at 作为首次关注时间），
+		// 没有旧行才 INSERT。
+		restored, err := repo.RestoreFollow(ctx, actor.UserID, tagID)
+		if err != nil {
 			return err
+		}
+		if !restored {
+			if err := repo.CreateFollow(ctx, &model.TagFollow{UserID: actor.UserID, TagID: tagID}); err != nil {
+				return err
+			}
 		}
 		return repo.IncrCounter(ctx, tagID, "follow_count", 1)
 	})

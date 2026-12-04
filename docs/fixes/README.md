@@ -23,6 +23,8 @@
 | F-015 | [后端只有原生WS而App用socket.io](F-015-后端只有原生WS而App用socket.io.md) | App 连 `/socket.io/?EIO=4`（socket.io v4），Go 侧只有原生 WebSocket，线协议不同 → 握手必 404 → 私信发不出去、会话列表恒空。修：引入 `zishang520/socket.io` v3（MIT），新增 `SIOGateway` 复用同一套 Auth/Dispatch/Presence，抽 `MsgEmitter` 让业务代码零改动，双协议推送。真 socket.io 客户端端到端 12/12。**追加**：接 Redis adapter 支持多实例（rdb=nil 退化为单实例），并修 adapter 默认 msgpack 导致跨实例载荷变 PascalCase 的坑 | P0 | 2026-12-02 | ✅ 已修复 |
 | F-016 | [作者 is_followed 恒为 false](F-016-作者关注态恒为false.md) | `AuthorBrief.IsFollowed` 只有声明、全仓零赋值 → 关注后内容流 `author.is_followed` 恒 false。新增 `UserRepo.FollowingSet` 批量查询 + `ResolveAuthors` 加 `viewerID` 参数。7 场景真机验证 | 2026-12-02 |
 | F-017 | [合集内文章列表恒 500](F-017-合集内文章列表恒500.md) | `CollectionService.buildArticleViewsFor` 手工造 `&ArticleService{repo,log}` 只赋 2 个依赖，而 `BuildViews` 访问 `s.tags`/`s.cats` 无判空 → nil receiver panic（栈顶 `CategoryRepository.FindByIDs(0x0,...)`）。改为复用装配好的 articleSvc（指针共享，thumbs/cfg 自动生效）+ BuildViews 两处判空 + actor 透传（修合集内 is_liked 恒 false）。线上实测 200，分类/封面/缩略图/访客态全部正常 | 2026-12-04 |
+| F-018 | [关注标签 500](F-018-关注标签500.md) | 软删表（tag_follows/comment_likes/article_favorites/article_dislikes）的唯一索引不含 deleted_at → 取消后再操作时软删旧行仍占唯一键 → SQLSTATE 23505 → 500，且列表显示未关注形成死循环。原仓库是硬删故无此问题。改为部分唯一索引 `WHERE deleted_at = 0` + 复活旧行避免墓碑膨胀。本地与线上各三轮循环全通 | 2026-12-04 |
+| F-019 | [浏览历史恒空](F-019-浏览历史恒空.md) | 只有 `POST /article/{id}/browse/progress` 会写 browse_histories，前端读详情不调它 → 表恒空。原仓库 findOne 里登录用户看详情即自动 recordBrowseHistory，迁移时漏了。FindOne 补 recordBrowse（不动 views 避免翻倍、判匿名、失败只记日志）；顺带把 browse_histories 纳入 F-018 的部分索引清单 + RestoreBrowse。线上看 2 次 → 历史 1 条 view_count=2 | 2026-12-04 |
 
 ---
 

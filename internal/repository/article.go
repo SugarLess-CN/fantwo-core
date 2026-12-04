@@ -672,3 +672,56 @@ func (r *ArticleRepository) ReactionSet(ctx context.Context, userID string, arti
 	}
 	return out, nil
 }
+
+// RestoreFavorite 复活软删的收藏行（2026-12-04 F-018）。
+// 语义同 TagRepository.RestoreFollow：部分唯一索引解决冲突，复活避免墓碑膨胀。
+func (r *ArticleRepository) RestoreFavorite(ctx context.Context, userID, articleID string) (bool, error) {
+	res := r.db.WithContext(ctx).Unscoped().Model(&model.ArticleFavorite{}).
+		Where("user_id = ? AND article_id = ? AND deleted_at <> 0", userID, articleID).
+		Update("deleted_at", 0)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	return res.RowsAffected > 0, nil
+}
+
+// RestoreDislike 复活软删的点踩行（2026-12-04 F-018）。
+func (r *ArticleRepository) RestoreDislike(ctx context.Context, userID, articleID string) (bool, error) {
+	res := r.db.WithContext(ctx).Unscoped().Model(&model.ArticleDislike{}).
+		Where("user_id = ? AND article_id = ? AND deleted_at <> 0", userID, articleID).
+		Update("deleted_at", 0)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	return res.RowsAffected > 0, nil
+}
+
+// RefreshDislike 复活后按本次请求刷新点踩快照字段（2026-12-04 F-018）。
+//
+// 点踩行带 reason / category_id / tag_ids 等快照，复活时若不刷新会留着上次的理由。
+// 只更新这些业务字段，不动 created_at（保留首次点踩时间）。
+func (r *ArticleRepository) RefreshDislike(ctx context.Context, userID, articleID string, d *model.ArticleDislike) error {
+	return r.db.WithContext(ctx).Model(&model.ArticleDislike{}).
+		Where("user_id = ? AND article_id = ?", userID, articleID).
+		Updates(map[string]interface{}{
+			"reason":      d.Reason,
+			"category_id": d.CategoryID,
+			"tag_ids":     d.TagIDs,
+			"author_id":   d.AuthorID,
+		}).Error
+}
+
+// RestoreBrowse 复活软删的浏览历史行（2026-12-04 F-019，同 RestoreFavorite 思路）。
+//
+// 用户删除/清空历史后再看同一篇文章时调用：把 deleted_at 归零、view_count 重置为 1，
+// 语义是「重新纳入历史，这是一次新的浏览起点」。
+// 返回 true 表示复活成功（调用方不必 INSERT），false 表示没有墓碑行。
+func (r *ArticleRepository) RestoreBrowse(ctx context.Context, userID, articleID string) (bool, error) {
+	res := r.db.WithContext(ctx).Unscoped().Model(&model.BrowseHistory{}).
+		Where("user_id = ? AND article_id = ? AND deleted_at <> 0", userID, articleID).
+		Updates(map[string]interface{}{"deleted_at": 0, "view_count": 1, "progress": 0, "duration": 0})
+	if res.Error != nil {
+		return false, res.Error
+	}
+	return res.RowsAffected > 0, nil
+}

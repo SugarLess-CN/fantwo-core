@@ -782,8 +782,58 @@ func (s *ArticleService) FindOne(ctx context.Context, id string, actor Actor) (*
 	} else {
 		a.Views++
 	}
+	// 浏览历史记录（2026-12-04 F-019）：登录用户看详情即自动记录。
+	//
+	// 对齐原仓库 article.service.ts:1209-1217 —— findOne 里 incrementViews 之后
+	// 紧跟 recordBrowseHistory(currentUser.id, id, undefined, {skipArticleCheck:true})，
+	// 包在 try/catch 里「失败只记日志不阻断」。
+	//
+	// 修复前我们只有 UpdateBrowseProgress（POST /article/{id}/browse/progress）会写库，
+	// 而前端读详情不调那个接口 → browse_histories 表恒空 → 浏览历史页永远空列表。
+	if !actor.Anonymous() {
+		s.recordBrowse(ctx, actor.UserID, id)
+	}
 	view := s.BuildViews(ctx, []model.Article{*a}, actor, true)[0]
 	return &view, nil
+}
+
+// recordBrowse 记录一次浏览（对齐原 recordBrowseHistory 的无 recordDto 分支）。
+//
+// 语义：已有记录 → view_count+1、刷新 updated_at；没有 → 建记录 view_count=1。
+// **不动 views 计数** —— 调用方 FindOne 已经 IncrCounter 过了，
+// 这里再加会让阅读量翻倍（原仓库也是两处各管一件事）。
+//
+// 失败只记日志：浏览历史是旁路统计，不能因为它挂掉就让文章详情 5xx。
+func (s *ArticleService) recordBrowse(ctx context.Context, userID, articleID string) {
+	existing, err := s.repo.FindBrowse(ctx, userID, articleID)
+	switch {
+	case err == nil:
+		existing.ViewCount++
+		if err := s.repo.SaveBrowse(ctx, existing); err != nil {
+			s.log.Warn("更新浏览历史失败", zap.String("article_id", articleID), zap.Error(err))
+		}
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		// 复活软删旧行优先（F-018 同类）：用户删过历史后再看同一篇，
+		// 直接 INSERT 虽不冲突（部分索引），但会留多条墓碑。
+		// 复活时 view_count 归 1 —— 语义上「重新纳入历史」是一次新的浏览起点。
+		restored, rerr := s.repo.RestoreBrowse(ctx, userID, articleID)
+		if rerr != nil {
+			s.log.Warn("复活浏览历史失败", zap.String("article_id", articleID), zap.Error(rerr))
+			return
+		}
+		if restored {
+			return
+		}
+		if err := s.repo.CreateBrowse(ctx, &model.BrowseHistory{
+			UserID:    userID,
+			ArticleID: articleID,
+			ViewCount: 1,
+		}); err != nil {
+			s.log.Warn("写入浏览历史失败", zap.String("article_id", articleID), zap.Error(err))
+		}
+	default:
+		s.log.Warn("查询浏览历史失败", zap.String("article_id", articleID), zap.Error(err))
+	}
 }
 
 // FindRecommendations 相关文章推荐（对齐 GET /article/recommend/:id）。

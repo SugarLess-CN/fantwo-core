@@ -399,8 +399,15 @@ func (s *CommentService) Like(ctx context.Context, id string, actor Actor) (*dto
 			}
 			return repo.IncrCounter(ctx, id, "likes", -1)
 		case errors.Is(err, gorm.ErrRecordNotFound):
-			if err := repo.CreateLike(ctx, &model.CommentLike{CommentID: id, UserID: actor.UserID}); err != nil {
-				return err
+			// 复活软删旧行优先（F-018），避免每轮 toggle 新增墓碑行。
+			restored, rerr := repo.RestoreLike(ctx, id, actor.UserID)
+			if rerr != nil {
+				return rerr
+			}
+			if !restored {
+				if err := repo.CreateLike(ctx, &model.CommentLike{CommentID: id, UserID: actor.UserID}); err != nil {
+					return err
+				}
 			}
 			return repo.IncrCounter(ctx, id, "likes", 1)
 		default:

@@ -239,3 +239,17 @@ func (r *CommentRepository) DeleteLike(ctx context.Context, commentID, userID st
 	return r.db.WithContext(ctx).Where("comment_id = ? AND user_id = ?", commentID, userID).
 		Delete(&model.CommentLike{}).Error
 }
+
+// RestoreLike 复活软删的评论点赞行（2026-12-04 F-018，同 TagRepository.RestoreFollow）。
+//
+// 部分唯一索引让 INSERT 不再冲突，但不复活会让每轮「赞→取消→再赞」新增一行墓碑。
+// 只改 deleted_at，保留原始 created_at。
+func (r *CommentRepository) RestoreLike(ctx context.Context, commentID, userID string) (bool, error) {
+	res := r.db.WithContext(ctx).Unscoped().Model(&model.CommentLike{}).
+		Where("comment_id = ? AND user_id = ? AND deleted_at <> 0", commentID, userID).
+		Update("deleted_at", 0)
+	if res.Error != nil {
+		return false, res.Error
+	}
+	return res.RowsAffected > 0, nil
+}
