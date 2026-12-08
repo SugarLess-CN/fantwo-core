@@ -652,6 +652,10 @@ func (s *CommentService) buildRenderCtx(ctx context.Context, actor Actor, cmts [
 					Cover:    normalizeUploadURL(nil, strOrEmpty(a.Cover)),
 					Summary:  strOrEmpty(a.Summary),
 					AuthorID: strOrEmpty(a.AuthorID),
+					// images 为空时从正文 <img> 兜底（2026-12-04 用户指定）。
+					// 用户反馈「有 cover 的倒是还好，没有的就只有空了」——
+					// 评论卡片需要图，作者没传 images 时用正文里的图补上。
+					Images: imagesOrContentImages(s.cfg, ParseImagesList(a.Images), strOrEmpty(a.Content)),
 				}
 				if a.CategoryID != nil {
 					if cv, ok := cats[*a.CategoryID]; ok {

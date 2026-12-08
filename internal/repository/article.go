@@ -146,7 +146,9 @@ func (r *ArticleRepository) FindBriefByIDs(ctx context.Context, ids []string) (m
 	}
 	var rows []model.Article
 	err := r.db.WithContext(ctx).
-		Select("id", "title", "cover", "summary", "author_id", "category_id").
+		// images / content 用于「images 为空时从正文 <img> 兜底」（2026-12-04 用户指定）。
+		// content 只在服务端提图用，**不外传**（CommentArticleBriefDto 没有 content 字段）。
+		Select("id", "title", "cover", "summary", "author_id", "category_id", "images", "content").
 		Where("id IN ?", uniq).Find(&rows).Error
 	if err != nil {
 		return nil, err

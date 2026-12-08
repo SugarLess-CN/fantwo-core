@@ -19865,6 +19865,13 @@ const docTemplate = `{
                     "type": "string",
                     "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
                 },
+                "images": {
+                    "description": "Images 文章图片（2026-12-04 用户指定）：作者上传的 images 优先，\n为空时从正文 content 的 \u003cimg\u003e 标签兜底提取。空时输出 []（docs/21 数组规则）。\n\n与 ArticleDto.Images 同口径 —— 每项是 {origin,large,medium,small} 图片对象。\n前端评论卡片可据此显示缩略图，不必再单独请求文章详情。",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.ImageDto"
+                    }
+                },
                 "summary": {
                     "type": "string",
                     "example": "一句话摘要"

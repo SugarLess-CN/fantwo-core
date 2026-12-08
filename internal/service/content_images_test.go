@@ -1,0 +1,119 @@
+package service
+
+import (
+	"reflect"
+	"testing"
+)
+
+func TestExtractImagesFromContent(t *testing.T) {
+	cases := []struct {
+		name    string
+		content string
+		want    []string
+	}{
+		{"空正文", "", nil},
+		{"无 img", "<p>纯文字</p>", nil},
+		{"双引号", `<p><img src="/uploads/a.jpg"></p>`, []string{"/uploads/a.jpg"}},
+		{"单引号", `<img src='/uploads/b.png'>`, []string{"/uploads/b.png"}},
+		{"无引号", `<img src=/uploads/c.webp>`, []string{"/uploads/c.webp"}},
+		{"自闭合", `<img src="/a.jpg" />`, []string{"/a.jpg"}},
+		{"大写标签", `<IMG SRC="/a.JPG">`, []string{"/a.JPG"}},
+		{"属性在前", `<img class="x" width="100" src="/a.jpg" alt="y">`, []string{"/a.jpg"}},
+		{"跨行属性", "<img\n  class=\"x\"\n  src=\"/a.jpg\"\n>", []string{"/a.jpg"}},
+		{"多图保序", `<img src="/1.jpg"><p>x</p><img src="/2.jpg">`, []string{"/1.jpg", "/2.jpg"}},
+		{"去重", `<img src="/a.jpg"><img src="/a.jpg">`, []string{"/a.jpg"}},
+		{"HTML 实体", `<img src="/a.jpg?x=1&amp;y=2">`, []string{"/a.jpg?x=1&y=2"}},
+		{"外链", `<img src="https://cdn.example.com/a.jpg">`, []string{"https://cdn.example.com/a.jpg"}},
+		{"懒加载优先", `<img src="/placeholder.gif" data-src="/real.jpg">`, []string{"/real.jpg"}},
+		{"data-original", `<img src="/x.gif" data-original="/real.png">`, []string{"/real.png"}},
+		{"跳过 data URI", `<img src="data:image/gif;base64,R0lGOD">`, nil},
+		{"跳过 1x1", `<img src="/static/1x1.gif">`, nil},
+		{"跳过 blank", `<img src="/img/blank.png">`, nil},
+		{"跳过伪协议", `<img src="javascript:alert(1)">`, nil},
+		{"空 src", `<img src="">`, nil},
+		{"混合噪音", `<img src="data:image/png;base64,AA"><img src="/ok.jpg"><img src="/1x1.gif">`, []string{"/ok.jpg"}},
+		// 关键：两个 img 各带属性，不能把第 1 个的 src 配到第 2 个的 data-src
+		{"多标签不错位", `<img src="/a.jpg"><img data-src="/b.jpg" src="/ph.gif">`, []string{"/a.jpg", "/b.jpg"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := ExtractImagesFromContent(c.content)
+			if len(c.want) == 0 {
+				if len(got) != 0 {
+					t.Fatalf("应为空，实际 %v", got)
+				}
+				return
+			}
+			if !reflect.DeepEqual(got, c.want) {
+				t.Fatalf("want %v, got %v", c.want, got)
+			}
+		})
+	}
+}
+
+// TestImagesOrFromContent 锁死「兜底不覆盖」语义（用户明确要求：images 没东西才放进去）。
+func TestImagesOrFromContent(t *testing.T) {
+	content := `<img src="/from-content.jpg">`
+
+	// 已有 images → 原样返回，不被正文覆盖
+	existing := []string{"/author-uploaded.jpg"}
+	got := imagesOrFromContent(existing, content)
+	if !reflect.DeepEqual(got, existing) {
+		t.Errorf("已有 images 时不应覆盖：want %v, got %v", existing, got)
+	}
+
+	// images 为空 → 用正文
+	got = imagesOrFromContent(nil, content)
+	if !reflect.DeepEqual(got, []string{"/from-content.jpg"}) {
+		t.Errorf("images 为空时应从正文提取，got %v", got)
+	}
+
+	// 两者都空 → 空
+	if len(imagesOrFromContent(nil, "<p>无图</p>")) != 0 {
+		t.Error("两者都空时应返回空")
+	}
+}
+
+// TestContentImagesOfKeepsExternalURL 锁死外链不被本地化。
+//
+// 实测踩到的坑：imagesOf → normalizeUploadURL → stripToRelPath 把**任何**绝对 URL
+// 都剥成相对路径再拼本站域名，于是 https://cdn.example.com/a.png 变成
+// http://本站/uploads/a.png，图 404。contentImagesOf 必须分流保住外链。
+func TestContentImagesOfKeepsExternalURL(t *testing.T) {
+	raw := []string{
+		"https://cdn.example.com/a.png",
+		"/uploads/2026/12/03/aa/bb/local.jpg",
+		"http://other.example.org/x.gif",
+	}
+	got := contentImagesOf(nil, raw)
+	if len(got) != 3 {
+		t.Fatalf("应 3 项，实际 %d", len(got))
+	}
+	if got[0].Origin != "https://cdn.example.com/a.png" {
+		t.Errorf("外链被改写: %q", got[0].Origin)
+	}
+	if got[2].Origin != "http://other.example.org/x.gif" {
+		t.Errorf("外链被改写: %q", got[2].Origin)
+	}
+	// 本站相对路径保持相对（无 cfg 时不拼域名），交给后续 attachImages 解析
+	if got[1].Origin == "" {
+		t.Error("本站图 origin 不应为空")
+	}
+}
+
+// TestImagesOrContentImagesFallback 端到端：images 空 → 正文兜底且保外链。
+func TestImagesOrContentImagesFallback(t *testing.T) {
+	content := `<img src="https://cdn.example.com/ext.png"><img src="/uploads/local.jpg">`
+	got := imagesOrContentImages(nil, nil, content)
+	if len(got) != 2 {
+		t.Fatalf("应提 2 张，实际 %d", len(got))
+	}
+	if got[0].Origin != "https://cdn.example.com/ext.png" {
+		t.Errorf("正文外链被本地化: %q", got[0].Origin)
+	}
+	// 已有 images 时不看正文
+	got2 := imagesOrContentImages(nil, []string{"/uploads/mine.jpg"}, content)
+	if len(got2) != 1 {
+		t.Fatalf("已有 images 时不该用正文，实际 %d 项", len(got2))
+	}
+}

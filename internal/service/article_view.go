@@ -124,7 +124,11 @@ func (s *ArticleService) BuildViews(ctx context.Context, rows []model.Article, a
 			ListRequireLogin:  r.ListRequireLogin,
 			ViewPrice:         r.ViewPrice,
 			Type:              r.Type,
-			Images:            imagesOf(s.cfg, ParseImagesList(r.Images)),
+			// images 为空时用正文 <img> 兜底（2026-12-04 用户指定）。
+			// 只在为空时兜底 —— 作者显式上传的 images 优先。
+			// r.Content 在列表查询里也有值（全字段 Find），只是 withContent=false 时
+			// 不赋给 DTO 的 content 字段，所以列表页同样能提图。
+			Images:            imagesOrContentImages(s.cfg, ParseImagesList(r.Images), strOrEmpty(r.Content)),
 			VideoURL:          normalizeUploadURL(s.cfg, strOrEmpty(r.VideoURL)),
 			Cover:             imageOf(s.cfg, strOrEmpty(r.Cover)),
 			Summary:           strOrEmpty(r.Summary),
@@ -213,7 +217,10 @@ func (s *ArticleService) attachImages(ctx context.Context, views []ArticleView) 
 			urls = append(urls, views[i].Cover.Origin)
 		}
 		for _, im := range views[i].Images {
-			if im.Origin != "" {
+			// 外链跳过（2026-12-04）：正文提取的图可能是外站地址，
+			// 本站 uploads 表没有它的记录，且 Batch 内部会把绝对 URL 剥成
+			// 相对路径再拼本站域名 —— 外链会被错误本地化成 404。
+			if im.Origin != "" && !isExternalURL(im.Origin) {
 				urls = append(urls, im.Origin)
 			}
 		}
@@ -231,7 +238,7 @@ func (s *ArticleService) attachImages(ctx context.Context, views []ArticleView) 
 			views[i].Cover = m[stripToRelPath(views[i].Cover.Origin)]
 		}
 		for j := range views[i].Images {
-			if views[i].Images[j].Origin != "" {
+			if views[i].Images[j].Origin != "" && !isExternalURL(views[i].Images[j].Origin) {
 				views[i].Images[j] = m[stripToRelPath(views[i].Images[j].Origin)]
 			}
 		}

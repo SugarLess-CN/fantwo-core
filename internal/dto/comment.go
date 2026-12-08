@@ -17,6 +17,13 @@ type CommentArticleBriefDto struct {
 	Summary  string            `json:"summary" example:"一句话摘要"`
 	AuthorID string            `json:"author_id" example:"9f1d2e34-5678-4abc-9def-0123456789ab"`
 	Category *CategoryBriefDto `json:"category,omitempty"`
+
+	// Images 文章图片（2026-12-04 用户指定）：作者上传的 images 优先，
+	// 为空时从正文 content 的 <img> 标签兜底提取。空时输出 []（docs/21 数组规则）。
+	//
+	// 与 ArticleDto.Images 同口径 —— 每项是 {origin,large,medium,small} 图片对象。
+	// 前端评论卡片可据此显示缩略图，不必再单独请求文章详情。
+	Images []ImageDto `json:"images"`
 }
 
 // CommentParentBriefDto 被回复评论的精简视图（回复列表显示「回复 @某某」）。
