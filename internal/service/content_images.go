@@ -38,6 +38,35 @@ var imgSrcRe = regexp.MustCompile(`(?is)<img\b[^>]*?\bsrc\s*=\s*(?:"([^"]*)"|'([
 // 只取 src 会拿到 1x1 透明占位图。真实地址在 data-src 里。
 var dataSrcRe = regexp.MustCompile(`(?is)<img\b[^>]*?\bdata-(?:src|original)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`)
 
+// imgClassRe 取 <img> 的 class 属性值（用于识别表情包）。
+var imgClassRe = regexp.MustCompile(`(?is)\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))`)
+
+// isEmojiTag 判断该 <img> 是否是**表情包**而非作品图（2026-12-08 用户指定）。
+//
+// 用户：「过滤标签的时候要注意过滤表情包，他的 class 名称为 ql-emoji」。
+//
+// 依据：原仓库 html-summary.util.ts:30 用的是 `\bql-emoji-embed__img\b` ——
+// Quill 编辑器插入表情时打的 class。用户说的 ql-emoji 是它的**前缀**，
+// 故按前缀匹配整个家族（ql-emoji / ql-emoji-embed__img / ql-emoji-xxx），
+// 而不是只认某一个完整名，避免漏掉变体。
+//
+// 为什么必须过滤：表情包是正文里的装饰性小图（几十像素），
+// 混进 images 会让评论卡片/文章列表的缩略图位显示一个表情，而不是作品图。
+func isEmojiTag(tag string) bool {
+	m := imgClassRe.FindStringSubmatch(tag)
+	if m == nil {
+		return false
+	}
+	classes := strings.ToLower(firstNonEmptyGroup(m))
+	for _, c := range strings.Fields(classes) {
+		// 前缀匹配：ql-emoji 本身与所有 ql-emoji-* 变体
+		if strings.HasPrefix(c, "ql-emoji") {
+			return true
+		}
+	}
+	return false
+}
+
 // ExtractImagesFromContent 从正文 HTML 按出现顺序提取图片地址（去重、去空、跳过占位图）。
 //
 // 返回值是**原始地址**（可能是相对路径 /uploads/... 或绝对 URL），
@@ -48,6 +77,7 @@ var dataSrcRe = regexp.MustCompile(`(?is)<img\b[^>]*?\bdata-(?:src|original)\s*=
 //   - HTML 实体反转义（&amp; → &，富文本存库时常被转义）
 //   - 跳过 data: URI（内联 base64 占位图，不是可访问的资源地址）
 //   - 跳过明显的占位图（1x1 透明 gif/png、blank/spacer/placeholder 命名）
+//   - **跳过表情包**（class 含 ql-emoji* —— Quill 编辑器插入的表情，非作品图）
 //   - 按首次出现顺序去重（同一张图在正文里出现多次只算一张）
 func ExtractImagesFromContent(content string) []string {
 	if content == "" {
@@ -63,6 +93,11 @@ func ExtractImagesFromContent(content string) []string {
 
 	// 先按标签切分，逐个标签内取值 —— 避免「第 N 个 src 配到第 M 个 data-src」的错位。
 	for _, tag := range imgTagRe.FindAllString(content, -1) {
+		// 表情包跳过（用户 2026-12-08 指定）：class 含 ql-emoji* 的是装饰性小图，
+		// 不是作品图，混进 images 会让缩略图位显示表情。
+		if isEmojiTag(tag) {
+			continue
+		}
 		url := firstNonEmptyGroup(dataSrcRe.FindStringSubmatch(tag))
 		if url == "" {
 			url = firstNonEmptyGroup(imgSrcRe.FindStringSubmatch(tag))

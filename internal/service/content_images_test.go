@@ -34,6 +34,23 @@ func TestExtractImagesFromContent(t *testing.T) {
 		{"混合噪音", `<img src="data:image/png;base64,AA"><img src="/ok.jpg"><img src="/1x1.gif">`, []string{"/ok.jpg"}},
 		// 关键：两个 img 各带属性，不能把第 1 个的 src 配到第 2 个的 data-src
 		{"多标签不错位", `<img src="/a.jpg"><img data-src="/b.jpg" src="/ph.gif">`, []string{"/a.jpg", "/b.jpg"}},
+
+		// 表情包过滤（用户 2026-12-08 指定：class 名 ql-emoji）
+		{"ql-emoji 精确", `<img class="ql-emoji" src="/e.png">`, nil},
+		{"原仓库完整名", `<img class="ql-emoji-embed__img" src="/e.png">`, nil},
+		{"多 class 含表情", `<img class="foo ql-emoji-embed__img bar" src="/e.png">`, nil},
+		{"单引号 class", `<img class='ql-emoji' src='/e.png'>`, nil},
+		{"无引号 class", `<img class=ql-emoji src=/e.png>`, nil},
+		{"大写 CLASS", `<IMG CLASS="QL-EMOJI" SRC="/e.png">`, nil},
+		{"class 在 src 后", `<img src="/e.png" class="ql-emoji">`, nil},
+		{"变体前缀", `<img class="ql-emoji-custom-xyz" src="/e.png">`, nil},
+		{"表情与真图混合", `<img class="ql-emoji" src="/e.png"><img src="/real.jpg">`, []string{"/real.jpg"}},
+		{"表情夹在中间", `<img src="/1.jpg"><img class="ql-emoji" src="/e.png"><img src="/2.jpg">`, []string{"/1.jpg", "/2.jpg"}},
+		{"全是表情", `<img class="ql-emoji" src="/a.png"><img class="ql-emoji-embed__img" src="/b.png">`, nil},
+		// 边界：相似但不该误杀的 class
+		{"非表情相似名", `<img class="my-ql-emoji-fake" src="/ok.jpg">`, []string{"/ok.jpg"}},
+		{"emoji 无 ql 前缀", `<img class="emoji" src="/ok.jpg">`, []string{"/ok.jpg"}},
+		{"普通 class", `<img class="article-image responsive" src="/ok.jpg">`, []string{"/ok.jpg"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
