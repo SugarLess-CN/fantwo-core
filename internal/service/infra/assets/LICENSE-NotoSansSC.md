@@ -41,3 +41,39 @@
   （见 `watermark.go`），仅在服务端为上传图片绘制文字水印时使用，不对外暴露字体文件。
 - 运行时从 config 表读取水印参数（模板 / 位置 / 透明度 / 字号），见
   `model.DefaultConfigSeeds()` 中的 `upload_watermark_*` 项。
+
+## 2026-12-10 变更：改用微软雅黑粗体
+
+用户要求水印为**粗体 + 中空轮廓**，故 `watermark.otf` 已从 Noto Sans SC
+换成 **Microsoft YaHei Bold**（`C:\Windows\Fonts\msyhbd.ttc` 的第 0 个 face）子集。
+
+⚠️ **微软雅黑是微软专有字体，不可再分发**。本文件仅用于本地测试服务器渲染。
+对外发布前应替换为可自由分发的粗体中文字体，推荐：
+- **Noto Sans SC Bold**（OFL-1.1，与原字体同族，只需换 Bold 字重）
+- **Source Han Sans SC Bold**（OFL-1.1，思源黑体）
+
+替换方式：用 fontTools 按相同字符集重新抽子集覆盖 `watermark.otf`，**代码无需改动**。
+
+---
+
+## 2026-12-10 定稿：小赖字体 Kosefont（OFL-1.1，可自由分发）
+
+用户从三个候选里选定 **小赖字体**（圆润手写风，最「萌」）：
+
+| 候选 | 观感 | 许可 | 结论 |
+|---|---|---|---|
+| 汉仪文黑 85W（原神） | 方正硬朗，游戏 UI 感 | ⚠️ 商业，仅个人非商用 | 否掉 |
+| 得意黑 Smiley Sans | 倾斜几何，偏「潮」 | ✅ OFL-1.1 | 备选 |
+| **小赖字体 Kosefont** | **圆润手写，最萌** | ✅ **OFL-1.1** | ✅ **采用** |
+
+- 上游：https://github.com/lxgw/kose-font （v3.126，★2406）
+- 文件：`TTF (Japanese)/Kosefont-JP.ttf`（25 MB 全量）
+- 本地子集：按原有 7639 字符集抽取 → **3.1 MB**，含 © 与全部常用中文
+- 许可：**SIL Open Font License 1.1**，可自由使用/嵌入/再分发（含商用）
+- 派生关系：小赖 ← 濑户字体（SetoFont，OFL）← 同为 OFL 链，无传染问题
+
+**替换方式**（若日后要换）：用 fontTools 按相同字符集重抽子集覆盖 `watermark.otf`，
+代码零改动。命令见本文件上方历史条目。
+
+⚠️ 拉丁主字体 `watermark-latin.otf` 仍是 **Segoe UI Bold**（微软专有）——
+对外发布前需换成 Selawik Semibold 或思源黑体拉丁部分。

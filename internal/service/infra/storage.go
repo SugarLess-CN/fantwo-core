@@ -1007,8 +1007,8 @@ func (f *Infra) GetUploadConfig(c *gin.Context) *dto.UploadConfigDto {
 	wmEnabled := f.cfg.Upload.WatermarkEnabled
 	wmTemplate := wmDefaultTemplate
 	wmPosition := "bottom-right"
-	wmType := WmTypePosition
-	wmLocation := 9 // 默认右下
+	wmType := WmTypeTile // 默认全屏平铺（用户 2026-12-10 指定）
+	wmLocation := 9      // 默认右下
 	wmOpacity := wmDefaultOpacity
 	if f.cfgSvc != nil {
 		wmEnabled = f.cfgSvc.GetBool(model.ConfigKeyUploadWatermarkEnabled, wmEnabled)

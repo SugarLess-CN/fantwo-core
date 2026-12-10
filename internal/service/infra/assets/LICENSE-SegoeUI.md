@@ -63,3 +63,8 @@ Noto Sans SC（中文，watermark.otf，OFL-1.1）
 - 仅在服务端为上传图片绘制文字水印时使用，**不通过任何 HTTP 接口对外暴露字体文件**
 - 运行期参数（模板 / 形态 / 位置 / 不透明度 / 字号）从 config 表读取，见
   `model.DefaultConfigSeeds()` 的 `upload_watermark_*` 项
+
+## 2026-12-10 更新
+
+改用 **Segoe UI Bold**（`segoeuib.ttf`）子集 —— 用户要求水印为粗体中空字。
+许可限制与替换建议（Selawik）同上，不变。

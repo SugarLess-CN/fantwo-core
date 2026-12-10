@@ -63,19 +63,24 @@ const (
 	wmTileGapXRatio = 1.25  // 横向间距 = 文字宽 * 该系数
 	wmTileGapYRatio = 1.9   // 纵向间距 = 文字高 * 该系数
 
-	// 自适应字号：**按图片宽度**取比例，clamp 到 [min, max]。
+	// 自适应字号：**严格按图片宽度等比**（用户 2026-12-10 指定「水印大小按比例来」）。
 	//
-	// 对齐原仓库 watermark.service.ts 的 DEFAULT_WATERMARK_CONFIG：
-	//   fontSizeRatio: 0.035 / minFontSize: 14 / maxFontSize: 72 / margin: 16
+	// # 为什么去掉上限（原仓库有 maxFontSize:72，我们不照抄）
 	//
-	// 此前的实现是「短边 / 30 + min16/max96 + margin=字号/2」，
-	// 在常见的 3:2 图上算出来比原仓库**小约 38%**（1200×800：26px vs 42px），
-	// 视觉上水印过小、几乎不可读。且按短边算会让竖图的字比横图还小 ——
-	// 水印的可读性应该跟图片的**宽度**走（文字是横向排布的）。
+	// 原仓库 DEFAULT_WATERMARK_CONFIG 是 ratio 0.035 + clamp[14,72]。
+	// 实测该 clamp 在两端都破坏比例：
+	//
+	//	 200px → 应 7px，被抬到 14 → 占比 7.0%（水印过大，糊住小图）
+	//	6000px → 应 210px，被压到 72 → 占比 1.2%（水印几乎看不见）
+	//
+	// 用户要的是「不同大小的图，水印看起来一样大（相对画面）」，
+	// 所以**只保留一个极小的保底**防止 0px 无法渲染，不设上限。
+	//
+	// 保底 6px 的依据：低于 6px 中文字形已无法辨认，画了也是噪点；
+	// 而 200px 宽的图按比例本就该是 7px，保底不会误伤正常尺寸。
 	wmAutoFontSizeRatio = 0.035
-	wmMinFontSize       = 14
-	wmMaxFontSize       = 72
-	wmDefaultMargin     = 16 // 固定像素边距（原仓库同值），不再随字号浮动
+	wmMinFontSize       = 6 // 仅防 0/负值，不参与正常尺寸的裁剪
+	wmDefaultMargin     = 16
 )
 
 // fontCache 解析后的字体（进程内单例；opentype.Font 不可变，可并发复用）。
@@ -160,12 +165,7 @@ func drawWatermark(src image.Image, opt WatermarkOptions) (image.Image, error) {
 		return src, fmt.Errorf("图片尺寸非法: %dx%d", w, h)
 	}
 
-	size := opt.FontSize
-	if size <= 0 {
-		// 按宽度取比例（对齐原仓库 resolveFontSize：imageWidth * fontSizeRatio）
-		size = int(math.Round(float64(w) * wmAutoFontSizeRatio))
-	}
-	size = clampInt(size, wmMinFontSize, wmMaxFontSize)
+	size := fontSizeFor(w, opt.FontSize)
 
 	// 带中文回退的字体面：Segoe UI（拉丁/符号）→ Noto Sans SC（中文）
 	face, err := newWatermarkFace(float64(size))
@@ -182,54 +182,83 @@ func drawWatermark(src image.Image, opt WatermarkOptions) (image.Image, error) {
 	dc := gg.NewContextForImage(src)
 	dc.SetFontFace(face)
 
-	// 配色：**白色描边 + 深色主体**。
+	// 字形：**中空轮廓（镂空）+ 粗体**（用户 2026-12-10 指定）。
 	//
-	// 为什么不是「白色主体 + 黑色投影」：用户提供的参考图里水印是深色字，
-	// 而社区素材大量是浅色背景 —— 白字在浅底上几乎不可见（只有投影像空心轮廓）。
-	// 白描边 + 深主体的组合在浅底是「黑字白边」（清晰），
-	// 在深底是「深字 + 白边轮廓」（仍可辨），两头都成立，这是字幕常用的做法。
-	// ascent 用于单点定位手算基线（见 drawPositionedText 注释）
-	ascent := float64(face.Metrics().Ascent.Ceil())
+	// 改前是「实心深灰字 + 白描边」，用户明确要求「应该是粗体，中空的字体」。
+	//
+	// # 中空怎么实现（gg 没有原生文字描边 API）
+	//
+	// 用**两层相减**：先在独立图层画粗描边（多方向偏移叠出边框），
+	// 再把「字形本体」以 alpha=0 从该图层**挖掉**（dst-out 合成），
+	// 剩下的就是只有轮廓、内部完全透明的镂空字。最后整层贴回原图。
+	//
+	// 为什么不能直接在原图上画：原图不透明，alpha=0 的笔画盖上去不会「擦除」，
+	// 只会什么都不做 —— 必须在独立透明图层上做减法。
+	//
+	alpha8 := uint8(255 * opacity)
+	stroke := strokeRadiusFor(size)
 
-	stroke := color.RGBA{R: 255, G: 255, B: 255, A: uint8(255 * opacity * 0.85)}
-	main := color.RGBA{R: 40, G: 40, B: 40, A: uint8(255 * opacity)}
+	// **先做单元、再平铺**（2026-12-10 性能重构）。
+	//
+	// 改前：每个环点都在**整张图**上重绘一遍平铺文字 → O(环点数 × 图面积 × 文字条数)。
+	// 实测 400px 0.26s / 1200px 2.6s / 3000px **20.1s → 网关 524 超时**。
+	//
+	// 改后：在一个「单条文字 + 边距」的小画布上完成膨胀与挖空，
+	// 得到一枚镂空字印章，再把它平铺/定位到大图。
+	// 环点运算只作用于小 tile，**与图片尺寸无关**；大图只多一次 DrawImage 平铺。
+	tile := buildHollowTile(face, text, size, stroke, alpha8)
 
-	// 描边：8 方向各偏移 1px 画一遍（gg 没有原生文字描边）
-	strokeOffsets := [][2]float64{
-		{-1, -1}, {0, -1}, {1, -1},
-		{-1, 0}, {1, 0},
-		{-1, 1}, {0, 1}, {1, 1},
+	switch opt.Type {
+	case WmTypePosition:
+		drawTilePositioned(dc, tile, opt.Location, opt.Margin)
+	default: // WmTypeTile —— 默认全屏平铺
+		drawTileTiled(dc, tile)
 	}
-	for _, o := range strokeOffsets {
-		dc.SetRGBA255(int(stroke.R), int(stroke.G), int(stroke.B), int(stroke.A))
-		drawWatermarkLayer(dc, text, opt, ascent, o[0], o[1])
-	}
-	dc.SetRGBA255(int(main.R), int(main.G), int(main.B), int(main.A))
-	drawWatermarkLayer(dc, text, opt, ascent, 0, 0)
-
 	return dc.Image(), nil
 }
 
-// drawWatermarkLayer 按形态绘制一层文字（描边层与主体层共用同一套定位逻辑）。
+// buildHollowTile 造一枚「中空粗轮廓」文字印章（透明底）。
 //
-// 两层必须走完全相同的路径 —— 否则描边会与主体错位，看起来像重影。
-func drawWatermarkLayer(dc *gg.Context, text string, opt WatermarkOptions, ascent, offX, offY float64) {
-	switch opt.Type {
-	case WmTypeTile:
-		drawTiledText(dc, text)
-	default: // WmTypePosition（含未设值的默认）
-		drawPositionedText(dc, text, opt.Location, opt.Margin, ascent, offX, offY)
+// 尺寸 = 文字宽高 + 2×(轮廓半径+1) 边距，保证膨胀不被裁切。
+// 这一步的耗时只与**字号**有关，与图片大小无关 —— 这是性能关键。
+func buildHollowTile(face font.Face, text string, fontSize, stroke int, alpha8 uint8) image.Image {
+	probe := gg.NewContext(1, 1)
+	probe.SetFontFace(face)
+	tw, th := probe.MeasureString(text)
+	pad := float64(stroke + 2)
+	tw += pad * 2
+	th += pad * 2
+	if tw < 1 {
+		tw = 1
 	}
+	if th < 1 {
+		th = 1
+	}
+	W, H := int(math.Ceil(tw)), int(math.Ceil(th))
+	ascent := float64(face.Metrics().Ascent.Ceil())
+	baseline := pad + ascent
+
+	// 膨胀层：沿圆周偏移叠印
+	ring := gg.NewContext(W, H)
+	ring.SetFontFace(face)
+	ring.SetRGBA255(255, 255, 255, int(alpha8))
+	for _, o := range strokeRing(stroke) {
+		ring.DrawString(text, pad+o[0], baseline+o[1])
+	}
+	// 字心遮罩
+	hole := gg.NewContext(W, H)
+	hole.SetFontFace(face)
+	hole.SetRGBA255(0, 0, 0, 255)
+	hole.DrawString(text, pad, baseline)
+
+	return subtractAlpha(ring.Image(), hole.Image())
 }
 
-// drawTiledText 全屏平铺：以图片中心为旋转中心，按网格逐条绘制。
-//
-// 为什么从中心旋转：gg.Rotate 默认绕原点 (0,0)，直接旋转会让内容整体飞出去。
-// Translate 到中心后再旋转，绘制范围取对角线长度即可保证旋转后仍然铺满四角。
-func drawTiledText(dc *gg.Context, text string) {
-	w := float64(dc.Width())
-	h := float64(dc.Height())
-	tw, th := dc.MeasureString(text)
+// drawTileTiled 把印章斜向铺满整图：以图片中心为旋转中心，奇数行错位半格。
+func drawTileTiled(dc *gg.Context, tile image.Image) {
+	w, h := float64(dc.Width()), float64(dc.Height())
+	tb := tile.Bounds()
+	tw, th := float64(tb.Dx()), float64(tb.Dy())
 	if tw <= 0 || th <= 0 {
 		return
 	}
@@ -238,25 +267,173 @@ func drawTiledText(dc *gg.Context, text string) {
 	if gapX < 1 || gapY < 1 {
 		return
 	}
-
-	// 旋转后要覆盖整图，半径取对角线一半；多留一格避免边角空洞
 	diag := math.Hypot(w, h)
 	reach := diag/2 + math.Max(gapX, gapY)
 
 	dc.Push()
 	dc.Translate(w/2, h/2)
 	dc.Rotate(gg.Radians(wmTileAngleDeg))
-	// 奇数行错位半格，让平铺更均匀（避免形成明显竖直裂缝）
 	for row, y := 0, -reach; y <= reach; y, row = y+gapY, row+1 {
 		offset := 0.0
 		if row%2 == 1 {
 			offset = gapX / 2
 		}
 		for x := -reach - offset; x <= reach; x += gapX {
-			dc.DrawString(text, x, y)
+			dc.DrawImage(tile, int(x-tw/2), int(y-th/2))
 		}
 	}
 	dc.Pop()
+}
+
+// drawTilePositioned 把印章放到九宫格位置。
+func drawTilePositioned(dc *gg.Context, tile image.Image, location, margin int) {
+	if location < 1 || location > 9 {
+		location = 9
+	}
+	if margin <= 0 {
+		margin = wmDefaultMargin
+	}
+	w, h := float64(dc.Width()), float64(dc.Height())
+	tb := tile.Bounds()
+	tw, th := float64(tb.Dx()), float64(tb.Dy())
+	m := float64(margin)
+	var x, y float64
+	switch (location - 1) % 3 {
+	case 0:
+		x = m
+	case 1:
+		x = (w - tw) / 2
+	default:
+		x = w - tw - m
+	}
+	switch (location - 1) / 3 {
+	case 0:
+		y = m
+	case 1:
+		y = (h - th) / 2
+	default:
+		y = h - th - m
+	}
+	dc.DrawImage(tile, int(x), int(y))
+}
+
+// 轮廓宽度按字号等比（用户 2026-12-10 指定「水印大小按比例」）。
+//
+// wmStrokeRatio 相对字号的比例：0.055 意味着 42px 字 → 2px 边、168px 字 → 9px 边，
+// 视觉上边框粗细与字形大小始终协调。保底 1px 防止极小图算出 0。
+const (
+	wmStrokeRatio = 0.055
+	wmStrokeMin   = 1
+)
+
+// fontSizeFor 由图片宽度推水印字号（explicit>0 时用显式值）。
+//
+// **严格等比，不设上限**（用户 2026-12-10 指定「水印大小按比例来」）：
+// 6000px 图 → 210px 字，与 600px 图 → 21px 字在画面上占比一致（均 3.5%）。
+// 只保留 wmMinFontSize 保底防 0px 无法渲染。
+//
+// 抽成独立函数是为了让单测能直接调生产逻辑 —— 早先测试自己重算公式，
+// 把上限加回生产代码时断言仍全绿（无效断言），必须避免。
+func fontSizeFor(width, explicit int) int {
+	if explicit > 0 {
+		return explicit
+	}
+	size := int(math.Round(float64(width) * wmAutoFontSizeRatio))
+	if size < wmMinFontSize {
+		size = wmMinFontSize
+	}
+	return size
+}
+
+// strokeRadiusFor 由字号推轮廓半径（像素，整数——偏移绘制只能整像素）。
+func strokeRadiusFor(fontSize int) int {
+	r := int(math.Round(float64(fontSize) * wmStrokeRatio))
+	if r < wmStrokeMin {
+		r = wmStrokeMin
+	}
+	return r
+}
+
+// strokeRing 生成半径 r 的方形环偏移点（不含中心）。
+//
+// 只取**环上**的点而非整个实心方块：内部会被后续挖空，
+// 画了也是浪费（r=2 时实心 25 点 vs 环上 16 点）。
+func strokeRing(r int) [][2]float64 {
+	if r <= 0 {
+		return nil
+	}
+	// **只取圆周上的点**，不是整个实心方块。
+	//
+	// 为什么：实心方块是 O(r²) 个点，每点都要重绘一遍全部文字 ——
+	// 大图 r=9 时 361 次 × 平铺上百条文字，实测单张耗时 110 秒（不可接受）。
+	// 圆周是 O(r) 个点（r=9 时约 56 个），视觉效果等价：
+	// 字形本身是实心的，沿圆周偏移一圈即可得到均匀的外扩轮廓，
+	// 内部点画了也会被字形自己覆盖，纯属浪费。
+	//
+	// 用中点圆算法的判据 |dx²+dy²-r²| <= r 取「贴近圆周」的整点，
+	// 保证 8 邻域连续无缺口（斜角不断线）。
+	out := make([][2]float64, 0, 8*r)
+	seen := make(map[[2]int]struct{}, 8*r)
+	add := func(dx, dy int) {
+		if dx == 0 && dy == 0 {
+			return
+		}
+		k := [2]int{dx, dy}
+		if _, ok := seen[k]; ok {
+			return
+		}
+		seen[k] = struct{}{}
+		out = append(out, [2]float64{float64(dx), float64(dy)})
+	}
+	for dy := -r; dy <= r; dy++ {
+		for dx := -r; dx <= r; dx++ {
+			d2 := dx*dx + dy*dy
+			// 落在 [r-0.5, r+0.5] 环带内的整点
+			lo := (2*r - 1) * (2*r - 1) / 4
+			hi := (2*r + 1) * (2*r + 1) / 4
+			if d2 >= lo && d2 <= hi {
+				add(dx, dy)
+			}
+		}
+	}
+	// 小半径时环带可能漏点（r=1 只有 4 个正交点，缺斜角）→ 补 8 邻域
+	if r <= 2 {
+		for dy := -r; dy <= r; dy++ {
+			for dx := -r; dx <= r; dx++ {
+				add(dx, dy)
+			}
+		}
+	}
+	return out
+}
+
+// subtractAlpha 从 dst 中减去 mask 的不透明区域（Porter-Duff dst-out）。
+//
+// 结果 = dst 的颜色，alpha 乘以 (1 - mask.alpha)。
+// mask 完全不透明处 → 结果全透明（挖空）；mask 透明处 → dst 原样保留。
+func subtractAlpha(dst, mask image.Image) image.Image {
+	b := dst.Bounds()
+	out := image.NewNRGBA(b)
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			dr, dg, db, da := dst.At(x, y).RGBA()
+			if da == 0 {
+				continue
+			}
+			_, _, _, ma := mask.At(x, y).RGBA()
+			if ma == 0 {
+				out.Set(x, y, color.NRGBA{R: uint8(dr >> 8), G: uint8(dg >> 8), B: uint8(db >> 8), A: uint8(da >> 8)})
+				continue
+			}
+			// 剩余 alpha = da * (1 - ma/65535)
+			na := uint32(da) * (65535 - uint32(ma)) / 65535
+			if na == 0 {
+				continue
+			}
+			out.Set(x, y, color.NRGBA{R: uint8(dr >> 8), G: uint8(dg >> 8), B: uint8(db >> 8), A: uint8(na >> 8)})
+		}
+	}
+	return out
 }
 
 // gridAnchor 九宫格 1~9 → 锚点比例 (ax, ay)。
@@ -273,43 +450,6 @@ func gridAnchor(location int) (ax, ay float64) {
 	col := float64((location - 1) % 3) // 0 / 1 / 2
 	row := float64((location - 1) / 3) // 0 / 1 / 2
 	return col * 0.5, row * 0.5
-}
-
-// drawPositionedText 单点定位：按九宫格锚点 + 边距内缩绘制。
-//
-// ⚠️ **不用 gg 的 DrawStringAnchored**：它的实现是 `x -= ax*w; y += ay*h`，
-// 而内部再把这当**基线**用 —— ay=1 时基线被推到 y+h，等于把文字整体推出画布，
-// 表现是「右下角水印完全看不见」。这里改成自己算基线：
-//
-//	九宫格 → 文字块左上角 (bx, by) → 基线 = by + ascent
-func drawPositionedText(dc *gg.Context, text string, location, margin int, ascent float64, offX, offY float64) {
-	w := float64(dc.Width())
-	h := float64(dc.Height())
-	m := float64(margin)
-	if m <= 0 {
-		m = wmDefaultMargin
-	}
-	tw, th := dc.MeasureString(text)
-	if tw <= 0 || th <= 0 {
-		return
-	}
-	ax, ay := gridAnchor(location)
-
-	// 可绘制区域（四边内缩 m），按 anchor 比例落点
-	bx := m + ax*(math.Max(0, w-2*m))
-	by := m + ay*(math.Max(0, h-2*m))
-	// anchor 是「文字块的对齐边」：右侧/底部对齐时要把文字块自身尺寸减掉
-	if ax > 0 {
-		bx -= ax * tw
-	}
-	if ay > 0 {
-		by -= ay * th
-	}
-	// 防越界（文字比图还宽/高时收敛到画布内）
-	bx = clampFloat(bx, 0, math.Max(0, w-tw))
-	by = clampFloat(by, 0, math.Max(0, h-th))
-
-	dc.DrawString(text, bx+offX, by+ascent+offY) // DrawString 的 y 是基线
 }
 
 // clampFloat 把 v 收敛到 [lo, hi]。

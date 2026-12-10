@@ -288,7 +288,7 @@ func DefaultConfigSeeds() []ConfigSeed {
 		{ConfigKeyUploadWatermarkEnabled, "true", "图片水印开关", ConfigTypeBoolean, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkTextTemplate, "{nickname}", "水印文字模板（占位符：{nickname} {username} {site}）", ConfigTypeString, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkPosition, "bottom-right", "【已废弃】旧位置字段，type/location 生效后被忽略（保留兼容老库）", ConfigTypeString, ConfigGroupUpload, false},
-		{ConfigKeyUploadWatermarkType, "2", "水印形态：1=全屏平铺（斜向铺满），2=单点定位（配合 location）", ConfigTypeNumber, ConfigGroupUpload, false},
+		{ConfigKeyUploadWatermarkType, "1", "水印形态：1=全屏平铺（斜向铺满，默认），2=单点定位（配合 location）", ConfigTypeNumber, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkLocation, "9", "单点水印九宫格位置：1左上 2上中 3右上 4中左 5中中 6中右 7左下 8下中 9右下（type=2 生效）", ConfigTypeNumber, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkOpacityPercent, "16", "水印透明度（0-100）", ConfigTypeNumber, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkFontSize, "0", "水印字号（0=按图片短边自适应）", ConfigTypeNumber, ConfigGroupUpload, false},
