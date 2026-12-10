@@ -865,3 +865,21 @@ type UserSearchItemDto struct {
 
 	CreatedAt string `json:"created_at" format:"date-time"`
 }
+
+// UserRecommendListDto 用户推荐列表（T-51，2026-12-10）。
+//
+// 未登录可用。两个出口共用此结构：
+//
+//	GET /user/recommend/recent —— 最近注册（**硬上限 100**，配置只能下调）
+//	GET /user/recommend/random —— 随机推荐（每身份每小时 N 次，N 后台可配）
+//
+// 与分页列表的差异：**没有 page/meta** —— 推荐是「给一批」而非「翻页」，
+// 随机接口翻页语义不成立（每次结果都不同）。total 是可公开用户总数，供展示用。
+type UserRecommendListDto struct {
+	// List 推荐用户卡片。**不含 email/phone/wallet** 等敏感字段。
+	List []UserSearchItemDto `json:"list"`
+	// Total 站内可公开用户总数（排除封禁/注销/软删）。
+	Total int64 `json:"total" example:"128"`
+	// Limit 本次实际生效的条数上限（已被后端夹取，可能小于请求值）。
+	Limit int `json:"limit" example:"12"`
+}

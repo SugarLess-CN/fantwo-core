@@ -17013,6 +17013,109 @@
                 }
             }
         },
+        "/user/recommend/random": {
+            "get": {
+                "description": "随机返回可公开用户，用于「发现创作者」位，支持「换一批」。\n⚠️ **防刷**：每身份每小时 user_recommend_random_rate 次（默认 30），\n超限返回 10006 / HTTP 429。登录按 user_id 计、未登录按 IP 计 ——\n换 device-id 无法绕过（那是客户端自报的，不作为限流身份）。\n每次条数由 user_recommend_random_size 配置（默认 12，上限 50）。\nexclude_ids 传上一批的 id（逗号分隔）可实现「换一批」不重复。\n自动排除封禁 / 注销 / 已删除用户。返回字段不含 email/phone/wallet。",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "用户"
+                ],
+                "summary": "随机推荐用户（未登录可用，有刷新频率限制）",
+                "operationId": "UserController_recommendRandom",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 12,
+                        "description": "条数（可选；超过配置值时按配置截断）",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "id1,id2",
+                        "description": "换一批：排除的用户 ID，逗号分隔",
+                        "name": "exclude_ids",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/dto.ResponseBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserRecommendListDto"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "429": {
+                        "description": "刷新过于频繁（10006）",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ResponseBody"
+                        }
+                    }
+                }
+            }
+        },
+        "/user/recommend/recent": {
+            "get": {
+                "description": "按注册时间倒序返回可公开用户，用于「新人推荐」位。\n⚠️ **后端硬上限 100**：limit 传再大也只返回 100；\n管理员可通过 user_recommend_recent_max 在 100 以内下调，但不能上调。\n自动排除封禁 / 注销 / 已删除用户。返回字段不含 email/phone/wallet。\n限流：每身份每小时 user_recommend_recent_rate 次（默认 120），超限 10006。",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "用户"
+                ],
+                "summary": "最近注册用户（未登录可用，最多 100）",
+                "operationId": "UserController_recommendRecent",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "example": 20,
+                        "description": "条数（可选；超过后端上限时按上限截断）",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/dto.ResponseBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/dto.UserRecommendListDto"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "429": {
+                        "description": "请求过于频繁（10006）",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ResponseBody"
+                        }
+                    }
+                }
+            }
+        },
         "/user/refresh-token": {
             "post": {
                 "description": "用 refresh_token（请求体字段 `refresh_token`）换取新的 access token；需 Device-Id 头（服务端据此校验设备会话）",
@@ -27668,6 +27771,28 @@
                 "wallet": {
                     "type": "number",
                     "example": 100.5
+                }
+            }
+        },
+        "dto.UserRecommendListDto": {
+            "type": "object",
+            "properties": {
+                "limit": {
+                    "description": "Limit 本次实际生效的条数上限（已被后端夹取，可能小于请求值）。",
+                    "type": "integer",
+                    "example": 12
+                },
+                "list": {
+                    "description": "List 推荐用户卡片。**不含 email/phone/wallet** 等敏感字段。",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.UserSearchItemDto"
+                    }
+                },
+                "total": {
+                    "description": "Total 站内可公开用户总数（排除封禁/注销/软删）。",
+                    "type": "integer",
+                    "example": 128
                 }
             }
         },

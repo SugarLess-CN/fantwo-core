@@ -50,6 +50,7 @@
 | 27 | [T-48 用户详情公开配置](27-T48-用户详情公开配置.md) | `/user/{id}` 改为对所有人返回 `config`，但只含 11 字段（6 个 hide_* + remark + watermark_enabled + id/user_id/updated_at），**去掉佣金与通知偏好**。新增 UserPublicConfigDto + UserPublicDto（内嵌 UserDto 并遮蔽 config 键，login/profile 的完整 28 字段不受影响）。三视角真机 + 真值透传 + 线上验证 + Apifox schema:+2 | 2026-12-04 |
 | 28 | [T-49 正文提取图片兜底](28-T49-正文提取图片兜底.md) | `article.images` 与 `comment.article.images` 为空时从 content 的 `<img>` 提取（**兜底不覆盖**作者上传的图）。新增 CommentArticleBriefDto.Images 字段 + FindBriefByIDs 补 images/content 列。支持三种引号/懒加载 data-src/HTML 实体，跳过 data URI 与占位图，去重保序。**外链原样保留**（修了 stripToRelPath 把外站图本地化成 404 的坑，两处：contentImagesOf 分流 + attachImages 跳过）。线上 4 篇真实文章验证 3/2/1/3 张 | 2026-12-08 |
 | 29 | [T-50 水印字体与等比缩放](29-T50-水印字体与等比缩放.md) | 字体定稿**小赖 Kosefont**（OFL，圆润手写）；实心字→**中空粗轮廓**、轮廓**纯白无黑边**；默认改**全屏平铺**。字号去掉 clamp[14,72] 改**严格 3.5% 等比**（200~6000px 恒定），轮廓宽度随字号等比。**性能重构「先做单元再平铺」+ 圆周取样**：3000px 从 20.1s（网关 524 超时）→ **2.18s**，本地 176ms（114×）。3 个回归单测含反向验证 | 2026-12-10 |
+| 30 | [T-51 用户推荐接口](30-T51-用户推荐接口.md) | 两个 **NoAuth** 端点 `/user/recommend/recent`（硬上限 **100**，代码常量三层夹取，配置写9999+客户端要9999仍只给100）与 `/user/recommend/random`（**防刷** 每身份每小时N次，超限429/10006；登录按user_id换IP逃不掉、游客按IP）。新增 ConfigGroupUser + 4 个后台可调配置。限流选 **redis_rate/v10**（零新增传递依赖）。排除封禁/注销/软删，无敏感字段。顺带修公开端点 security 误标 BearerAuth | 2026-12-10 |
 
 ## 当前任务线：配置迁移到 DB
 

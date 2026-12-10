@@ -666,3 +666,53 @@ func isEmailAccount(account string) bool {
 	}
 	return false
 }
+
+// ---------------------------------------------------------------------------
+// 公开推荐（T-51，2026-12-10）：未登录可用，只暴露可公开的用户
+// ---------------------------------------------------------------------------
+
+// publicUserScope 公开推荐的**统一准入条件**。
+//
+// 与 List（管理端）的关键差异：管理端要看得到封禁/注销用户，
+// 公开推荐**绝不能把这些人推出去**。三个条件缺一不可：
+//   - status = ACTIVE（非 BANNED / DELETED）
+//   - banned IS NULL（封禁时间戳为空）
+//   - 软删过滤由 GORM 自动加（deleted_at = 0）
+func publicUserScope(q *gorm.DB) *gorm.DB {
+	return q.Where("status = ? AND banned IS NULL", model.UserStatusActive)
+}
+
+// ListRecentPublic 最近注册的可公开用户（按 created_at DESC）。
+//
+// limit 由 service 层夹到硬上限后再传进来 —— repo 不自己定上限，
+// 但**必须**有 Limit，否则全表扫。
+func (r *UserRepo) ListRecentPublic(db *gorm.DB, limit int) ([]model.User, error) {
+	var list []model.User
+	q := publicUserScope(db.Model(&model.User{}))
+	err := userPreload(q.Order("created_at DESC")).Limit(limit).Find(&list).Error
+	return list, err
+}
+
+// ListRandomPublic 随机取可公开用户。
+//
+// 用 ORDER BY RANDOM()（PostgreSQL）而非应用层洗牌：
+// 应用层要先把候选全捞进内存，用户量大时不可接受。
+// PG 的 RANDOM() 排序在几万行级别可接受；真到百万级需改 TABLESAMPLE 或预生成随机列。
+//
+// excludeIDs 用于「换一批」时排除上一批（可为空）。
+func (r *UserRepo) ListRandomPublic(db *gorm.DB, limit int, excludeIDs []string) ([]model.User, error) {
+	var list []model.User
+	q := publicUserScope(db.Model(&model.User{}))
+	if len(excludeIDs) > 0 {
+		q = q.Where("id NOT IN ?", excludeIDs)
+	}
+	err := userPreload(q.Order("RANDOM()")).Limit(limit).Find(&list).Error
+	return list, err
+}
+
+// CountPublic 可公开用户总数（前端展示「共 N 位创作者」用）。
+func (r *UserRepo) CountPublic(db *gorm.DB) (int64, error) {
+	var n int64
+	err := publicUserScope(db.Model(&model.User{})).Count(&n).Error
+	return n, err
+}

@@ -7262,6 +7262,22 @@ definitions:
         example: 100.5
         type: number
     type: object
+  dto.UserRecommendListDto:
+    properties:
+      limit:
+        description: Limit 本次实际生效的条数上限（已被后端夹取，可能小于请求值）。
+        example: 12
+        type: integer
+      list:
+        description: List 推荐用户卡片。**不含 email/phone/wallet** 等敏感字段。
+        items:
+          $ref: '#/definitions/dto.UserSearchItemDto'
+        type: array
+      total:
+        description: Total 站内可公开用户总数（排除封禁/注销/软删）。
+        example: 128
+        type: integer
+    type: object
   dto.UserSearchItemDto:
     properties:
       article_count:
@@ -17719,6 +17735,81 @@ paths:
       summary: 发送绑定手机验证码
       tags:
       - 用户管理
+  /user/recommend/random:
+    get:
+      description: |-
+        随机返回可公开用户，用于「发现创作者」位，支持「换一批」。
+        ⚠️ **防刷**：每身份每小时 user_recommend_random_rate 次（默认 30），
+        超限返回 10006 / HTTP 429。登录按 user_id 计、未登录按 IP 计 ——
+        换 device-id 无法绕过（那是客户端自报的，不作为限流身份）。
+        每次条数由 user_recommend_random_size 配置（默认 12，上限 50）。
+        exclude_ids 传上一批的 id（逗号分隔）可实现「换一批」不重复。
+        自动排除封禁 / 注销 / 已删除用户。返回字段不含 email/phone/wallet。
+      operationId: UserController_recommendRandom
+      parameters:
+      - description: 条数（可选；超过配置值时按配置截断）
+        example: 12
+        in: query
+        name: limit
+        type: integer
+      - description: 换一批：排除的用户 ID，逗号分隔
+        example: id1,id2
+        in: query
+        name: exclude_ids
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.ResponseBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserRecommendListDto'
+              type: object
+        "429":
+          description: 刷新过于频繁（10006）
+          schema:
+            $ref: '#/definitions/dto.ResponseBody'
+      summary: 随机推荐用户（未登录可用，有刷新频率限制）
+      tags:
+      - 用户
+  /user/recommend/recent:
+    get:
+      description: |-
+        按注册时间倒序返回可公开用户，用于「新人推荐」位。
+        ⚠️ **后端硬上限 100**：limit 传再大也只返回 100；
+        管理员可通过 user_recommend_recent_max 在 100 以内下调，但不能上调。
+        自动排除封禁 / 注销 / 已删除用户。返回字段不含 email/phone/wallet。
+        限流：每身份每小时 user_recommend_recent_rate 次（默认 120），超限 10006。
+      operationId: UserController_recommendRecent
+      parameters:
+      - description: 条数（可选；超过后端上限时按上限截断）
+        example: 20
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.ResponseBody'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.UserRecommendListDto'
+              type: object
+        "429":
+          description: 请求过于频繁（10006）
+          schema:
+            $ref: '#/definitions/dto.ResponseBody'
+      summary: 最近注册用户（未登录可用，最多 100）
+      tags:
+      - 用户
   /user/refresh-token:
     post:
       consumes:

@@ -149,6 +149,17 @@ TAG_MAP = {
     "统计": "统计模块",
 }
 
+# 公开端点判定：description 里显式写了「未登录可用 / NoAuth / 无需登录」的，
+# security 标空数组。用文案判定而非路径白名单 —— 白名单会随新端点漏更新，
+# 而「要不要登录」本来就该写在接口说明里（handler @Description）。
+_PUBLIC_HINTS = ("未登录可用", "无需登录", "noauth", "公开，无需", "游客可")
+
+
+def _is_public_op(op):
+    text = ((op.get("summary") or "") + " " + (op.get("description") or "")).lower()
+    return any(h in text for h in _PUBLIC_HINTS)
+
+
 def enhance_op(path, method, op):
     """单操作增强：补字段默认值 / security / 200 示例 / 常见错误响应。
 
@@ -167,7 +178,12 @@ def enhance_op(path, method, op):
     op.setdefault('parameters', [])
 
     if 'security' not in op:
-        op['security'] = [{"BearerAuth": []}]
+        # 明确声明「无需登录」的端点标空数组，而不是默认挂 BearerAuth ——
+        # 否则前端看文档会以为要带 token（T-51 用户推荐明确要求未登录可用）。
+        if _is_public_op(op):
+            op['security'] = []
+        else:
+            op['security'] = [{"BearerAuth": []}]
 
     responses = op.get('responses', {})
     if '200' in responses:

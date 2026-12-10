@@ -169,11 +169,15 @@ func TestSensitiveKeysNotInSeedsAreAllowed(t *testing.T) {
 // = 82
 // +  2（2026-12-02：水印形态 upload_watermark_type / 九宫格 upload_watermark_location）
 // = 84
+//   - 4（2026-12-10 T-51：用户推荐 —— recent_max / random_size /
+//     random_rate / recent_rate，新增 ConfigGroupUser 分组）
+//
+// = 88
 //
 // 任何增删都应是有意为之 —— 数字对不上时先看 DefaultConfigSeeds 的取舍说明，别直接改这个常量。
 func TestDefaultConfigSeedsCount(t *testing.T) {
-	if got := len(DefaultConfigSeeds()); got != 84 {
-		t.Errorf("DefaultConfigSeeds() 条数 = %d, want 84（增删种子请同步更新取舍说明与算式）", got)
+	if got := len(DefaultConfigSeeds()); got != 88 {
+		t.Errorf("DefaultConfigSeeds() 条数 = %d, want 88（增删种子请同步更新取舍说明与算式）", got)
 	}
 }
 

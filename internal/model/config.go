@@ -38,7 +38,9 @@ const (
 	ConfigGroupStorage       = "storage"
 	ConfigGroupCDN           = "cdn"
 	ConfigGroupOAuth         = "oauth"
-	ConfigGroupNickID        = "nick_id"
+	// ConfigGroupUser 用户域运行期配置（T-51 新增：推荐数量与防刷频率）。
+	ConfigGroupUser   = "user"
+	ConfigGroupNickID = "nick_id"
 	// ConfigGroupQqbot QQ 官方机器人（凭据 + 文案 + 关键字）。
 	ConfigGroupQqbot = "qqbot"
 )
@@ -73,7 +75,21 @@ const (
 	ConfigKeyUploadWatermarkLocation       = "upload_watermark_location"
 	ConfigKeyUploadWatermarkOpacityPercent = "upload_watermark_opacity_percent"
 	ConfigKeyUploadWatermarkFontSize       = "upload_watermark_font_size"
-	ConfigKeySearchEnabled                 = "search_enabled"
+	// ---- 用户推荐（T-51，2026-12-10）：未登录可用，数量与频率后台可调 ----
+
+	// ConfigKeyUserRecommendRecentMax 「最近用户」的**硬上限**。
+	// 用户明确要求「后端限制死最多 100 个」—— 代码里有 const 兜底，
+	// 此配置只能在 [1, 硬上限] 内下调，**配再大也不会超过硬上限**。
+	ConfigKeyUserRecommendRecentMax = "user_recommend_recent_max"
+	// ConfigKeyUserRecommendRandomSize 「随机用户」每次返回多少个。
+	ConfigKeyUserRecommendRandomSize = "user_recommend_random_size"
+	// ConfigKeyUserRecommendRandomRate 「随机用户」每个身份每小时可刷新次数。
+	// 防刷：未登录按 IP、登录按 user_id 计（见 service 层 key 构造）。
+	ConfigKeyUserRecommendRandomRate = "user_recommend_random_rate"
+	// ConfigKeyUserRecommendRecentRate 「最近用户」每个身份每小时请求次数。
+	// 比随机宽松（最近列表是固定内容，刷了也一样，但仍要防爬全量）。
+	ConfigKeyUserRecommendRecentRate = "user_recommend_recent_rate"
+	ConfigKeySearchEnabled           = "search_enabled"
 )
 
 // 存储 / S3 / CDN / 搜索连接类配置 key（后台可运行期调整，DB 优先、env 兜底）。
@@ -290,6 +306,10 @@ func DefaultConfigSeeds() []ConfigSeed {
 		{"upload_max_other_size", "100", "其它文件大小上限（MB）", ConfigTypeNumber, ConfigGroupUpload, true},
 		{"upload_max_file_count", "10", "单次上传文件数上限", ConfigTypeNumber, ConfigGroupUpload, true},
 		{"upload_compression_enabled", "true", "图片压缩开关", ConfigTypeBoolean, ConfigGroupUpload, false},
+		{ConfigKeyUserRecommendRecentMax, "100", "最近用户返回上限（硬上限 100，配置只能下调不能超过）", ConfigTypeNumber, ConfigGroupUser, false},
+		{ConfigKeyUserRecommendRandomSize, "12", "随机用户每次返回个数", ConfigTypeNumber, ConfigGroupUser, false},
+		{ConfigKeyUserRecommendRandomRate, "30", "随机用户每身份每小时刷新次数（防刷；未登录按IP，登录按用户ID）", ConfigTypeNumber, ConfigGroupUser, false},
+		{ConfigKeyUserRecommendRecentRate, "120", "最近用户每身份每小时请求次数", ConfigTypeNumber, ConfigGroupUser, false},
 		{ConfigKeyUploadWatermarkEnabled, "true", "图片水印总开关（默认开）。要完全不加水印必须显式设为 false", ConfigTypeBoolean, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkTextTemplate, "{nickname}", "水印文字模板（占位符：{nickname} {username} {site}）", ConfigTypeString, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkPosition, "bottom-right", "【已废弃】旧位置字段，type/location 生效后被忽略（保留兼容老库）", ConfigTypeString, ConfigGroupUpload, false},

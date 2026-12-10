@@ -39,6 +39,9 @@ func RegisterUserRoutes(v1 *gin.RouterGroup, opt Option) {
 	roleH := handler.NewRoleHandler(roleSvc)
 	permH := handler.NewPermissionHandler(roleSvc)
 
+	// 推荐接口防刷限流器（T-51）：opt.Redis 为 nil 时不建，checkRecommendRate 放行。
+	service.SetRecommendRateLimiter(opt.Redis)
+
 	auth := middleware.JWTAuthV2(opt.Signer, authtoken.NewRedisStore(opt.Redis))
 	optAuth := middleware.OptionalAuthV2(opt.Signer, authtoken.NewRedisStore(opt.Redis))
 	// canUserRead 已随 GET /user/:id 的公开化一并移除：
@@ -191,6 +194,13 @@ func RegisterUserRoutes(v1 *gin.RouterGroup, opt Option) {
 		// 敏感字段（Config / Wallet）已在 service.FindUser 里按「是不是自己」收口，
 		// 公开不等于泄漏余额 —— 改这里之前先读那段注释。
 		rel.GET("/user/:id", userH.FindOne)
+
+		// 用户推荐（T-51，2026-12-10）：**未登录可用**，故挂在 optAuth 组。
+		// 登录时额外填 is_followed；游客跳过关注查询。
+		// ⚠️ 必须放在 /user/:id **之后**声明 —— gin 静态段优先于通配段，
+		// 但显式顺序能让读代码的人一眼看出 /user/recommend/* 不会被 :id 吃掉。
+		rel.GET("/user/recommend/recent", userH.RecommendRecent)
+		rel.GET("/user/recommend/random", userH.RecommendRandom)
 	}
 
 	// ---------- 用户管理（管理员） ----------
