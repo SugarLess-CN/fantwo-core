@@ -6,8 +6,10 @@
 //   - 位置 / 透明度 / 字号可配，默认右下角、0.55 透明度、字号按图片短边自适应；
 //   - 文字先画一层半透明黑色投影再画主体，保证在亮/暗背景上都可读。
 //
-// 字体：Noto Sans SC 子集（见 assets/LICENSE-NotoSansSC.md，OFL-1.1），
-// 编译期 go:embed 进二进制；覆盖 ASCII + 中文标点 + GB2312 全部 6763 汉字。
+// 字体：**猫啃什锦黑 MaokenAssortedSans** 子集（OFL-1.1，见 assets/LICENSE-OFL-Maoken.txt）。
+// 编译期 go:embed 进二进制；**中英文数字符号同一套字形**（2026-12-10 用户指定
+// 「拉丁字体也用猫啃什锦黑」）—— 不再用 Segoe UI + 中文回退的双字体方案，
+// 中英混排风格统一，且彻底摆脱微软专有字体的分发限制。
 //
 // 绘制：**github.com/fogleman/gg**（2D 绘图库，MIT，纯 Go）。
 // 2026-12-02 用户指定「引入第三方成熟库，不要自己写」—— 原先手写
@@ -38,17 +40,15 @@ import (
 	"math"
 )
 
+// watermarkFontBytes 猫啃什锦黑子集（**中英文统一**，2026-12-10 用户指定）。
+//
+// 全量 31220 字符按目标集抽子集 → 7640 字符 / 2.59 MB，
+// 拉丁字母、数字、© ® 与常用符号覆盖 96/97（仅缺 ™），中文零缺字。
+// 上游 OFL 有 Reserved Font Name（"Assorted"/"什锦"），子集已改名为
+// Fantwo Watermark CJK —— 重抽子集时必须同样改名，否则违反 OFL §3。
+//
 //go:embed assets/watermark.otf
-var watermarkFontBytes []byte // Noto Sans SC（中文回退）
-
-// watermarkLatinFontBytes **Segoe UI** 子集（2026-12-02 用户指定主字体）。
-//
-// 只含拉丁字母、数字与符号（495 字符 / 46 KB），**不含中文** ——
-// 中文字形由上面的 Noto 回退，见 fallbackFace。
-// 来源：本机 C:/Windows/Fonts/segoeui.ttf 子集化。许可见 assets/LICENSE-SegoeUI.md。
-//
-//go:embed assets/watermark-latin.otf
-var watermarkLatinFontBytes []byte
+var watermarkFontBytes []byte
 
 // 水印默认参数（config 表可覆盖，见 model.DefaultConfigSeeds 的 upload_watermark_*）。
 const (
@@ -85,54 +85,46 @@ const (
 
 // fontCache 解析后的字体（进程内单例；opentype.Font 不可变，可并发复用）。
 var (
-	watermarkLatinFont *opentype.Font // Segoe UI（主）
-	watermarkCJKFont   *opentype.Font // Noto Sans SC（中文回退）
-	watermarkFontErr   error
-	watermarkFontOnce  bool
+	watermarkFont     *opentype.Font // 猫啃什锦黑（中英文统一）
+	watermarkFontErr  error
+	watermarkFontOnce bool
 )
 
-// loadWatermarkFonts 懒解析两个嵌入字体（失败缓存错误，避免反复重试）。
+// loadWatermarkFont 懒解析嵌入字体（失败缓存错误，避免反复重试）。
 //
-// 返回 (拉丁主字体, 中文回退字体)。两者任一解析失败都视为失败 ——
-// 缺拉丁会画不出 © 与字母，缺中文会让中文水印变成方块。
-func loadWatermarkFonts() (*opentype.Font, *opentype.Font, error) {
+// 2026-12-10 起**只有一个字体**：猫啃什锦黑同时覆盖中英文与符号，
+// 不再需要「拉丁主 + 中文回退」的双字体组合。
+func loadWatermarkFont() (*opentype.Font, error) {
 	if watermarkFontOnce {
-		return watermarkLatinFont, watermarkCJKFont, watermarkFontErr
+		return watermarkFont, watermarkFontErr
 	}
 	watermarkFontOnce = true
-	latin, err := opentype.Parse(watermarkLatinFontBytes)
+	f, err := opentype.Parse(watermarkFontBytes)
 	if err != nil {
-		watermarkFontErr = fmt.Errorf("解析水印主字体(Segoe UI)失败: %w", err)
-		return nil, nil, watermarkFontErr
+		watermarkFontErr = fmt.Errorf("解析水印字体(猫啃什锦黑)失败: %w", err)
+		return nil, watermarkFontErr
 	}
-	cjk, err := opentype.Parse(watermarkFontBytes)
-	if err != nil {
-		watermarkFontErr = fmt.Errorf("解析水印回退字体(Noto Sans SC)失败: %w", err)
-		return nil, nil, watermarkFontErr
-	}
-	watermarkLatinFont, watermarkCJKFont = latin, cjk
-	return latin, cjk, nil
+	watermarkFont = f
+	return f, nil
 }
 
-// newWatermarkFace 建**带中文回退**的字体面（Segoe UI 优先，Noto 兜底）。
+// newWatermarkFace 建字体面（猫啃什锦黑，中英文统一）。
 //
-// 返回值实现了 font.Face，可直接交给 gg 的 SetFontFace 或 font.Drawer。
+// 返回值实现了 font.Face，可直接交给 gg 的 SetFontFace。
+// 2026-12-10 前是「Segoe UI 主 + Noto 中文回退」的 fallbackFace 双字体组合；
+// 现在单字体全覆盖，少一次 NewFace 与一层 Glyph 查找，也去掉了专有字体依赖。
 func newWatermarkFace(size float64) (font.Face, error) {
-	latin, cjk, err := loadWatermarkFonts()
+	f, err := loadWatermarkFont()
 	if err != nil {
 		return nil, err
 	}
-	opts := &opentype.FaceOptions{Size: size, DPI: 72, Hinting: font.HintingFull}
-	lf, err := opentype.NewFace(latin, opts)
+	face, err := opentype.NewFace(f, &opentype.FaceOptions{
+		Size: size, DPI: 72, Hinting: font.HintingFull,
+	})
 	if err != nil {
-		return nil, fmt.Errorf("创建主字体面失败: %w", err)
+		return nil, fmt.Errorf("创建水印字体面失败: %w", err)
 	}
-	cf, err := opentype.NewFace(cjk, opts)
-	if err != nil {
-		_ = lf.Close()
-		return nil, fmt.Errorf("创建回退字体面失败: %w", err)
-	}
-	return &fallbackFace{faces: []font.Face{lf, cf}}, nil
+	return face, nil
 }
 
 // WatermarkOptions 单次绘制参数。

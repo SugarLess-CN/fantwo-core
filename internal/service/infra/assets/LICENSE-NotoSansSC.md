@@ -119,3 +119,46 @@ OFL 全文见同目录 `LICENSE-OFL-Maoken.txt`。
 
 用 fontTools 按相同字符集重抽子集覆盖 `watermark.otf`，**代码零改动**；
 若换的是带 Reserved Font Name 的字体，记得一并改 name 表。
+
+---
+
+## 2026-12-10 收尾：拉丁也统一到猫啃什锦黑（单字体方案）
+
+用户「拉丁字体也用猫啃什锦黑」。至此**水印只有一个字体文件**。
+
+### 改前 → 改后
+
+| 项 | 改前 | 改后 |
+|---|---|---|
+| 字体文件 | `watermark.otf`（中文）+ `watermark-latin.otf`（Segoe UI Bold） | **只有 `watermark.otf`** |
+| 加载 | `loadWatermarkFonts()` 返回两个 font | `loadWatermarkFont()` 返回一个 |
+| 字体面 | `fallbackFace{lf, cf}` 双 face 逐字查找 | 单个 `opentype.Face` |
+| 许可风险 | ⚠️ Segoe UI 微软专有，不可再分发 | ✅ **全 OFL-1.1，无任何专有依赖** |
+| 中英风格 | 拉丁细而规整、中文粗，混排不协调 | **同一套字形，粗细一致** |
+
+### 删除的文件
+
+- `assets/watermark-latin.otf`（Segoe UI Bold 子集）
+- `assets/LICENSE-SegoeUI.md`
+- `watermark_face.go`（`fallbackFace` 多字体回退实现，约 130 行，已无实例化）
+
+### 覆盖核验
+
+猫啃什锦黑的拉丁 + 符号覆盖 **96/97**（仅缺 ™，水印文案不用），
+中文目标集 **7639/7639 零缺字**。字形均有实际轮廓（非空 glyph）。
+
+### 回归测试改造
+
+`wm_face_test.go` 原本断言 `face.(*fallbackFace)` 类型 + 双字体分工，
+现改为**逐字符查 `GlyphIndex`**：
+
+- `TestWatermarkFaceCoverage` —— 中英符号混排串逐字必须有字形（防静默丢字，© 曾丢过一次）
+- `TestWatermarkFontIsUnified` —— 同一个 font 必须同时给出中文与拉丁字形
+  （若有人改回双字体或换成偏科字体，此断言失败）
+
+比原来的类型断言更直接，也不依赖内部实现形态。
+
+### 真机
+
+中英混排文案 `©故障极其人 PicArt 2026` 满屏平铺，
+深底预览确认中英文笔画粗细一致、© 正常渲染。19 包全绿。
