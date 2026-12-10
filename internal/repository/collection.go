@@ -321,3 +321,36 @@ func (r *CollectionRepository) PublishedNavItemsBatch(ctx context.Context, colle
 	}
 	return out, nil
 }
+
+// AuthorCollectionsContaining 查**文章作者**把这篇文章放进的合集（F-022，2026-12-10）。
+//
+// # 与 UserCollectionsContaining 的本质区别
+//
+// 合集是**作者对作品的编排**，不是浏览者的收藏：
+//   - 一篇文章只能被**它的作者**放进合集（一对多：作者的多个合集）
+//   - 但可以被**无数浏览者**点赞/收藏（那是 article_likes / article_favorites）
+//
+// 所以「这篇文章属于哪个合集」的答案**与访客是谁无关**，游客也该看得到。
+// UserCollectionsContaining(viewerID, ...) 查的是「访客自己的合集」——
+// 那是错的语义，会让游客拿到 401、让登录用户看到空列表。
+//
+// # 双重校验
+//
+//	collections.user_id = 文章作者          （合集归属）
+//	collection_items.user_id = 文章作者     （放入动作的执行者）
+//
+// 两条都要，与 T-47 的 attachCollections 同口径 —— 防止历史脏数据里
+// 出现「别人的合集引用了这篇文章」被误当成作者编排。
+func (r *CollectionRepository) AuthorCollectionsContaining(ctx context.Context, authorID, articleID string) ([]model.Collection, error) {
+	if authorID == "" || articleID == "" {
+		return nil, nil
+	}
+	var collections []model.Collection
+	err := r.db.WithContext(ctx).Model(&model.Collection{}).
+		Where("user_id = ? AND id IN (?)", authorID,
+			r.db.Model(&model.CollectionItem{}).
+				Select("collection_id").
+				Where("article_id = ? AND user_id = ?", articleID, authorID)).
+		Order("sort DESC, created_at DESC").Find(&collections).Error
+	return collections, err
+}

@@ -430,12 +430,16 @@ func (s *CollectionService) ListItems(ctx context.Context, id string, actor Acto
 	return s.buildItemViews(ctx, items, actor), total, nil
 }
 
-// CheckArticle 检查文章是否在（我的）合集中（对齐 GET /collection/check/:articleId）。
+// CheckArticle 检查文章是否被**作者**放进了合集（GET /collection/check/:articleId）。
+//
+// **未登录可用**（F-022，2026-12-10）：合集是作者对作品的编排，不是浏览者的收藏 ——
+// 答案与访客是谁无关，游客同样该看得到「这篇文章属于哪个合集」。
 func (s *CollectionService) CheckArticle(ctx context.Context, actor Actor, articleID string) (*dto.CollectionCheckDto, *errcode.Err) {
-	if actor.Anonymous() {
-		return nil, errcode.ErrUnauthorized
+	authorID, e := s.authorOfArticle(ctx, articleID)
+	if e != nil {
+		return nil, e
 	}
-	collections, err := s.repo.UserCollectionsContaining(ctx, actor.UserID, articleID)
+	collections, err := s.repo.AuthorCollectionsContaining(ctx, authorID, articleID)
 	if err != nil {
 		s.log.Error("查询文章所属合集失败", zap.Error(err))
 		return nil, errcode.ErrInternal
@@ -454,13 +458,25 @@ func (s *CollectionService) CheckArticle(ctx context.Context, actor Actor, artic
 	return &out, nil
 }
 
-// ArticleCollectionInfo 文章所在合集信息（对齐 GET /collection/article/:articleId/info）。
-// 返回该文章在「当前用户合集」与「公开合集」中的归属，供文章详情页跳转。
+// ArticleCollectionInfo 文章所在合集信息（GET /collection/article/:articleId/info）。
+//
+// 返回**作者**把这篇文章编入的合集，供文章详情页跳转「上一篇/下一篇」。
+//
+// # F-022（2026-12-10）：语义纠正 + 开放匿名
+//
+// 改前查的是 UserCollectionsContaining(**actor**.UserID, ...) ——「访客自己的合集」，
+// 那是错的：**合集由作者设置**，一篇文章只能被它的作者放进合集；
+// 浏览者的点赞/收藏是另外两张表（article_likes / article_favorites），可以被无数人操作。
+//
+// 后果：游客 401（前端文章详情页因此报错）、登录的非作者用户恒拿到空列表。
+// 改后按**文章作者**查，且**未登录可用** —— 与 T-47 内嵌在文章详情里的
+// article.collection 字段同口径（那个一直是对的）。
 func (s *CollectionService) ArticleCollectionInfo(ctx context.Context, actor Actor, articleID string) (*dto.ArticleCollectionInfoDto, *errcode.Err) {
-	if actor.Anonymous() {
-		return nil, errcode.ErrUnauthorized
+	authorID, e := s.authorOfArticle(ctx, articleID)
+	if e != nil {
+		return nil, e
 	}
-	mine, err := s.repo.UserCollectionsContaining(ctx, actor.UserID, articleID)
+	mine, err := s.repo.AuthorCollectionsContaining(ctx, authorID, articleID)
 	if err != nil {
 		s.log.Error("查询文章合集归属失败", zap.Error(err))
 		return nil, errcode.ErrInternal
@@ -477,6 +493,21 @@ func (s *CollectionService) ArticleCollectionInfo(ctx context.Context, actor Act
 	}
 	out := dto.ArticleCollectionInfoDto{ArticleID: articleID, Collections: list}
 	return &out, nil
+}
+
+// authorOfArticle 取文章作者 ID（F-022）。
+//
+// 文章不存在 → 404；无作者（历史孤儿数据）→ 返回空串，
+// 上层据此给出空合集列表而不是报错 —— 没有作者就不可能有「作者的合集」。
+func (s *CollectionService) authorOfArticle(ctx context.Context, articleID string) (string, *errcode.Err) {
+	if s.arts == nil || articleID == "" {
+		return "", nil
+	}
+	a, err := s.arts.FindByID(ctx, articleID)
+	if err != nil || a == nil {
+		return "", errcode.ErrNotFound
+	}
+	return strOrEmpty(a.AuthorID), nil
 }
 
 // buildItemViews 组装条目视图（批量取文章，避免 N+1）。
