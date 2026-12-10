@@ -77,3 +77,45 @@
 
 ⚠️ 拉丁主字体 `watermark-latin.otf` 仍是 **Segoe UI Bold**（微软专有）——
 对外发布前需换成 Selawik Semibold 或思源黑体拉丁部分。
+
+---
+
+## 2026-12-10 最终定稿：猫啃什锦黑 MaokenAssortedSans（OFL-1.1）
+
+用户从 **14 款候选**（100font 圆体标签页筛选 + GitHub 补充）中选定 **猫啃什锦黑**。
+
+### 为什么是它
+
+| 维度 | 结论 |
+|---|---|
+| **字符覆盖** | 全量 **31220** 字符，目标集 **7639/7639 零缺字**（含 © ®） |
+| 观感 | 粗黑饱满，中空轮廓后边框辨识度高于细笔画字体 |
+| 许可 | **OFL-1.1**，可自由使用/嵌入/再分发（含商用） |
+| 体积 | 子集后 **2.59 MB**（小赖 3.1MB / 站酷 1.4MB） |
+
+对比落选的关键原因：日系可爱体（Hachi Maru Pop / Mochiy Pop / Yusei Magic /
+RocknRoll / Klee One）虽萌，但按日文汉字集制作，**简体中文只覆盖 12-13/17**，
+「极」「爱」等字形缺失会显示方框 —— 用户昵称是简体中文，不能掉字。
+
+### ⚠️ Reserved Font Name 合规处理
+
+上游 OFL 声明保留名 **"Assorted" / "什锦"**。OFL §3 要求衍生版本不得沿用保留名，
+故子集化后已改名（fontTools 改写 name 表 ID 1/3/4/6/16/18）：
+
+```
+Family:     Fantwo Watermark CJK
+Full name:  Fantwo Watermark CJK Regular
+PostScript: FantwoWatermarkCJK-Regular
+```
+
+**这是 OFL 合规的必要步骤，不是可选美化** —— 若日后重抽子集，必须同样改名。
+OFL 全文见同目录 `LICENSE-OFL-Maoken.txt`。
+
+- 上游：https://github.com/maoken-fonts/MaokenAssortedSans （★213）
+- 作者：ZERO子 / Umihotaru
+- 原始文件：`font/MaokenAssortedSans.ttf`（12.6 MB）
+
+### 替换方式
+
+用 fontTools 按相同字符集重抽子集覆盖 `watermark.otf`，**代码零改动**；
+若换的是带 Reserved Font Name 的字体，记得一并改 name 表。
