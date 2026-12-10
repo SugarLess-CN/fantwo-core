@@ -111,7 +111,12 @@ func (h *UploadHandler) Info(c *gin.Context) {
 
 // Config GET /upload/config（NoAuth）。
 //
-//	@Summary	上传限制配置
+//	@Summary	上传限制配置（含水印当前生效值）
+//	@Description	返回服务端当前生效的上传与水印配置（**只读快照，不是上传入参**）。
+//	@Description	⚠️ **水印默认满屏平铺**：不配置任何参数时，所有图片一律打全屏斜向水印。
+//	@Description	要「不打水印」需显式设 watermark.enabled=false；
+//	@Description	要「只在边角打一个」需显式设 watermark.type=2 且给 location（1~9）。
+//	@Description	改配置走 PATCH /config/group/upload（管理端权限），上传接口本身不接受水印参数。
 //	@Tags		上传
 //	@Produce	json
 //	@Success	200	{object}	dto.ResponseBody{data=dto.UploadConfigDto}
@@ -123,13 +128,20 @@ func (h *UploadHandler) Config(c *gin.Context) {
 
 // UploadFile POST /upload/file（multipart，任意字段名，scene 默认 image）。
 //
-//	@Summary	上传文件
+//	@Summary	上传文件（默认自动打满屏水印）
+//	@Description	⚠️ **默认行为：服务端自动叠加全屏平铺水印**，客户端无需也无法通过参数关闭。
+//	@Description	本接口**不接受水印参数** —— 传 watermark/enabled/type 等一律忽略，
+//	@Description	水印完全由服务端 config 决定（当前生效值见 GET /upload/config）。
+//	@Description	例外：scene=avatar 默认豁免水印（skip_scenes）；其余场景一律加水印。
+//	@Description	要改成「不打」或「边角单点」，需管理员 PATCH /config/group/upload
+//	@Description	显式设置 upload_watermark_enabled=false 或 upload_watermark_type=2 + location。
+//	@Description	响应 watermarked 字段标明本次是否实际加了水印。
 //	@Tags		上传
 //	@Accept		multipart/form-data
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		file formData file true "文件本体"
-//	@Param		scene formData string false "场景：article/avatar/comment" example(article)
+//	@Param		scene formData string false "场景：article/avatar/comment（avatar 默认不加水印）" example(article)
 //	@Success	200	{object}	dto.ResponseBody{data=[]dto.UploadDto}
 //	@ID			UploadController_uploadFile
 //	@Router		/upload/file [post]
@@ -137,7 +149,9 @@ func (h *UploadHandler) UploadFile(c *gin.Context) { h.upload(c, "") }
 
 // UploadAvatar POST /upload/avatar（固定 scene=avatar，不加水印）。
 //
-//	@Summary	上传头像（走图片审核，固定 scene=avatar，不加水印）
+//	@Summary	上传头像（固定 scene=avatar，默认豁免水印）
+//	@Description	头像在 skip_scenes 默认名单里，**不加水印** —— 这是唯一默认豁免的场景。
+//	@Description	其余上传场景一律按服务端配置打满屏水印。
 //	@Tags		上传
 //	@Accept		multipart/form-data
 //	@Produce	json
@@ -199,7 +213,11 @@ func (h *UploadHandler) upload(c *gin.Context, forcedScene string) {
 
 // Presign POST /upload/presign（S3 直传预签名）。
 //
-//	@Summary	S3 预签名直传
+//	@Summary	S3 预签名直传（⚠️ 此路径不加水印）
+//	@Description	⚠️ **直传路径绕过服务端图像处理，不会叠加水印**。
+//	@Description	文件由客户端直接 PUT 到 S3，服务端只发签名与建记录（见 /upload/confirm），
+//	@Description	因此 watermark.enabled / type 等配置对这条链路无效。
+//	@Description	需要强制水印的场景请改用 POST /upload/file（服务端处理链路）。
 //	@Tags		上传
 //	@Accept		json
 //	@Produce	json
@@ -226,7 +244,10 @@ func (h *UploadHandler) Presign(c *gin.Context) {
 
 // Confirm POST /upload/confirm（确认 S3 直传完成并建记录）。
 //
-//	@Summary	确认直传完成入库
+//	@Summary	确认直传完成入库（⚠️ 不补水印）
+//	@Description	仅建 uploads 记录，**不做图像处理、不加水印、不出缩略图**。
+//	@Description	与 POST /upload/file 的区别：后者走完整服务端链路（压缩+水印+四档缩略图）。
+//	@Description	响应 watermarked 恒为 false。
 //	@Tags		上传
 //	@Accept		json
 //	@Produce	json

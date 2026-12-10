@@ -667,9 +667,17 @@ def swagger2_to_oas3(d):
                                     if isinstance(op, list) else op)
                 continue
             nop = {"summary": op.get("summary", ""),
+                   # description 必须搬运（2026-12-10 修）：原实现只搬 summary/operationId，
+                   # handler 写的 @Description **全部静默丢失** —— swag 产物里有、
+                   # 转换后没了，Apifox 与前端的接口说明一直是空白。
+                   # enhance_op 的 setdefault('description','') 不会补回来（键已存在为空串）。
+                   "description": op.get("description", ""),
                    "operationId": op.get("operationId", op.get("summary", "").replace(" ", "_")),
                    "tags": op.get("tags", []),
                    "responses": {c: conv_resp(r) for c, r in op.get("responses", {}).items()}}
+            # deprecated 同理：swagger2 的弃用标记不能丢
+            if op.get("deprecated"):
+                nop["deprecated"] = True
             params = op.get("parameters", []) or []
             consumes = op.get("consumes") or d.get("consumes") or []
             body = [p for p in params if p.get("in") == "body"]

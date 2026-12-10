@@ -26,6 +26,7 @@
 | F-018 | [关注标签 500](F-018-关注标签500.md) | 软删表（tag_follows/comment_likes/article_favorites/article_dislikes）的唯一索引不含 deleted_at → 取消后再操作时软删旧行仍占唯一键 → SQLSTATE 23505 → 500，且列表显示未关注形成死循环。原仓库是硬删故无此问题。改为部分唯一索引 `WHERE deleted_at = 0` + 复活旧行避免墓碑膨胀。本地与线上各三轮循环全通 | 2026-12-04 |
 | F-019 | [浏览历史恒空](F-019-浏览历史恒空.md) | 只有 `POST /article/{id}/browse/progress` 会写 browse_histories，前端读详情不调它 → 表恒空。原仓库 findOne 里登录用户看详情即自动 recordBrowseHistory，迁移时漏了。FindOne 补 recordBrowse（不动 views 避免翻倍、判匿名、失败只记日志）；顺带把 browse_histories 纳入 F-018 的部分索引清单 + RestoreBrowse。线上看 2 次 → 历史 1 条 view_count=2 | 2026-12-04 |
 | F-020 | [我的评论内嵌文章图片只有原图](F-020-我的评论内嵌文章图片只有原图.md) | `GET /comment/user/{id}` 的 `comment.article.images` 三档缩略图恒空（前端只剩原图可用）。主因 **UserComments 组装完直接 return，漏调 attachImages**（其他 4 个出口都调了）；另修 attachImages 不处理内嵌 article、正文插缩略图变体（xxx-small.jpg）与 uploads.path 存原图不匹配（Batch 加变体回退，只补尺寸不动 origin）、isExternalURL 支持传 cfg 避免本站图误判外链。线上四张图三档全齐 | 2026-12-09 |
+| F-021 | [转换器丢弃 @Description](F-021-转换器丢弃Description.md) | `swagger2_to_oas3` 构造 nop 时只搬 summary/operationId/tags/responses，**漏了 description** → 全站 22 个操作的说明在 openapi.json / exports / Apifox **恒为空**（swag 源里有）。`enhance_op` 的 setdefault 补的是空串救不回来。顺带补 deprecated 搬运。借本次把「水印默认满屏、不打/边角需显式设置」写进 DTO+配置键+5 个 handler，并查清 **S3 直传路径不加水印**。新增 3 条断言（32/0）含反向验证。⚠️ Apifox 侧受铁律②限制需界面删条目重导 | 2026-12-10 |
 
 ---
 

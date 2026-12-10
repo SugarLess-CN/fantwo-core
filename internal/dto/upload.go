@@ -205,8 +205,28 @@ type UploadAnimatedOptsDto struct {
 }
 
 // UploadWatermarkDto 水印参数（与 watermark.go 的 watermarkOptions 同源）。
+//
+// # ⚠️ 默认行为：所有图片一律打「全屏平铺」水印
+//
+// **不传任何参数 = 满屏水印**。要「不打水印」或「只在边角打一个」，
+// 必须由管理员**显式改配置**（PATCH /config/group/upload），没有隐式关闭的路径。
+//
+// | 想要的效果 | 必须显式设置 |
+// |---|---|
+// | 满屏斜向平铺（**默认**） | 什么都不用做；或 type=1 |
+// | 只在某个角打一个 | type=2 **且** location=1~9 |
+// | 完全不加水印 | enabled=false |
+// | 某类上传不加水印 | skip_scenes 里加该 scene（avatar 已默认豁免） |
+//
+// # 这些字段是「服务端当前配置的只读快照」，不是上传入参
+//
+// 上传接口（POST /upload/file 等）**不接受**水印参数 ——
+// 客户端传了也会被忽略。水印完全由服务端 config 表决定，
+// 本 DTO 只是 GET /upload/config 把当前生效值告诉前端，便于展示与排障。
+// 想改行为走 PATCH /config/group/upload（管理端权限）。
 type UploadWatermarkDto struct {
 	// Enabled 水印总开关（config 键 upload_watermark_enabled）。
+	// **默认 true**：要完全不加水印必须显式设为 false。
 	Enabled bool `json:"enabled" example:"true"`
 	// TextTemplate 水印文案模板（config 键 upload_watermark_text_template）。
 	// 占位符：{nickname} 上传者昵称、{username} 用户名、{site} 站点名。
@@ -214,16 +234,22 @@ type UploadWatermarkDto struct {
 	// Opacity 不透明度 0~1（config 键 upload_watermark_opacity_percent 除以 100）。
 	// 默认 0.16 —— 淡到不干扰看图，但截图外传时仍能追溯来源。
 	Opacity float64 `json:"opacity" example:"0.16"`
-	// Type 水印形态（2026-12-02）：1=全屏平铺（斜向铺满），2=单点定位。
-	Type int `json:"type" example:"2"`
-	// Location 单点定位的九宫格位置（type=2 生效）：
+	// Type 水印形态：**1=全屏平铺（默认，斜向铺满整图）**，2=单点定位（边角）。
+	//
+	// 默认值是 1 —— 不配置就是满屏水印，防裁剪、防局部盗用。
+	// 想要「只在右下角打一个」这种轻量水印，必须**显式**设 type=2 并给 location。
+	Type int `json:"type" example:"1"`
+	// Location 单点定位的九宫格位置（**仅 type=2 生效**，type=1 时忽略）：
 	//   1 左上  2 上中  3 右上
 	//   4 中左  5 中中  6 中右
 	//   7 左下  8 下中  9 右下
+	// 默认 9（右下）。注意：改这个值**不会**让满屏水印变成边角水印，
+	// 必须同时把 type 显式设为 2。
 	Location int `json:"location" example:"9"`
 	// Position 【已废弃】旧字符串位置，type/location 生效后被忽略；仅为兼容旧前端保留。
 	Position string `json:"position" example:"bottom-right"`
 	// SkipScenes 不加水印的上传场景（固定含 avatar：头像不加水印）。
+	// 这是「按场景豁免」的唯一途径 —— 想让某类上传不打水印，把它的 scene 加进来。
 	SkipScenes []string `json:"skip_scenes"`
 }
 

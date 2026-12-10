@@ -57,14 +57,19 @@ const (
 	ConfigKeyUploadWatermarkEnabled      = "upload_watermark_enabled"
 	ConfigKeyUploadWatermarkTextTemplate = "upload_watermark_text_template"
 	ConfigKeyUploadWatermarkPosition     = "upload_watermark_position"
-	// ConfigKeyUploadWatermarkType 水印形态（2026-12-02 用户指定）：
-	//   1 = 全屏平铺（斜向铺满整图，防裁剪/防盗用）
+	// ConfigKeyUploadWatermarkType 水印形态。
+	//
+	// **默认 1 = 全屏平铺**：不配置就是满屏水印（斜向铺满整图，防裁剪/防盗用）。
+	// 要「只在边角打一个」必须**显式**设为 2 并同时给 location；
+	// 要「完全不打」走 upload_watermark_enabled=false，不是改这个键。
+	//   1 = 全屏平铺（默认）
 	//   2 = 单点定位（需配合 location 指定九宫格位置）
 	ConfigKeyUploadWatermarkType = "upload_watermark_type"
-	// ConfigKeyUploadWatermarkLocation 单点水印的九宫格位置（type=2 时生效）：
+	// ConfigKeyUploadWatermarkLocation 单点水印的九宫格位置（**仅 type=2 生效**）：
 	//   1 左上  2 上中  3 右上
 	//   4 中左  5 中中  6 中右
 	//   7 左下  8 下中  9 右下
+	// ⚠️ 只改这个值不会让满屏水印变成边角水印 —— 必须同时把 type 显式设为 2。
 	ConfigKeyUploadWatermarkLocation       = "upload_watermark_location"
 	ConfigKeyUploadWatermarkOpacityPercent = "upload_watermark_opacity_percent"
 	ConfigKeyUploadWatermarkFontSize       = "upload_watermark_font_size"
@@ -285,13 +290,13 @@ func DefaultConfigSeeds() []ConfigSeed {
 		{"upload_max_other_size", "100", "其它文件大小上限（MB）", ConfigTypeNumber, ConfigGroupUpload, true},
 		{"upload_max_file_count", "10", "单次上传文件数上限", ConfigTypeNumber, ConfigGroupUpload, true},
 		{"upload_compression_enabled", "true", "图片压缩开关", ConfigTypeBoolean, ConfigGroupUpload, false},
-		{ConfigKeyUploadWatermarkEnabled, "true", "图片水印开关", ConfigTypeBoolean, ConfigGroupUpload, false},
+		{ConfigKeyUploadWatermarkEnabled, "true", "图片水印总开关（默认开）。要完全不加水印必须显式设为 false", ConfigTypeBoolean, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkTextTemplate, "{nickname}", "水印文字模板（占位符：{nickname} {username} {site}）", ConfigTypeString, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkPosition, "bottom-right", "【已废弃】旧位置字段，type/location 生效后被忽略（保留兼容老库）", ConfigTypeString, ConfigGroupUpload, false},
-		{ConfigKeyUploadWatermarkType, "1", "水印形态：1=全屏平铺（斜向铺满，默认），2=单点定位（配合 location）", ConfigTypeNumber, ConfigGroupUpload, false},
-		{ConfigKeyUploadWatermarkLocation, "9", "单点水印九宫格位置：1左上 2上中 3右上 4中左 5中中 6中右 7左下 8下中 9右下（type=2 生效）", ConfigTypeNumber, ConfigGroupUpload, false},
+		{ConfigKeyUploadWatermarkType, "1", "水印形态：1=全屏平铺【默认，不配置即满屏水印】；2=边角单点（需显式设置并配合 location）", ConfigTypeNumber, ConfigGroupUpload, false},
+		{ConfigKeyUploadWatermarkLocation, "9", "边角水印位置：1左上 2上中 3右上 4中左 5中中 6中右 7左下 8下中 9右下。仅 type=2 生效，只改此项不会关闭满屏水印", ConfigTypeNumber, ConfigGroupUpload, false},
 		{ConfigKeyUploadWatermarkOpacityPercent, "16", "水印透明度（0-100）", ConfigTypeNumber, ConfigGroupUpload, false},
-		{ConfigKeyUploadWatermarkFontSize, "0", "水印字号（0=按图片短边自适应）", ConfigTypeNumber, ConfigGroupUpload, false},
+		{ConfigKeyUploadWatermarkFontSize, "0", "水印字号（0=按图片宽度 3.5% 等比自适应，推荐；填正数则固定像素）", ConfigTypeNumber, ConfigGroupUpload, false},
 		{"upload_thumbnail_specs", `[{"name":"thumb","size":200},{"name":"small","size":480},{"name":"medium","size":1024},{"name":"large","size":1920}]`, "缩略图规格（JSON 数组：name/size）", ConfigTypeJSON, ConfigGroupUpload, false},
 
 		// 存储（非公开）：仅本地存储根目录。S3 七项为启动期配置，不写种子（见上方 key 常量块注释）。

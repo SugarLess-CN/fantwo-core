@@ -20,6 +20,7 @@
     "/achievement": {
       "get": {
         "summary": "成就列表",
+        "description": "",
         "operationId": "AchievementController_findAll",
         "tags": [
           "成就管理"
@@ -382,7 +383,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -392,6 +392,7 @@
       },
       "post": {
         "summary": "创建成就定义",
+        "description": "",
         "operationId": "AchievementController_create",
         "tags": [
           "成就管理"
@@ -714,7 +715,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -727,6 +727,7 @@
     "/achievement/claim-all": {
       "post": {
         "summary": "一键领取全部可领成就",
+        "description": "",
         "operationId": "AchievementController_claimAllRewards",
         "tags": [
           "成就管理"
@@ -1038,7 +1039,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -1051,6 +1051,7 @@
     "/achievement/stats": {
       "get": {
         "summary": "我的成就进度统计",
+        "description": "",
         "operationId": "AchievementController_getUserStats",
         "tags": [
           "成就管理"
@@ -1362,7 +1363,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -1375,6 +1375,7 @@
     "/achievement/{id}": {
       "get": {
         "summary": "成就详情",
+        "description": "",
         "operationId": "AchievementController_findOne",
         "tags": [
           "成就管理"
@@ -1699,7 +1700,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -1709,6 +1709,7 @@
       },
       "delete": {
         "summary": "删除成就定义",
+        "description": "",
         "operationId": "AchievementController_remove",
         "tags": [
           "成就管理"
@@ -2033,7 +2034,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -2043,6 +2043,7 @@
       },
       "patch": {
         "summary": "更新成就定义",
+        "description": "",
         "operationId": "AchievementController_update",
         "tags": [
           "成就管理"
@@ -2378,7 +2379,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -2390,6 +2390,7 @@
     "/achievement/{id}/claim": {
       "post": {
         "summary": "领取成就奖励",
+        "description": "",
         "operationId": "AchievementController_claimReward",
         "tags": [
           "成就管理"
@@ -2714,7 +2715,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -2726,6 +2726,7 @@
     "/article": {
       "get": {
         "summary": "文章列表",
+        "description": "分页浏览文章，支持标题/分类/标签/类型/状态筛选；携带 token 时返回当前用户互动状态。sort 对外只有 latest / popular（实现另接受 sort=人工排序位，未公开）",
         "operationId": "ArticleController_findAll",
         "tags": [
           "文章管理"
@@ -3239,7 +3240,6 @@
             "example": "PUBLISHED"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -3249,6 +3249,7 @@
       },
       "post": {
         "summary": "创建文章",
+        "description": "提交文章（图片/混合/视频），入内容审核流程",
         "operationId": "ArticleController_create",
         "tags": [
           "文章管理"
@@ -3614,7 +3615,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -3627,6 +3627,7 @@
     "/article/author/{id}": {
       "get": {
         "summary": "作者主页文章",
+        "description": "",
         "operationId": "ArticleController_findByAuthor",
         "tags": [
           "文章管理"
@@ -4120,7 +4121,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -4132,6 +4132,7 @@
     "/article/browse": {
       "delete": {
         "summary": "清空浏览历史",
+        "description": "",
         "operationId": "ArticleController_clearBrowseHistory",
         "tags": [
           "文章管理"
@@ -4443,7 +4444,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -4456,6 +4456,7 @@
     "/article/browse/batch-delete": {
       "post": {
         "summary": "批量删除浏览记录",
+        "description": "",
         "operationId": "ArticleController_batchDeleteBrowseHistory",
         "tags": [
           "文章管理"
@@ -4879,7 +4880,6 @@
           },
           "description": "待删除的文章 ID 列表"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -4892,6 +4892,7 @@
     "/article/browse/history": {
       "get": {
         "summary": "浏览历史",
+        "description": "",
         "operationId": "ArticleController_getUserBrowseHistory",
         "tags": [
           "文章管理"
@@ -5355,7 +5356,6 @@
             "example": "newest"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -5367,6 +5367,7 @@
     "/article/browse/recent": {
       "get": {
         "summary": "最近浏览",
+        "description": "",
         "operationId": "ArticleController_getRecentBrowsedArticles",
         "tags": [
           "文章管理"
@@ -5796,7 +5797,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -5808,6 +5808,7 @@
     "/article/browse/stats": {
       "get": {
         "summary": "浏览统计",
+        "description": "",
         "operationId": "ArticleController_getBrowseStats",
         "tags": [
           "文章管理"
@@ -6220,7 +6221,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -6233,6 +6233,7 @@
     "/article/browse/{article_id}": {
       "get": {
         "summary": "单条浏览记录",
+        "description": "",
         "operationId": "ArticleController_getBrowseHistory",
         "tags": [
           "文章管理"
@@ -6664,7 +6665,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -6674,6 +6674,7 @@
       },
       "delete": {
         "summary": "删除浏览记录",
+        "description": "",
         "operationId": "ArticleController_deleteBrowseHistory",
         "tags": [
           "文章管理"
@@ -6997,7 +6998,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -7009,6 +7009,7 @@
     "/article/disliked/list": {
       "get": {
         "summary": "我点踩的文章",
+        "description": "",
         "operationId": "ArticleController_getDislikedArticles",
         "tags": [
           "文章管理"
@@ -7458,7 +7459,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -7470,6 +7470,7 @@
     "/article/drafts": {
       "get": {
         "summary": "我的草稿箱",
+        "description": "",
         "operationId": "ArticleController_getDrafts",
         "tags": [
           "文章管理"
@@ -7919,7 +7920,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -7931,6 +7931,7 @@
     "/article/favorited/list": {
       "get": {
         "summary": "我收藏的文章",
+        "description": "",
         "operationId": "ArticleController_getFavoritedArticles",
         "tags": [
           "文章管理"
@@ -8390,7 +8391,6 @@
             "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -8402,6 +8402,7 @@
     "/article/hot-search": {
       "get": {
         "summary": "热搜词",
+        "description": "",
         "operationId": "ArticleController_getHotSearches",
         "tags": [
           "文章管理"
@@ -8744,7 +8745,6 @@
             "example": "文章"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -8756,6 +8756,7 @@
     "/article/liked": {
       "get": {
         "summary": "我赞过的文章",
+        "description": "",
         "operationId": "ArticleController_getLikedArticles",
         "tags": [
           "文章管理"
@@ -9205,7 +9206,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -9217,6 +9217,7 @@
     "/article/published/ids": {
       "get": {
         "summary": "已发布文章 ID 列表",
+        "description": "",
         "operationId": "ArticleController_getPublishedArticleIds",
         "tags": [
           "文章管理"
@@ -9634,7 +9635,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -9647,6 +9647,7 @@
     "/article/recommend/{id}": {
       "get": {
         "summary": "相关文章推荐",
+        "description": "",
         "operationId": "ArticleController_findRecommendations",
         "tags": [
           "文章管理"
@@ -10083,7 +10084,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -10095,6 +10095,7 @@
     "/article/search": {
       "get": {
         "summary": "文章搜索（ES 优先，ES 不可用时回落 DB）",
+        "description": "",
         "operationId": "ArticleController_search",
         "tags": [
           "文章管理"
@@ -10509,7 +10510,6 @@
             "example": "relevance"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -10521,6 +10521,7 @@
     "/article/{id}": {
       "get": {
         "summary": "文章详情",
+        "description": "",
         "operationId": "ArticleController_findOne",
         "tags": [
           "文章管理"
@@ -10923,7 +10924,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -10933,6 +10933,7 @@
       },
       "delete": {
         "summary": "删除文章",
+        "description": "",
         "operationId": "ArticleController_remove",
         "tags": [
           "文章管理"
@@ -11228,7 +11229,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -11238,6 +11238,7 @@
       },
       "patch": {
         "summary": "更新文章",
+        "description": "",
         "operationId": "ArticleController_update",
         "tags": [
           "文章管理"
@@ -11651,7 +11652,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -11663,6 +11663,7 @@
     "/article/{id}/browse/progress": {
       "post": {
         "summary": "上报阅读进度",
+        "description": "",
         "operationId": "ArticleController_updateBrowseProgress",
         "tags": [
           "文章管理"
@@ -12105,7 +12106,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -12117,6 +12117,7 @@
     "/article/{id}/dislike": {
       "post": {
         "summary": "点踩文章",
+        "description": "",
         "operationId": "ArticleController_dislikeArticle",
         "tags": [
           "文章管理"
@@ -12559,7 +12560,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -12569,6 +12569,7 @@
       },
       "delete": {
         "summary": "取消点踩",
+        "description": "",
         "operationId": "ArticleController_cancelDislikeArticle",
         "tags": [
           "文章管理"
@@ -12893,7 +12894,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -12905,6 +12905,7 @@
     "/article/{id}/dislike/status": {
       "get": {
         "summary": "点踩状态",
+        "description": "",
         "operationId": "ArticleController_getDislikeStatus",
         "tags": [
           "文章管理"
@@ -13336,7 +13337,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -13348,6 +13348,7 @@
     "/article/{id}/favorite": {
       "post": {
         "summary": "收藏文章",
+        "description": "",
         "operationId": "ArticleController_favoriteArticle",
         "tags": [
           "文章管理"
@@ -13779,7 +13780,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -13789,6 +13789,7 @@
       },
       "delete": {
         "summary": "取消收藏",
+        "description": "",
         "operationId": "ArticleController_unfavoriteArticle",
         "tags": [
           "文章管理"
@@ -14113,7 +14114,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -14125,6 +14125,7 @@
     "/article/{id}/favorite/status": {
       "get": {
         "summary": "收藏状态",
+        "description": "",
         "operationId": "ArticleController_checkFavoriteStatus",
         "tags": [
           "文章管理"
@@ -14556,7 +14557,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -14568,6 +14568,7 @@
     "/article/{id}/featured": {
       "patch": {
         "summary": "设置/取消精华",
+        "description": "",
         "operationId": "ArticleController_setFeatured",
         "tags": [
           "文章管理"
@@ -15010,7 +15011,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -15022,6 +15022,7 @@
     "/article/{id}/like": {
       "post": {
         "summary": "点赞文章",
+        "description": "",
         "operationId": "ArticleController_like",
         "tags": [
           "文章管理"
@@ -15464,7 +15465,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -15476,6 +15476,7 @@
     "/article/{id}/like/count": {
       "get": {
         "summary": "点赞数",
+        "description": "",
         "operationId": "ArticleController_getLikeCount",
         "tags": [
           "文章管理"
@@ -15907,7 +15908,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -15919,6 +15919,7 @@
     "/article/{id}/like/status": {
       "get": {
         "summary": "点赞状态",
+        "description": "",
         "operationId": "ArticleController_getLikeStatus",
         "tags": [
           "文章管理"
@@ -16350,7 +16351,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -16362,6 +16362,7 @@
     "/article/{id}/profile-pin": {
       "patch": {
         "summary": "设置/取消主页置顶",
+        "description": "",
         "operationId": "ArticleController_setProfilePin",
         "tags": [
           "文章管理"
@@ -16804,7 +16805,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -16816,6 +16816,7 @@
     "/article/{id}/share": {
       "post": {
         "summary": "分享文章",
+        "description": "",
         "operationId": "ArticleController_share",
         "tags": [
           "文章管理"
@@ -17258,7 +17259,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -17270,6 +17270,7 @@
     "/auth/sms/login": {
       "post": {
         "summary": "手机验证码登录",
+        "description": "",
         "operationId": "AuthController_smsLogin",
         "tags": [
           "用户认证"
@@ -17563,7 +17564,6 @@
           },
           "description": "手机号与验证码"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -17576,6 +17576,7 @@
     "/auth/sms/send": {
       "post": {
         "summary": "发送短信验证码",
+        "description": "",
         "operationId": "AuthController_sendSmsCode",
         "tags": [
           "用户认证"
@@ -17895,7 +17896,6 @@
           },
           "description": "手机号与场景"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -17908,6 +17908,7 @@
     "/banners": {
       "get": {
         "summary": "轮播位列表（管理端）",
+        "description": "",
         "operationId": "BannerController_findAll",
         "tags": [
           "轮播管理"
@@ -18294,7 +18295,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -18304,6 +18304,7 @@
       },
       "post": {
         "summary": "创建轮播位",
+        "description": "",
         "operationId": "BannerController_create",
         "tags": [
           "轮播管理"
@@ -18626,7 +18627,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -18639,6 +18639,7 @@
     "/banners/active": {
       "get": {
         "summary": "当前生效轮播",
+        "description": "",
         "operationId": "BannerController_findActive",
         "tags": [
           "轮播管理"
@@ -18950,7 +18951,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -18963,6 +18963,7 @@
     "/banners/{id}": {
       "get": {
         "summary": "轮播位详情",
+        "description": "",
         "operationId": "BannerController_findOne",
         "tags": [
           "轮播管理"
@@ -19287,7 +19288,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -19297,6 +19297,7 @@
       },
       "delete": {
         "summary": "删除轮播位",
+        "description": "",
         "operationId": "BannerController_remove",
         "tags": [
           "轮播管理"
@@ -19621,7 +19622,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -19631,6 +19631,7 @@
       },
       "patch": {
         "summary": "更新轮播位",
+        "description": "",
         "operationId": "BannerController_update",
         "tags": [
           "轮播管理"
@@ -19966,7 +19967,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -19978,6 +19978,7 @@
     "/category": {
       "get": {
         "summary": "分类列表（名称搜索 + 多维过滤；默认只返回根分类，子分类内嵌 children）",
+        "description": "",
         "operationId": "CategoryController_findAll",
         "tags": [
           "分类管理"
@@ -20408,7 +20409,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -20418,6 +20418,7 @@
       },
       "post": {
         "summary": "创建分类",
+        "description": "",
         "operationId": "CategoryController_create",
         "tags": [
           "分类管理"
@@ -20768,7 +20769,6 @@
           },
           "description": "分类创建入参（name 必填；parent_id 为空=一级分类）"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -20781,6 +20781,7 @@
     "/category/{id}": {
       "get": {
         "summary": "分类详情",
+        "description": "",
         "operationId": "CategoryController_findOne",
         "tags": [
           "分类管理"
@@ -21133,7 +21134,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -21143,6 +21143,7 @@
       },
       "delete": {
         "summary": "删除分类",
+        "description": "",
         "operationId": "CategoryController_remove",
         "tags": [
           "分类管理"
@@ -21467,7 +21468,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -21477,6 +21477,7 @@
       },
       "patch": {
         "summary": "更新分类",
+        "description": "",
         "operationId": "CategoryController_update",
         "tags": [
           "分类管理"
@@ -21840,7 +21841,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -21852,6 +21852,7 @@
     "/collection": {
       "get": {
         "summary": "合集列表",
+        "description": "",
         "operationId": "CollectionController_findAll",
         "tags": [
           "合集管理"
@@ -22268,7 +22269,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -22278,6 +22278,7 @@
       },
       "post": {
         "summary": "创建合集",
+        "description": "",
         "operationId": "CollectionController_create",
         "tags": [
           "合集管理"
@@ -22602,7 +22603,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -22615,6 +22615,7 @@
     "/collection/article/{article_id}/info": {
       "get": {
         "summary": "文章合集信息",
+        "description": "",
         "operationId": "CollectionController_articleCollectionInfo",
         "tags": [
           "合集管理"
@@ -23046,7 +23047,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -23058,6 +23058,7 @@
     "/collection/check/{article_id}": {
       "get": {
         "summary": "文章所在合集检查",
+        "description": "",
         "operationId": "CollectionController_checkArticle",
         "tags": [
           "合集管理"
@@ -23489,7 +23490,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -23501,6 +23501,7 @@
     "/collection/{id}": {
       "get": {
         "summary": "合集详情",
+        "description": "",
         "operationId": "CollectionController_findOne",
         "tags": [
           "合集管理"
@@ -23827,7 +23828,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -23837,6 +23837,7 @@
       },
       "delete": {
         "summary": "删除合集",
+        "description": "",
         "operationId": "CollectionController_remove",
         "tags": [
           "合集管理"
@@ -24161,7 +24162,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -24171,6 +24171,7 @@
       },
       "patch": {
         "summary": "更新合集",
+        "description": "",
         "operationId": "CollectionController_update",
         "tags": [
           "合集管理"
@@ -24508,7 +24509,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -24520,6 +24520,7 @@
     "/collection/{id}/article/{article_id}": {
       "post": {
         "summary": "添加文章到合集",
+        "description": "",
         "operationId": "CollectionController_addArticle",
         "tags": [
           "合集管理"
@@ -24962,7 +24963,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -24972,6 +24972,7 @@
       },
       "delete": {
         "summary": "从合集移除文章",
+        "description": "",
         "operationId": "CollectionController_removeArticle",
         "tags": [
           "合集管理"
@@ -25307,7 +25308,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -25319,6 +25319,7 @@
     "/collection/{id}/items": {
       "get": {
         "summary": "合集内文章列表",
+        "description": "",
         "operationId": "CollectionController_findItems",
         "tags": [
           "合集管理"
@@ -25680,7 +25681,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -25692,6 +25692,7 @@
     "/collection/{id}/items/order": {
       "put": {
         "summary": "调整合集内文章顺序",
+        "description": "",
         "operationId": "CollectionController_reorderItems",
         "tags": [
           "合集管理"
@@ -26029,7 +26030,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -26041,6 +26041,7 @@
     "/comment": {
       "get": {
         "summary": "全部评论（管理端）",
+        "description": "",
         "operationId": "CommentController_findAllComments",
         "tags": [
           "评论管理"
@@ -26427,7 +26428,6 @@
             "example": "latest"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -26437,6 +26437,7 @@
       },
       "post": {
         "summary": "创建评论",
+        "description": "对文章发表评论，入 text-audit 队列异步审核",
         "operationId": "CommentController_create",
         "tags": [
           "评论管理"
@@ -26743,7 +26744,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -26756,6 +26756,7 @@
     "/comment/article/{id}": {
       "get": {
         "summary": "文章评论列表",
+        "description": "",
         "operationId": "CommentController_findAll",
         "tags": [
           "评论管理"
@@ -27247,7 +27248,6 @@
             "example": "latest"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -27259,6 +27259,7 @@
     "/comment/article/{id}/count": {
       "get": {
         "summary": "文章评论数",
+        "description": "",
         "operationId": "CommentController_getCommentCount",
         "tags": [
           "评论管理"
@@ -27690,7 +27691,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -27702,6 +27702,7 @@
     "/comment/user/{user_id}": {
       "get": {
         "summary": "用户评论列表",
+        "description": "",
         "operationId": "CommentController_getUserComments",
         "tags": [
           "评论管理"
@@ -28072,7 +28073,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -28084,6 +28084,7 @@
     "/comment/{id}": {
       "get": {
         "summary": "评论详情",
+        "description": "",
         "operationId": "CommentController_findOne",
         "tags": [
           "评论管理"
@@ -28441,7 +28442,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -28451,6 +28451,7 @@
       },
       "delete": {
         "summary": "删除评论",
+        "description": "",
         "operationId": "CommentController_remove",
         "tags": [
           "评论管理"
@@ -28746,7 +28747,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -28756,6 +28756,7 @@
       },
       "patch": {
         "summary": "更新评论",
+        "description": "",
         "operationId": "CommentController_update",
         "tags": [
           "评论管理"
@@ -29104,7 +29105,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -29116,6 +29116,7 @@
     "/comment/{id}/like": {
       "post": {
         "summary": "点赞评论",
+        "description": "",
         "operationId": "CommentController_like",
         "tags": [
           "评论管理"
@@ -29453,7 +29454,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -29465,6 +29465,7 @@
     "/comment/{id}/pin": {
       "patch": {
         "summary": "设置/取消评论置顶",
+        "description": "",
         "operationId": "CommentController_setPin",
         "tags": [
           "评论管理"
@@ -29813,7 +29814,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -29825,6 +29825,7 @@
     "/config": {
       "get": {
         "summary": "配置列表（管理端）",
+        "description": "",
         "operationId": "ConfigController_findAll",
         "tags": [
           "系统配置"
@@ -30140,7 +30141,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -30151,6 +30151,7 @@
       },
       "post": {
         "summary": "创建配置项",
+        "description": "",
         "operationId": "ConfigController_create",
         "tags": [
           "系统配置"
@@ -30472,7 +30473,6 @@
           },
           "description": "配置项入参"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -30483,6 +30483,7 @@
       },
       "patch": {
         "summary": "批量更新配置",
+        "description": "",
         "operationId": "ConfigController_updateAll",
         "tags": [
           "系统配置"
@@ -30807,7 +30808,6 @@
           },
           "description": "配置数组（批量更新）"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -30820,6 +30820,7 @@
     "/config/advertisement": {
       "get": {
         "summary": "广告位配置",
+        "description": "",
         "operationId": "ConfigController_getAdvertisementConfig",
         "tags": [
           "系统配置"
@@ -31130,7 +31131,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -31143,6 +31143,7 @@
     "/config/group/{group}": {
       "get": {
         "summary": "按分组读配置",
+        "description": "",
         "operationId": "ConfigController_findByGroup",
         "tags": [
           "系统配置"
@@ -31471,7 +31472,6 @@
             "example": "upload"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -31481,6 +31481,7 @@
       },
       "patch": {
         "summary": "按分组更新配置",
+        "description": "",
         "operationId": "ConfigController_updateGroup",
         "tags": [
           "系统配置"
@@ -31818,7 +31819,6 @@
             "example": "upload"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -31830,6 +31830,7 @@
     "/config/key/{key}": {
       "get": {
         "summary": "按键读配置",
+        "description": "",
         "operationId": "ConfigController_findByKey",
         "tags": [
           "系统配置"
@@ -32153,7 +32154,6 @@
             "example": "upload_max_image_size"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -32165,6 +32165,7 @@
     "/config/public": {
       "get": {
         "summary": "公开配置",
+        "description": "",
         "operationId": "ConfigController_getPublicConfigs",
         "tags": [
           "系统配置"
@@ -32478,7 +32479,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -32491,6 +32491,7 @@
     "/config/sensitive-words": {
       "get": {
         "summary": "敏感词列表",
+        "description": "",
         "operationId": "ConfigController_findAllSensitiveWords",
         "tags": [
           "系统配置"
@@ -32801,7 +32802,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -32812,6 +32812,7 @@
       },
       "post": {
         "summary": "新增敏感词",
+        "description": "",
         "operationId": "ConfigController_createSensitiveWord",
         "tags": [
           "系统配置"
@@ -33133,7 +33134,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -33144,6 +33144,7 @@
       },
       "delete": {
         "summary": "删除敏感词",
+        "description": "",
         "operationId": "ConfigController_removeSensitiveWord",
         "tags": [
           "系统配置"
@@ -33466,7 +33467,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -33479,6 +33479,7 @@
     "/config/sensitive-words/batch": {
       "post": {
         "summary": "批量导入敏感词",
+        "description": "",
         "operationId": "ConfigController_batchCreateSensitiveWords",
         "tags": [
           "系统配置"
@@ -33800,7 +33801,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -33811,6 +33811,7 @@
       },
       "delete": {
         "summary": "批量删除敏感词",
+        "description": "",
         "operationId": "ConfigController_batchRemoveSensitiveWords",
         "tags": [
           "系统配置"
@@ -34133,7 +34134,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -34146,6 +34146,7 @@
     "/config/sensitive-words/clear-cache": {
       "post": {
         "summary": "清空敏感词缓存",
+        "description": "",
         "operationId": "ConfigController_clearSensitiveWordsCache",
         "tags": [
           "系统配置"
@@ -34456,7 +34457,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -34469,6 +34469,7 @@
     "/config/{id}": {
       "get": {
         "summary": "配置项详情",
+        "description": "",
         "operationId": "ConfigController_findOne",
         "tags": [
           "系统配置"
@@ -34792,7 +34793,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -34802,6 +34802,7 @@
       },
       "delete": {
         "summary": "删除配置项",
+        "description": "",
         "operationId": "ConfigController_remove",
         "tags": [
           "系统配置"
@@ -35126,7 +35127,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -35136,6 +35136,7 @@
       },
       "patch": {
         "summary": "按 ID 更新配置项",
+        "description": "",
         "operationId": "ConfigController_update",
         "tags": [
           "系统配置"
@@ -35470,7 +35471,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -35482,6 +35482,7 @@
     "/content-audit/articles/{id}/review": {
       "post": {
         "summary": "人工复审文章",
+        "description": "",
         "operationId": "ContentAuditController_reviewArticle",
         "tags": [
           "内容审核"
@@ -35924,7 +35925,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -35936,6 +35936,7 @@
     "/content-audit/config": {
       "get": {
         "summary": "审核配置",
+        "description": "",
         "operationId": "ContentAuditController_getConfig",
         "tags": [
           "内容审核"
@@ -36246,7 +36247,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -36259,6 +36259,7 @@
     "/content-audit/config/reload": {
       "post": {
         "summary": "重载审核配置",
+        "description": "",
         "operationId": "ContentAuditController_reloadConfig",
         "tags": [
           "内容审核"
@@ -36569,7 +36570,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -36582,6 +36582,7 @@
     "/content-audit/image": {
       "post": {
         "summary": "图片送审（调试）",
+        "description": "",
         "operationId": "ContentAuditController_auditImage",
         "tags": [
           "内容审核"
@@ -36901,7 +36902,6 @@
           },
           "description": "图片送审入参"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -36914,6 +36914,7 @@
     "/content-audit/pending-articles": {
       "get": {
         "summary": "待人工复审文章",
+        "description": "",
         "operationId": "ContentAuditController_getPendingArticles",
         "tags": [
           "内容审核"
@@ -37363,7 +37364,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -37375,6 +37375,7 @@
     "/content-audit/text": {
       "post": {
         "summary": "文本送审（调试）",
+        "description": "",
         "operationId": "ContentAuditController_auditText",
         "tags": [
           "内容审核"
@@ -37694,7 +37695,6 @@
           },
           "description": "文本送审入参"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -37707,6 +37707,7 @@
     "/decoration": {
       "get": {
         "summary": "装饰品商城列表",
+        "description": "",
         "operationId": "DecorationController_findAll",
         "tags": [
           "装饰品管理"
@@ -38114,7 +38115,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -38124,6 +38124,7 @@
       },
       "post": {
         "summary": "创建装饰品",
+        "description": "",
         "operationId": "DecorationController_create",
         "tags": [
           "装饰品管理"
@@ -38446,7 +38447,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -38459,6 +38459,7 @@
     "/decoration/achievement-badges/my": {
       "get": {
         "summary": "我的成就徽章",
+        "description": "",
         "operationId": "DecorationController_getMyAchievementBadges",
         "tags": [
           "装饰品管理"
@@ -38807,7 +38808,6 @@
             "example": 20
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -38819,6 +38819,7 @@
     "/decoration/activity": {
       "get": {
         "summary": "装饰品活动列表",
+        "description": "",
         "operationId": "DecorationController_findAllActivities",
         "tags": [
           "装饰品管理"
@@ -39192,7 +39193,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -39202,6 +39202,7 @@
       },
       "post": {
         "summary": "创建装饰品限时活动",
+        "description": "",
         "operationId": "DecorationController_createActivity",
         "tags": [
           "装饰品管理"
@@ -39524,7 +39525,6 @@
           },
           "description": "活动字段（name/decorationId 必填）"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -39537,6 +39537,7 @@
     "/decoration/activity/claim/{activity_id}": {
       "post": {
         "summary": "领取活动奖励",
+        "description": "",
         "operationId": "DecorationController_claimActivityReward",
         "tags": [
           "装饰品管理"
@@ -39861,7 +39862,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -39873,6 +39873,7 @@
     "/decoration/activity/progress/my": {
       "get": {
         "summary": "我的活动进度",
+        "description": "",
         "operationId": "DecorationController_getMyActivityProgress",
         "tags": [
           "装饰品管理"
@@ -40189,7 +40190,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -40202,6 +40202,7 @@
     "/decoration/activity/{id}": {
       "get": {
         "summary": "活动详情",
+        "description": "",
         "operationId": "DecorationController_findOneActivity",
         "tags": [
           "装饰品管理"
@@ -40526,7 +40527,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -40536,6 +40536,7 @@
       },
       "delete": {
         "summary": "删除装饰品活动",
+        "description": "",
         "operationId": "DecorationController_removeActivity",
         "tags": [
           "装饰品管理"
@@ -40860,7 +40861,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -40870,6 +40870,7 @@
       },
       "patch": {
         "summary": "更新装饰品活动",
+        "description": "",
         "operationId": "DecorationController_updateActivity",
         "tags": [
           "装饰品管理"
@@ -41205,7 +41206,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -41217,6 +41217,7 @@
     "/decoration/clean-expired": {
       "post": {
         "summary": "清理过期装饰品（管理触发）",
+        "description": "",
         "operationId": "DecorationController_cleanExpired",
         "tags": [
           "装饰品管理"
@@ -41528,7 +41529,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -41541,6 +41541,7 @@
     "/decoration/gift": {
       "post": {
         "summary": "赠送装饰品",
+        "description": "",
         "operationId": "DecorationController_gift",
         "tags": [
           "装饰品管理"
@@ -41863,7 +41864,6 @@
           },
           "description": "toUserId/decorationId/message"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -41876,6 +41876,7 @@
     "/decoration/purchase": {
       "post": {
         "summary": "购买装饰品",
+        "description": "",
         "operationId": "DecorationController_purchase",
         "tags": [
           "装饰品管理"
@@ -42198,7 +42199,6 @@
           },
           "description": "decorationId"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -42211,6 +42211,7 @@
     "/decoration/unuse/{decoration_id}": {
       "post": {
         "summary": "卸下装饰品",
+        "description": "",
         "operationId": "DecorationController_unuseDecoration",
         "tags": [
           "装饰品管理"
@@ -42535,7 +42536,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -42547,6 +42547,7 @@
     "/decoration/use/{decoration_id}": {
       "post": {
         "summary": "佩戴装饰品",
+        "description": "",
         "operationId": "DecorationController_useDecoration",
         "tags": [
           "装饰品管理"
@@ -42871,7 +42872,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -42883,6 +42883,7 @@
     "/decoration/user/current/decorations": {
       "get": {
         "summary": "我当前佩戴的装饰品",
+        "description": "",
         "operationId": "DecorationController_getCurrentDecorations",
         "tags": [
           "装饰品管理"
@@ -43194,7 +43195,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -43207,6 +43207,7 @@
     "/decoration/user/my": {
       "get": {
         "summary": "我的装饰品",
+        "description": "",
         "operationId": "DecorationController_getMyDecorations",
         "tags": [
           "装饰品管理"
@@ -43568,7 +43569,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -43580,6 +43580,7 @@
     "/decoration/user/{user_id}": {
       "get": {
         "summary": "指定用户装饰品",
+        "description": "",
         "operationId": "DecorationController_getUserDecorations",
         "tags": [
           "装饰品管理"
@@ -43952,7 +43953,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -43964,6 +43964,7 @@
     "/decoration/{id}": {
       "get": {
         "summary": "装饰品详情",
+        "description": "",
         "operationId": "DecorationController_findOne",
         "tags": [
           "装饰品管理"
@@ -44288,7 +44289,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -44298,6 +44298,7 @@
       },
       "delete": {
         "summary": "删除装饰品",
+        "description": "",
         "operationId": "DecorationController_remove",
         "tags": [
           "装饰品管理"
@@ -44622,7 +44623,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -44632,6 +44632,7 @@
       },
       "patch": {
         "summary": "更新装饰品",
+        "description": "",
         "operationId": "DecorationController_update",
         "tags": [
           "装饰品管理"
@@ -44967,7 +44968,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -44979,6 +44979,7 @@
     "/emoji": {
       "get": {
         "summary": "表情列表",
+        "description": "",
         "operationId": "EmojiController_findAll",
         "tags": [
           "表情包管理"
@@ -45421,7 +45422,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -45431,6 +45431,7 @@
       },
       "post": {
         "summary": "创建表情",
+        "description": "",
         "operationId": "EmojiController_create",
         "tags": [
           "表情包管理"
@@ -45753,7 +45754,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -45766,6 +45766,7 @@
     "/emoji/categories/list": {
       "get": {
         "summary": "表情分类",
+        "description": "",
         "operationId": "EmojiController_getCategories",
         "tags": [
           "表情包管理"
@@ -46082,7 +46083,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -46095,6 +46095,7 @@
     "/emoji/favorites/list": {
       "get": {
         "summary": "我收藏的表情",
+        "description": "",
         "operationId": "EmojiController_getFavorites",
         "tags": [
           "表情包管理"
@@ -46443,7 +46444,6 @@
             "example": 20
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -46455,6 +46455,7 @@
     "/emoji/packs": {
       "get": {
         "summary": "表情包列表",
+        "description": "",
         "operationId": "EmojiPackController_findAll",
         "tags": [
           "表情包管理"
@@ -46831,7 +46832,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -46841,6 +46841,7 @@
       },
       "post": {
         "summary": "创建表情包",
+        "description": "",
         "operationId": "EmojiPackController_create",
         "tags": [
           "表情包管理"
@@ -47163,7 +47164,6 @@
           },
           "description": "表情包字段（全部可选，不传=不改）"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -47176,6 +47176,7 @@
     "/emoji/packs/{id}": {
       "get": {
         "summary": "表情包详情",
+        "description": "",
         "operationId": "EmojiPackController_findOne",
         "tags": [
           "表情包管理"
@@ -47500,7 +47501,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -47510,6 +47510,7 @@
       },
       "delete": {
         "summary": "删除表情包",
+        "description": "",
         "operationId": "EmojiPackController_remove",
         "tags": [
           "表情包管理"
@@ -47834,7 +47835,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -47844,6 +47844,7 @@
       },
       "patch": {
         "summary": "更新表情包",
+        "description": "",
         "operationId": "EmojiPackController_update",
         "tags": [
           "表情包管理"
@@ -48179,7 +48180,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -48191,6 +48191,7 @@
     "/emoji/packs/{id}/emojis": {
       "post": {
         "summary": "向表情包添加表情",
+        "description": "",
         "operationId": "EmojiPackController_addEmoji",
         "tags": [
           "表情包管理"
@@ -48526,7 +48527,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -48538,6 +48538,7 @@
     "/emoji/packs/{id}/emojis/{emoji_id}": {
       "delete": {
         "summary": "从表情包移除表情",
+        "description": "",
         "operationId": "EmojiPackController_removeEmoji",
         "tags": [
           "表情包管理"
@@ -48873,7 +48874,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -48883,6 +48883,7 @@
       },
       "patch": {
         "summary": "更新包内表情",
+        "description": "",
         "operationId": "EmojiPackController_updateEmojiSort",
         "tags": [
           "表情包管理"
@@ -49229,7 +49230,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -49241,6 +49241,7 @@
     "/emoji/popular/list": {
       "get": {
         "summary": "热门表情",
+        "description": "",
         "operationId": "EmojiController_getPopular",
         "tags": [
           "表情包管理"
@@ -49569,7 +49570,6 @@
             "example": 20
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -49581,6 +49581,7 @@
     "/emoji/recent/list": {
       "get": {
         "summary": "我最近使用的表情",
+        "description": "",
         "operationId": "EmojiController_getRecent",
         "tags": [
           "表情包管理"
@@ -49909,7 +49910,6 @@
             "example": 20
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -49921,6 +49921,7 @@
     "/emoji/upload": {
       "post": {
         "summary": "上传表情（走图片审核队列）",
+        "description": "",
         "operationId": "EmojiController_upload",
         "tags": [
           "表情包管理"
@@ -50254,7 +50255,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -50267,6 +50267,7 @@
     "/emoji/{id}": {
       "get": {
         "summary": "表情详情",
+        "description": "",
         "operationId": "EmojiController_findOne",
         "tags": [
           "表情包管理"
@@ -50591,7 +50592,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -50601,6 +50601,7 @@
       },
       "delete": {
         "summary": "删除表情",
+        "description": "",
         "operationId": "EmojiController_remove",
         "tags": [
           "表情包管理"
@@ -50925,7 +50926,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -50935,6 +50935,7 @@
       },
       "patch": {
         "summary": "更新表情",
+        "description": "",
         "operationId": "EmojiController_update",
         "tags": [
           "表情包管理"
@@ -51270,7 +51271,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -51282,6 +51282,7 @@
     "/emoji/{id}/favorite": {
       "post": {
         "summary": "收藏表情",
+        "description": "",
         "operationId": "EmojiController_addToFavorites",
         "tags": [
           "表情包管理"
@@ -51606,7 +51607,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -51616,6 +51616,7 @@
       },
       "delete": {
         "summary": "取消收藏表情",
+        "description": "",
         "operationId": "EmojiController_removeFromFavorites",
         "tags": [
           "表情包管理"
@@ -51940,7 +51941,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -51952,6 +51952,7 @@
     "/emoji/{id}/use": {
       "post": {
         "summary": "记录表情使用",
+        "description": "",
         "operationId": "EmojiController_incrementUseCount",
         "tags": [
           "表情包管理"
@@ -52276,7 +52277,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -52288,6 +52288,7 @@
     "/invite": {
       "post": {
         "summary": "生成邀请码",
+        "description": "",
         "operationId": "InviteController_createInvite",
         "tags": [
           "邀请管理"
@@ -52610,7 +52611,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -52623,6 +52623,7 @@
     "/invite/earnings": {
       "get": {
         "summary": "我的邀请收益",
+        "description": "",
         "operationId": "InviteController_getMyInviteEarnings",
         "tags": [
           "邀请管理"
@@ -52956,7 +52957,6 @@
             "example": 20
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -52968,6 +52968,7 @@
     "/invite/my": {
       "get": {
         "summary": "我的邀请码列表",
+        "description": "",
         "operationId": "InviteController_getMyInvites",
         "tags": [
           "邀请管理"
@@ -53337,7 +53338,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -53349,6 +53349,7 @@
     "/invite/stats": {
       "get": {
         "summary": "我的邀请统计",
+        "description": "",
         "operationId": "InviteController_getInviteStats",
         "tags": [
           "邀请管理"
@@ -53660,7 +53661,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -53673,6 +53673,7 @@
     "/invite/use": {
       "post": {
         "summary": "绑定邀请人",
+        "description": "",
         "operationId": "InviteController_useInvite",
         "tags": [
           "邀请管理"
@@ -53995,7 +53996,6 @@
           },
           "description": "useInviteRequest{code}"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -54008,6 +54008,7 @@
     "/invite/{id}": {
       "get": {
         "summary": "邀请码详情",
+        "description": "",
         "operationId": "InviteController_getInviteDetail",
         "tags": [
           "邀请管理"
@@ -54332,7 +54333,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -54344,6 +54344,7 @@
     "/message": {
       "get": {
         "summary": "我的消息列表",
+        "description": "",
         "operationId": "MessageController_findAll",
         "tags": [
           "信息管理"
@@ -54727,7 +54728,6 @@
             "example": false
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -54737,6 +54737,7 @@
       },
       "post": {
         "summary": "创建站内消息",
+        "description": "创建全员/部分/个人通知；管理员（message:manage）可指定接收范围",
         "operationId": "MessageController_create",
         "tags": [
           "信息管理"
@@ -55030,7 +55031,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -55043,6 +55043,7 @@
     "/message/batch": {
       "post": {
         "summary": "批量操作（已读/删除）",
+        "description": "",
         "operationId": "MessageController_batchOperation",
         "tags": [
           "信息管理"
@@ -55365,7 +55366,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -55378,6 +55378,7 @@
     "/message/private/block/{user_id}": {
       "post": {
         "summary": "拉黑用户",
+        "description": "",
         "operationId": "MessageController_blockPrivateUser",
         "tags": [
           "信息管理"
@@ -55718,7 +55719,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -55728,6 +55728,7 @@
       },
       "delete": {
         "summary": "取消拉黑",
+        "description": "",
         "operationId": "MessageController_unblockPrivateUser",
         "tags": [
           "信息管理"
@@ -56052,7 +56053,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -56064,6 +56064,7 @@
     "/message/private/blocks": {
       "get": {
         "summary": "我的拉黑列表",
+        "description": "",
         "operationId": "MessageController_getBlockedUsers",
         "tags": [
           "信息管理"
@@ -56380,7 +56381,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -56393,6 +56393,7 @@
     "/message/private/conversations": {
       "get": {
         "summary": "私信会话列表",
+        "description": "",
         "operationId": "MessageController_getPrivateConversations",
         "tags": [
           "信息管理"
@@ -56731,7 +56732,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -56743,6 +56743,7 @@
     "/message/private/conversations/{user_id}/messages": {
       "get": {
         "summary": "私信历史",
+        "description": "",
         "operationId": "MessageController_getPrivateConversation",
         "tags": [
           "信息管理"
@@ -57092,7 +57093,6 @@
             "example": 20
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -57104,6 +57104,7 @@
     "/message/private/conversations/{user_id}/read": {
       "post": {
         "summary": "整会话已读",
+        "description": "",
         "operationId": "MessageController_markPrivateConversationRead",
         "tags": [
           "信息管理"
@@ -57444,7 +57445,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -57456,6 +57456,7 @@
     "/message/private/read-batch": {
       "post": {
         "summary": "批量私信已读",
+        "description": "",
         "operationId": "MessageController_markPrivateMessagesRead",
         "tags": [
           "信息管理"
@@ -57783,7 +57784,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -57796,6 +57796,7 @@
     "/message/private/recall/{id}": {
       "post": {
         "summary": "撤回私信",
+        "description": "",
         "operationId": "MessageController_recallPrivateMessage",
         "tags": [
           "信息管理"
@@ -58136,7 +58137,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -58148,6 +58148,7 @@
     "/message/private/{user_id}": {
       "post": {
         "summary": "发送私信",
+        "description": "向指定用户发私信；被拉黑时返回 403。发送成功后经 WS 推送 privateMessage",
         "operationId": "MessageController_sendPrivateMessage",
         "tags": [
           "信息管理"
@@ -58459,7 +58460,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -58471,6 +58471,7 @@
     "/message/read-all": {
       "post": {
         "summary": "全部已读",
+        "description": "",
         "operationId": "MessageController_markAllAsRead",
         "tags": [
           "信息管理"
@@ -58781,7 +58782,6 @@
             "example": "notification"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -58793,6 +58793,7 @@
     "/message/search": {
       "get": {
         "summary": "消息高级查询",
+        "description": "",
         "operationId": "MessageController_search",
         "tags": [
           "信息管理"
@@ -59233,7 +59234,6 @@
             "example": "1a2b3c4d-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -59245,6 +59245,7 @@
     "/message/unread/count": {
       "get": {
         "summary": "未读计数",
+        "description": "",
         "operationId": "MessageController_getUnreadCount",
         "tags": [
           "信息管理"
@@ -59556,7 +59557,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -59569,6 +59569,7 @@
     "/message/{id}": {
       "get": {
         "summary": "消息详情",
+        "description": "",
         "operationId": "MessageController_findOne",
         "tags": [
           "信息管理"
@@ -59893,7 +59894,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -59903,6 +59903,7 @@
       },
       "delete": {
         "summary": "删除消息",
+        "description": "",
         "operationId": "MessageController_remove",
         "tags": [
           "信息管理"
@@ -60227,7 +60228,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -60237,6 +60237,7 @@
       },
       "patch": {
         "summary": "更新消息",
+        "description": "",
         "operationId": "MessageController_update",
         "tags": [
           "信息管理"
@@ -60572,7 +60573,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -60584,6 +60584,7 @@
     "/message/{id}/read": {
       "post": {
         "summary": "单条已读",
+        "description": "",
         "operationId": "MessageController_markAsRead",
         "tags": [
           "信息管理"
@@ -60919,7 +60920,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -60931,6 +60931,7 @@
     "/order": {
       "get": {
         "summary": "全部订单（管理端）",
+        "description": "",
         "operationId": "OrderController_getAllOrders",
         "tags": [
           "订单管理"
@@ -61320,7 +61321,6 @@
             "example": "风景"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -61332,6 +61332,7 @@
     "/order/article": {
       "post": {
         "summary": "创建文章购买订单",
+        "description": "",
         "operationId": "OrderController_createArticleOrder",
         "tags": [
           "订单管理"
@@ -61726,7 +61727,6 @@
           },
           "description": "文章订单入参"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -61739,6 +61739,7 @@
     "/order/membership": {
       "post": {
         "summary": "创建会员订单",
+        "description": "",
         "operationId": "OrderController_createMembershipOrder",
         "tags": [
           "订单管理"
@@ -62033,7 +62034,6 @@
           },
           "description": "会员订单入参（plan 与 duration 二选一）"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -62046,6 +62046,7 @@
     "/order/no/{order_no}": {
       "get": {
         "summary": "按订单号查询",
+        "description": "",
         "operationId": "OrderController_findByOrderNo",
         "tags": [
           "订单管理"
@@ -62371,7 +62372,6 @@
             "example": "PA20261127000001"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -62383,6 +62383,7 @@
     "/order/pending": {
       "get": {
         "summary": "我的待支付订单",
+        "description": "",
         "operationId": "OrderController_getPendingOrders",
         "tags": [
           "订单管理"
@@ -62700,7 +62701,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -62713,6 +62713,7 @@
     "/order/user": {
       "get": {
         "summary": "我的订单",
+        "description": "",
         "operationId": "OrderController_getUserOrders",
         "tags": [
           "订单管理"
@@ -63092,7 +63093,6 @@
             "example": "风景"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -63104,6 +63104,7 @@
     "/order/wallet/balance": {
       "get": {
         "summary": "钱包余额",
+        "description": "",
         "operationId": "OrderController_getWalletBalance",
         "tags": [
           "订单管理"
@@ -63416,7 +63417,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -63429,6 +63429,7 @@
     "/order/{id}": {
       "get": {
         "summary": "订单详情",
+        "description": "",
         "operationId": "OrderController_findOne",
         "tags": [
           "订单管理"
@@ -63725,7 +63726,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -63737,6 +63737,7 @@
     "/order/{id}/cancel": {
       "put": {
         "summary": "取消订单",
+        "description": "",
         "operationId": "OrderController_cancelOrder",
         "tags": [
           "订单管理"
@@ -64073,7 +64074,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -64085,6 +64085,7 @@
     "/order/{id}/refund": {
       "post": {
         "summary": "申请退款",
+        "description": "余额支付原路退余额；第三方支付提交原路退款申请（均落 payment 记录）",
         "operationId": "OrderController_requestRefund",
         "tags": [
           "订单管理"
@@ -64392,7 +64393,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -64404,6 +64404,7 @@
     "/payment/create": {
       "post": {
         "summary": "发起支付",
+        "description": "按渠道（alipay/wechat/epay/balance）生成支付参数；渠道开关与密钥来自系统配置表",
         "operationId": "PaymentController_createPayment",
         "tags": [
           "支付管理"
@@ -64698,7 +64699,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -64711,6 +64711,7 @@
     "/payment/notify/alipay": {
       "post": {
         "summary": "支付宝异步回调",
+        "description": "验签通过并完成订单状态机后返回文本 \"success\"，否则返回 \"failure: 原因\"",
         "operationId": "PaymentController_alipayNotify",
         "tags": [
           "支付管理"
@@ -65011,7 +65012,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -65024,6 +65024,7 @@
     "/payment/notify/epay": {
       "get": {
         "summary": "易支付异步回调",
+        "description": "MD5 排序验签（排除 sign/sign_type）后返回文本 \"success\"，否则 \"fail: 原因\"",
         "operationId": "PaymentController_epayNotify",
         "tags": [
           "支付管理"
@@ -65324,7 +65325,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -65337,6 +65337,7 @@
     "/payment/notify/wechat": {
       "post": {
         "summary": "微信支付异步回调",
+        "description": "验签 + 解密后按微信 v3 规范返回 {\"code\":\"SUCCESS\"}；失败返 500 + {\"code\":\"FAIL\"}",
         "operationId": "PaymentController_wechatNotify",
         "tags": [
           "支付管理"
@@ -65640,7 +65641,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -65653,6 +65653,7 @@
     "/payment/order/{order_id}": {
       "get": {
         "summary": "按订单查支付记录",
+        "description": "该订单尚无支付记录时返回 200 且 data 省略（不是 null）",
         "operationId": "PaymentController_findPaymentByOrderId",
         "tags": [
           "支付管理"
@@ -65978,7 +65979,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -65990,6 +65990,7 @@
     "/payment/record/{id}": {
       "get": {
         "summary": "支付记录详情",
+        "description": "",
         "operationId": "PaymentController_findPaymentRecord",
         "tags": [
           "支付管理"
@@ -66315,7 +66316,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -66327,6 +66327,7 @@
     "/payment/test/epay-signature": {
       "post": {
         "summary": "易支付签名调试",
+        "description": "",
         "operationId": "PaymentController_epaySignature",
         "tags": [
           "支付管理"
@@ -66650,7 +66651,6 @@
           },
           "description": "待签名的参数集合"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -66663,6 +66663,7 @@
     "/payment/user": {
       "get": {
         "summary": "我的支付记录",
+        "description": "",
         "operationId": "PaymentController_findUserPayments",
         "tags": [
           "支付管理"
@@ -67012,7 +67013,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -67024,6 +67024,7 @@
     "/permission": {
       "get": {
         "summary": "权限点列表",
+        "description": "",
         "operationId": "PermissionController_findAll",
         "tags": [
           "权限管理"
@@ -67340,7 +67341,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -67351,6 +67351,7 @@
       },
       "post": {
         "summary": "创建权限点",
+        "description": "",
         "operationId": "PermissionController_create",
         "tags": [
           "权限管理"
@@ -67673,7 +67674,6 @@
           },
           "description": "权限点入参"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -67686,6 +67686,7 @@
     "/permission/tree": {
       "get": {
         "summary": "权限树",
+        "description": "",
         "operationId": "PermissionController_getTree",
         "tags": [
           "权限管理"
@@ -68002,7 +68003,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -68015,6 +68015,7 @@
     "/permission/{id}": {
       "get": {
         "summary": "权限点详情",
+        "description": "",
         "operationId": "PermissionController_findOne",
         "tags": [
           "权限管理"
@@ -68339,7 +68340,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -68349,6 +68349,7 @@
       },
       "delete": {
         "summary": "删除权限点",
+        "description": "",
         "operationId": "PermissionController_remove",
         "tags": [
           "权限管理"
@@ -68673,7 +68674,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -68683,6 +68683,7 @@
       },
       "patch": {
         "summary": "更新权限点",
+        "description": "",
         "operationId": "PermissionController_update",
         "tags": [
           "权限管理"
@@ -69018,7 +69019,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -69030,6 +69030,7 @@
     "/points/activities": {
       "get": {
         "summary": "积分活动列表",
+        "description": "",
         "operationId": "PointsController_findAllActivities",
         "tags": [
           "积分管理"
@@ -69368,7 +69369,6 @@
             "example": "风景"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -69378,6 +69378,7 @@
       },
       "post": {
         "summary": "创建积分活动",
+        "description": "",
         "operationId": "PointsController_createActivity",
         "tags": [
           "积分管理"
@@ -69700,7 +69701,6 @@
           },
           "description": "活动入参（未传字段取默认值）"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -69713,6 +69713,7 @@
     "/points/activities/{id}": {
       "get": {
         "summary": "积分活动详情",
+        "description": "",
         "operationId": "PointsController_findOneActivity",
         "tags": [
           "积分管理"
@@ -70037,7 +70038,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -70047,6 +70047,7 @@
       },
       "delete": {
         "summary": "删除积分活动",
+        "description": "",
         "operationId": "PointsController_removeActivity",
         "tags": [
           "积分管理"
@@ -70371,7 +70372,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -70381,6 +70381,7 @@
       },
       "patch": {
         "summary": "更新积分活动",
+        "description": "",
         "operationId": "PointsController_updateActivity",
         "tags": [
           "积分管理"
@@ -70716,7 +70717,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -70728,6 +70728,7 @@
     "/points/activities/{id}/claim": {
       "post": {
         "summary": "领取积分活动奖励",
+        "description": "",
         "operationId": "PointsController_claimTaskReward",
         "tags": [
           "积分管理"
@@ -71052,7 +71053,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -71064,6 +71064,7 @@
     "/points/add": {
       "post": {
         "summary": "加积分",
+        "description": "",
         "operationId": "PointsController_addPoints",
         "tags": [
           "积分管理"
@@ -71386,7 +71387,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -71399,6 +71399,7 @@
     "/points/balance": {
       "get": {
         "summary": "我的积分余额",
+        "description": "",
         "operationId": "PointsController_getBalance",
         "tags": [
           "积分管理"
@@ -71710,7 +71711,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -71723,6 +71723,7 @@
     "/points/spend": {
       "post": {
         "summary": "花积分",
+        "description": "",
         "operationId": "PointsController_spendPoints",
         "tags": [
           "积分管理"
@@ -72045,7 +72046,6 @@
           },
           "description": "消费入参"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -72058,6 +72058,7 @@
     "/points/statistics": {
       "get": {
         "summary": "积分统计",
+        "description": "",
         "operationId": "PointsController_getStatistics",
         "tags": [
           "积分管理"
@@ -72369,7 +72370,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -72382,6 +72382,7 @@
     "/points/tasks/my": {
       "get": {
         "summary": "我的积分任务",
+        "description": "",
         "operationId": "PointsController_getMyTasks",
         "tags": [
           "积分管理"
@@ -72698,7 +72699,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -72711,6 +72711,7 @@
     "/points/tasks/my/{activity_id}": {
       "get": {
         "summary": "我的任务进度",
+        "description": "",
         "operationId": "PointsController_getMyTaskProgress",
         "tags": [
           "积分管理"
@@ -73035,7 +73036,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -73047,6 +73047,7 @@
     "/points/transactions": {
       "get": {
         "summary": "我的积分流水",
+        "description": "",
         "operationId": "PointsController_getTransactions",
         "tags": [
           "积分管理"
@@ -73415,7 +73416,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -73427,6 +73427,7 @@
     "/points/transactions/all": {
       "get": {
         "summary": "全部积分流水（管理端）",
+        "description": "",
         "operationId": "PointsController_getAllTransactions",
         "tags": [
           "积分管理"
@@ -73803,7 +73804,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -73815,6 +73815,7 @@
     "/points/users/{user_id}/balance": {
       "get": {
         "summary": "指定用户积分余额",
+        "description": "",
         "operationId": "PointsController_getUserBalance",
         "tags": [
           "积分管理"
@@ -74139,7 +74140,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -74151,6 +74151,7 @@
     "/points/users/{user_id}/transactions": {
       "get": {
         "summary": "指定用户积分流水",
+        "description": "",
         "operationId": "PointsController_getUserTransactions",
         "tags": [
           "积分管理"
@@ -74530,7 +74531,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -74542,6 +74542,7 @@
     "/profile/menus": {
       "get": {
         "summary": "我的菜单树",
+        "description": "",
         "operationId": "UserController_getMenus",
         "tags": [
           "角色管理"
@@ -74867,7 +74868,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -74880,6 +74880,7 @@
     "/qqbot/applications": {
       "get": {
         "summary": "邀请码申请名单",
+        "description": "",
         "operationId": "QqbotController_listApplications",
         "tags": [
           "QQ机器人"
@@ -75245,7 +75246,6 @@
             "example": "邀请码"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -75257,6 +75257,7 @@
     "/qqbot/applications/batch-approve": {
       "post": {
         "summary": "批量同意（部分失败也返回 200，逐条看 results）",
+        "description": "",
         "operationId": "QqbotController_batchApprove",
         "tags": [
           "QQ机器人"
@@ -75576,7 +75577,6 @@
           },
           "description": "申请单 ID 列表（1~100 条）"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -75589,6 +75589,7 @@
     "/qqbot/applications/{id}": {
       "get": {
         "summary": "申请详情（含该用户聊天流水与相关池任务）",
+        "description": "",
         "operationId": "QqbotController_getApplication",
         "tags": [
           "QQ机器人"
@@ -75881,7 +75882,6 @@
             "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -75893,6 +75893,7 @@
     "/qqbot/applications/{id}/approve": {
       "post": {
         "summary": "同意申请（分配邀请码并进入发件池）",
+        "description": "",
         "operationId": "QqbotController_approveApplication",
         "tags": [
           "QQ机器人"
@@ -76167,7 +76168,6 @@
             "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -76179,6 +76179,7 @@
     "/qqbot/applications/{id}/reject": {
       "post": {
         "summary": "拒绝申请（给用户发拒绝通知）",
+        "description": "",
         "operationId": "QqbotController_rejectApplication",
         "tags": [
           "QQ机器人"
@@ -76453,7 +76454,6 @@
             "example": "64b59ed4-1a2b-4c3d-8e9f-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -76465,6 +76465,7 @@
     "/qqbot/conversations": {
       "get": {
         "summary": "会话列表（按 openid 聚合：最后消息 + 未读 + 待发）",
+        "description": "",
         "operationId": "QqbotController_listConversations",
         "tags": [
           "QQ机器人"
@@ -76810,7 +76811,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -76822,6 +76822,7 @@
     "/qqbot/conversations/{openid}/messages": {
       "get": {
         "summary": "某用户的聊天记录",
+        "description": "",
         "operationId": "QqbotController_listMessages",
         "tags": [
           "QQ机器人"
@@ -77181,7 +77182,6 @@
             "example": 20
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -77193,6 +77193,7 @@
     "/qqbot/messages/send": {
       "post": {
         "summary": "后台给某用户发消息（走发件池）",
+        "description": "",
         "operationId": "QqbotController_sendMessage",
         "tags": [
           "QQ机器人"
@@ -77515,7 +77516,6 @@
           },
           "description": "收件 openid + 内容"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -77528,6 +77528,7 @@
     "/qqbot/outbox": {
       "get": {
         "summary": "发件池列表（含 DEFERRED 积压与 FAILED 死信）",
+        "description": "",
         "operationId": "QqbotController_listOutbox",
         "tags": [
           "QQ机器人"
@@ -77903,7 +77904,6 @@
             "example": "A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -77915,6 +77915,7 @@
     "/qqbot/outbox/{id}/retry": {
       "post": {
         "summary": "人工重试一条池任务（FAILED/DEFERRED → PENDING 并立即投递）",
+        "description": "",
         "operationId": "QqbotController_retryOutbox",
         "tags": [
           "QQ机器人"
@@ -78207,7 +78208,6 @@
             "example": "2b3c4d5e-0000-4f60-9bac-000000000002"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -78219,6 +78219,7 @@
     "/qqbot/status": {
       "get": {
         "summary": "机器人健康检查（配置齐否 + token 可用否 + 池子积压）",
+        "description": "",
         "operationId": "QqbotController_status",
         "tags": [
           "QQ机器人"
@@ -78527,7 +78528,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -78540,6 +78540,7 @@
     "/qqbot/webhook": {
       "post": {
         "summary": "QQ 机器人回调（平台调用，NoAuth）",
+        "description": "",
         "operationId": "QqbotController_webhook",
         "tags": [
           "QQ机器人"
@@ -78799,7 +78800,6 @@
           },
           "description": "平台事件体（op=13 地址验证 / op=0 业务事件）"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -78812,6 +78812,7 @@
     "/report": {
       "get": {
         "summary": "举报列表（管理端）",
+        "description": "",
         "operationId": "ReportController_findAll",
         "tags": [
           "举报管理"
@@ -79236,7 +79237,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -79246,6 +79246,7 @@
       },
       "post": {
         "summary": "提交举报",
+        "description": "",
         "operationId": "ReportController_create",
         "tags": [
           "举报管理"
@@ -79568,7 +79569,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -79581,6 +79581,7 @@
     "/report/statistics": {
       "get": {
         "summary": "举报统计",
+        "description": "",
         "operationId": "ReportController_getStatistics",
         "tags": [
           "举报管理"
@@ -79892,7 +79893,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -79905,6 +79905,7 @@
     "/report/{id}": {
       "get": {
         "summary": "举报详情",
+        "description": "",
         "operationId": "ReportController_findOne",
         "tags": [
           "举报管理"
@@ -80229,7 +80230,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -80239,6 +80239,7 @@
       },
       "delete": {
         "summary": "删除举报",
+        "description": "",
         "operationId": "ReportController_remove",
         "tags": [
           "举报管理"
@@ -80563,7 +80564,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -80573,6 +80573,7 @@
       },
       "patch": {
         "summary": "处理举报",
+        "description": "",
         "operationId": "ReportController_update",
         "tags": [
           "举报管理"
@@ -80908,7 +80909,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -80920,6 +80920,7 @@
     "/role": {
       "get": {
         "summary": "角色列表（全量）",
+        "description": "",
         "operationId": "RoleController_findAll",
         "tags": [
           "角色管理"
@@ -81236,7 +81237,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -81247,6 +81247,7 @@
       },
       "post": {
         "summary": "创建角色",
+        "description": "",
         "operationId": "RoleController_create",
         "tags": [
           "角色管理"
@@ -81569,7 +81570,6 @@
           },
           "description": "创建角色入参"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -81582,6 +81582,7 @@
     "/role/active": {
       "get": {
         "summary": "启用中的角色",
+        "description": "",
         "operationId": "RoleController_getActiveRoles",
         "tags": [
           "角色管理"
@@ -81898,7 +81899,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -81911,6 +81911,7 @@
     "/role/list": {
       "get": {
         "summary": "角色分页列表",
+        "description": "",
         "operationId": "RoleController_findWithPagination",
         "tags": [
           "角色管理"
@@ -82279,7 +82280,6 @@
             "example": true
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -82291,6 +82291,7 @@
     "/role/{id}": {
       "get": {
         "summary": "角色详情",
+        "description": "",
         "operationId": "RoleController_findOne",
         "tags": [
           "角色管理"
@@ -82615,7 +82616,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -82625,6 +82625,7 @@
       },
       "delete": {
         "summary": "删除角色",
+        "description": "",
         "operationId": "RoleController_remove",
         "tags": [
           "角色管理"
@@ -82949,7 +82950,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -82959,6 +82959,7 @@
       },
       "patch": {
         "summary": "更新角色",
+        "description": "",
         "operationId": "RoleController_update",
         "tags": [
           "角色管理"
@@ -83294,7 +83295,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -83306,6 +83306,7 @@
     "/role/{id}/copy": {
       "post": {
         "summary": "复制角色",
+        "description": "",
         "operationId": "RoleController_copyRole",
         "tags": [
           "角色管理"
@@ -83641,7 +83642,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -83653,6 +83653,7 @@
     "/role/{id}/menus": {
       "get": {
         "summary": "角色菜单",
+        "description": "",
         "operationId": "RoleController_getMenus",
         "tags": [
           "角色管理"
@@ -83977,7 +83978,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -83987,6 +83987,7 @@
       },
       "put": {
         "summary": "绑定角色菜单",
+        "description": "",
         "operationId": "RoleController_bindMenus",
         "tags": [
           "角色管理"
@@ -84322,7 +84323,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -84334,6 +84334,7 @@
     "/role/{id}/permissions": {
       "post": {
         "summary": "绑定角色权限",
+        "description": "",
         "operationId": "RoleController_assignPermissions",
         "tags": [
           "角色管理"
@@ -84669,7 +84670,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -84681,6 +84681,7 @@
     "/role/{id}/status": {
       "patch": {
         "summary": "启用/禁用角色",
+        "description": "",
         "operationId": "RoleController_toggleStatus",
         "tags": [
           "角色管理"
@@ -85016,7 +85017,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -85028,6 +85028,7 @@
     "/search": {
       "get": {
         "summary": "搜索文章",
+        "description": "",
         "operationId": "SearchController_searchArticles",
         "tags": [
           "搜索管理"
@@ -85443,7 +85444,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -85455,6 +85455,7 @@
     "/search/clear/articles": {
       "post": {
         "summary": "清空文章索引",
+        "description": "",
         "operationId": "SearchController_clearArticles",
         "tags": [
           "搜索管理"
@@ -85793,7 +85794,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -85806,6 +85806,7 @@
     "/search/hot": {
       "get": {
         "summary": "热搜词",
+        "description": "",
         "operationId": "SearchController_getHotKeywords",
         "tags": [
           "搜索管理"
@@ -86172,7 +86173,6 @@
             "example": "article"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -86184,6 +86184,7 @@
     "/search/status": {
       "get": {
         "summary": "搜索索引状态",
+        "description": "",
         "operationId": "SearchController_getStatus",
         "tags": [
           "搜索管理"
@@ -86522,7 +86523,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -86535,6 +86535,7 @@
     "/search/sync/articles": {
       "post": {
         "summary": "全量同步文章到 ES",
+        "description": "",
         "operationId": "SearchController_syncArticles",
         "tags": [
           "搜索管理"
@@ -86884,7 +86885,6 @@
           },
           "description": "batch_size/status 均可缺省"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -86897,6 +86897,7 @@
     "/search/tags": {
       "get": {
         "summary": "搜索标签",
+        "description": "",
         "operationId": "SearchController_searchTags",
         "tags": [
           "搜索管理"
@@ -87334,7 +87335,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -87346,6 +87346,7 @@
     "/search/users": {
       "get": {
         "summary": "搜索用户",
+        "description": "",
         "operationId": "SearchController_searchUsers",
         "tags": [
           "搜索管理"
@@ -87743,7 +87744,6 @@
             "example": "testuser1"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -87755,6 +87755,7 @@
     "/statistics/overview": {
       "get": {
         "summary": "站点总览统计",
+        "description": "",
         "operationId": "StatisticsController_getOverview",
         "tags": [
           "统计模块"
@@ -88063,7 +88064,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -88076,6 +88076,7 @@
     "/statistics/trends": {
       "get": {
         "summary": "站点趋势统计",
+        "description": "",
         "operationId": "StatisticsController_getTrends",
         "tags": [
           "统计模块"
@@ -88416,7 +88417,6 @@
             "example": 7
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -88428,6 +88428,7 @@
     "/tag": {
       "get": {
         "summary": "标签列表",
+        "description": "",
         "operationId": "TagController_findAll",
         "tags": [
           "标签管理"
@@ -88827,7 +88828,6 @@
             "example": "desc"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -88837,6 +88837,7 @@
       },
       "post": {
         "summary": "创建标签",
+        "description": "",
         "operationId": "TagController_create",
         "tags": [
           "标签管理"
@@ -89159,7 +89160,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -89172,6 +89172,7 @@
     "/tag/followed/list": {
       "get": {
         "summary": "我关注的标签",
+        "description": "",
         "operationId": "TagController_getFollowedTags",
         "tags": [
           "标签管理"
@@ -89550,7 +89551,6 @@
             "example": "风景"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -89562,6 +89562,7 @@
     "/tag/hot": {
       "get": {
         "summary": "热门标签",
+        "description": "",
         "operationId": "TagController_getHotTags",
         "tags": [
           "标签管理"
@@ -89879,7 +89880,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -89892,6 +89892,7 @@
     "/tag/recommended": {
       "get": {
         "summary": "推荐标签",
+        "description": "",
         "operationId": "TagController_getRecommendedTags",
         "tags": [
           "标签管理"
@@ -90203,7 +90204,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -90216,6 +90216,7 @@
     "/tag/{id}": {
       "get": {
         "summary": "标签详情",
+        "description": "",
         "operationId": "TagController_findOne",
         "tags": [
           "标签管理"
@@ -90540,7 +90541,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -90550,6 +90550,7 @@
       },
       "delete": {
         "summary": "删除标签",
+        "description": "",
         "operationId": "TagController_remove",
         "tags": [
           "标签管理"
@@ -90874,7 +90875,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -90884,6 +90884,7 @@
       },
       "patch": {
         "summary": "更新标签",
+        "description": "",
         "operationId": "TagController_update",
         "tags": [
           "标签管理"
@@ -91219,7 +91220,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -91231,6 +91231,7 @@
     "/tag/{id}/follow": {
       "post": {
         "summary": "关注标签",
+        "description": "",
         "operationId": "TagController_follow",
         "tags": [
           "标签管理"
@@ -91555,7 +91556,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -91565,6 +91565,7 @@
       },
       "delete": {
         "summary": "取消关注标签",
+        "description": "",
         "operationId": "TagController_unfollow",
         "tags": [
           "标签管理"
@@ -91889,7 +91890,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -91901,6 +91901,7 @@
     "/upload": {
       "get": {
         "summary": "上传记录列表",
+        "description": "",
         "operationId": "UploadController_findAll",
         "tags": [
           "上传管理"
@@ -92277,7 +92278,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -92288,7 +92288,8 @@
     },
     "/upload/avatar": {
       "post": {
-        "summary": "上传头像（走图片审核，固定 scene=avatar，不加水印）",
+        "summary": "上传头像（固定 scene=avatar，默认豁免水印）",
+        "description": "头像在 skip_scenes 默认名单里，**不加水印** —— 这是唯一默认豁免的场景。\n其余上传场景一律按服务端配置打满屏水印。",
         "operationId": "UploadController_uploadAvatar",
         "tags": [
           "上传管理"
@@ -92627,7 +92628,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -92639,7 +92639,8 @@
     },
     "/upload/config": {
       "get": {
-        "summary": "上传限制配置",
+        "summary": "上传限制配置（含水印当前生效值）",
+        "description": "返回服务端当前生效的上传与水印配置（**只读快照，不是上传入参**）。\n⚠️ **水印默认满屏平铺**：不配置任何参数时，所有图片一律打全屏斜向水印。\n要「不打水印」需显式设 watermark.enabled=false；\n要「只在边角打一个」需显式设 watermark.type=2 且给 location（1~9）。\n改配置走 PATCH /config/group/upload（管理端权限），上传接口本身不接受水印参数。",
         "operationId": "UploadController_getUploadConfig",
         "tags": [
           "上传管理"
@@ -93047,7 +93048,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -93059,7 +93059,8 @@
     },
     "/upload/confirm": {
       "post": {
-        "summary": "确认直传完成入库",
+        "summary": "确认直传完成入库（⚠️ 不补水印）",
+        "description": "仅建 uploads 记录，**不做图像处理、不加水印、不出缩略图**。\n与 POST /upload/file 的区别：后者走完整服务端链路（压缩+水印+四档缩略图）。\n响应 watermarked 恒为 false。",
         "operationId": "UploadController_confirmUpload",
         "tags": [
           "上传管理"
@@ -93384,7 +93385,6 @@
           },
           "description": "key/url/originalName/mimeType/size 必填"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -93396,7 +93396,8 @@
     },
     "/upload/file": {
       "post": {
-        "summary": "上传文件",
+        "summary": "上传文件（默认自动打满屏水印）",
+        "description": "⚠️ **默认行为：服务端自动叠加全屏平铺水印**，客户端无需也无法通过参数关闭。\n本接口**不接受水印参数** —— 传 watermark/enabled/type 等一律忽略，\n水印完全由服务端 config 决定（当前生效值见 GET /upload/config）。\n例外：scene=avatar 默认豁免水印（skip_scenes）；其余场景一律加水印。\n要改成「不打」或「边角单点」，需管理员 PATCH /config/group/upload\n显式设置 upload_watermark_enabled=false 或 upload_watermark_type=2 + location。\n响应 watermarked 字段标明本次是否实际加了水印。",
         "operationId": "UploadController_uploadFile",
         "tags": [
           "上传管理"
@@ -93730,7 +93731,7 @@
                   "scene": {
                     "type": "string",
                     "example": "article",
-                    "description": "场景：article/avatar/comment"
+                    "description": "场景：article/avatar/comment（avatar 默认不加水印）"
                   }
                 },
                 "required": [
@@ -93740,7 +93741,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -93753,6 +93753,7 @@
     "/upload/info/{id}": {
       "get": {
         "summary": "上传记录详情",
+        "description": "",
         "operationId": "UploadController_getFileInfo",
         "tags": [
           "上传管理"
@@ -94079,7 +94080,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -94091,6 +94091,7 @@
     "/upload/migration/metadata": {
       "post": {
         "summary": "回填元数据",
+        "description": "",
         "operationId": "UploadController_fillMissingMetadata",
         "tags": [
           "上传管理"
@@ -94416,7 +94417,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -94428,6 +94428,7 @@
     "/upload/migration/process": {
       "post": {
         "summary": "执行本地→S3 迁移",
+        "description": "",
         "operationId": "UploadController_processUncompressedImages",
         "tags": [
           "上传管理"
@@ -94774,7 +94775,6 @@
             "example": false
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -94786,6 +94786,7 @@
     "/upload/migration/stats": {
       "get": {
         "summary": "迁移统计",
+        "description": "",
         "operationId": "UploadController_getMigrationStats",
         "tags": [
           "上传管理"
@@ -95099,7 +95100,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -95111,7 +95111,8 @@
     },
     "/upload/presign": {
       "post": {
-        "summary": "S3 预签名直传",
+        "summary": "S3 预签名直传（⚠️ 此路径不加水印）",
+        "description": "⚠️ **直传路径绕过服务端图像处理，不会叠加水印**。\n文件由客户端直接 PUT 到 S3，服务端只发签名与建记录（见 /upload/confirm），\n因此 watermark.enabled / type 等配置对这条链路无效。\n需要强制水印的场景请改用 POST /upload/file（服务端处理链路）。",
         "operationId": "UploadController_generatePresignedUrl",
         "tags": [
           "上传管理"
@@ -95436,7 +95437,6 @@
           },
           "description": "filename/contentType/size 均必填"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -95449,6 +95449,7 @@
     "/upload/{id}": {
       "delete": {
         "summary": "删除上传记录",
+        "description": "",
         "operationId": "UploadController_remove",
         "tags": [
           "上传管理"
@@ -95773,7 +95774,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -95785,6 +95785,7 @@
     "/user": {
       "get": {
         "summary": "用户列表",
+        "description": "分页查询用户，支持 keyword（或 username）模糊搜索",
         "operationId": "UserController_findAll",
         "tags": [
           "用户管理"
@@ -96150,7 +96151,6 @@
             "example": "testuser1"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -96160,6 +96160,7 @@
       },
       "post": {
         "summary": "管理员创建用户",
+        "description": "",
         "operationId": "UserController_create",
         "tags": [
           "用户管理"
@@ -96450,7 +96451,6 @@
           },
           "description": "CreateUserInput"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -96463,6 +96463,7 @@
     "/user/account/deletion": {
       "post": {
         "summary": "申请注销账号",
+        "description": "",
         "operationId": "UserController_requestAccountDeletion",
         "tags": [
           "用户管理"
@@ -96782,7 +96783,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -96795,6 +96795,7 @@
     "/user/account/deletion/cancel": {
       "post": {
         "summary": "取消注销申请",
+        "description": "",
         "operationId": "UserController_cancelAccountDeletion",
         "tags": [
           "用户管理"
@@ -97103,7 +97104,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -97116,6 +97116,7 @@
     "/user/account/status": {
       "get": {
         "summary": "注销申请状态",
+        "description": "",
         "operationId": "UserController_getDeletionStatus",
         "tags": [
           "用户管理"
@@ -97424,7 +97425,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -97437,6 +97437,7 @@
     "/user/certification/admin/applications": {
       "get": {
         "summary": "认证申请列表（管理端）",
+        "description": "",
         "operationId": "UserController_findApplications",
         "tags": [
           "用户认证"
@@ -97804,7 +97805,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -97816,6 +97816,7 @@
     "/user/certification/admin/applications/{id}/audit": {
       "patch": {
         "summary": "认证审核",
+        "description": "",
         "operationId": "UserController_audit",
         "tags": [
           "用户认证"
@@ -98148,7 +98149,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -98160,6 +98160,7 @@
     "/user/certification/admin/applications/{id}/revoke": {
       "post": {
         "summary": "撤销认证",
+        "description": "",
         "operationId": "UserController_revoke",
         "tags": [
           "用户认证"
@@ -98492,7 +98493,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -98504,6 +98504,7 @@
     "/user/certification/apply": {
       "post": {
         "summary": "提交认证申请",
+        "description": "",
         "operationId": "UserController_apply",
         "tags": [
           "用户认证"
@@ -98823,7 +98824,6 @@
           },
           "description": "申请入参：type 取 /user/certification/types 的 code"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -98836,6 +98836,7 @@
     "/user/certification/identity": {
       "get": {
         "summary": "我的身份标识",
+        "description": "",
         "operationId": "UserController_getMyIdentity",
         "tags": [
           "用户认证"
@@ -99144,7 +99145,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -99157,6 +99157,7 @@
     "/user/certification/identity/{user_id}": {
       "get": {
         "summary": "指定用户身份标识",
+        "description": "",
         "operationId": "UserController_getIdentityByUserId",
         "tags": [
           "用户认证"
@@ -99478,7 +99479,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -99490,6 +99490,7 @@
     "/user/certification/me": {
       "get": {
         "summary": "我的认证记录",
+        "description": "",
         "operationId": "UserCertificationController_findMine",
         "tags": [
           "用户认证"
@@ -99803,7 +99804,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -99816,6 +99816,7 @@
     "/user/certification/status": {
       "get": {
         "summary": "我的认证状态",
+        "description": "",
         "operationId": "UserController_getMyCertification",
         "tags": [
           "用户认证"
@@ -100124,7 +100125,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -100137,6 +100137,7 @@
     "/user/certification/types": {
       "get": {
         "summary": "可申请的认证身份类型",
+        "description": "",
         "operationId": "UserCertificationController_findTypes",
         "tags": [
           "用户认证"
@@ -100475,7 +100476,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -100488,6 +100488,7 @@
     "/user/commission/calculate": {
       "post": {
         "summary": "佣金试算",
+        "description": "",
         "operationId": "UserController_calculateCommission",
         "tags": [
           "用户管理"
@@ -100807,7 +100808,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -100820,6 +100820,7 @@
     "/user/commission/config": {
       "get": {
         "summary": "读取佣金配置",
+        "description": "",
         "operationId": "UserController_getUserCommissionConfig",
         "tags": [
           "用户管理"
@@ -101130,7 +101131,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -101141,6 +101141,7 @@
       },
       "post": {
         "summary": "设置佣金配置",
+        "description": "",
         "operationId": "UserController_setUserCommissionConfig",
         "tags": [
           "用户管理"
@@ -101462,7 +101463,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -101475,6 +101475,7 @@
     "/user/config": {
       "get": {
         "summary": "我的用户配置",
+        "description": "",
         "operationId": "UserController_getUserConfig",
         "tags": [
           "用户管理"
@@ -101785,7 +101786,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -101796,6 +101796,7 @@
       },
       "patch": {
         "summary": "更新用户配置",
+        "description": "",
         "operationId": "UserController_updateUserConfig",
         "tags": [
           "用户管理"
@@ -102117,7 +102118,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -102130,6 +102130,7 @@
     "/user/config/commission": {
       "patch": {
         "summary": "更新全局佣金配置",
+        "description": "",
         "operationId": "UserController_updateCommissionSettings",
         "tags": [
           "用户管理"
@@ -102451,7 +102452,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -102464,6 +102464,7 @@
     "/user/config/notifications": {
       "patch": {
         "summary": "更新通知偏好",
+        "description": "",
         "operationId": "UserController_updateNotificationSettings",
         "tags": [
           "用户管理"
@@ -102785,7 +102786,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -102798,6 +102798,7 @@
     "/user/email/verification": {
       "post": {
         "summary": "发送邮箱验证码",
+        "description": "",
         "operationId": "UserController_sendVerificationCode",
         "tags": [
           "用户认证"
@@ -103117,7 +103118,6 @@
           },
           "description": "邮箱与用途"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -103130,6 +103130,7 @@
     "/user/login": {
       "post": {
         "summary": "用户登录",
+        "description": "账号（用户名或邮箱）+ 密码登录；Device-Id 头用于多端会话管理",
         "operationId": "UserController_login",
         "tags": [
           "用户认证"
@@ -103394,7 +103395,6 @@
           },
           "description": "登录参数"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -103407,6 +103407,7 @@
     "/user/logout": {
       "post": {
         "summary": "退出登录",
+        "description": "删除当前设备会话并把当前 token 加入黑名单",
         "operationId": "UserController_logout",
         "tags": [
           "用户认证"
@@ -103686,7 +103687,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -103699,6 +103699,7 @@
     "/user/logout-all": {
       "post": {
         "summary": "全端退出登录",
+        "description": "",
         "operationId": "AuthController_logoutAll",
         "tags": [
           "用户认证"
@@ -104007,7 +104008,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -104020,6 +104020,7 @@
     "/user/membership/batch-check": {
       "post": {
         "summary": "批量会员状态检查",
+        "description": "",
         "operationId": "UserController_batchCheckMembershipStatus",
         "tags": [
           "用户管理"
@@ -104328,7 +104329,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -104341,6 +104341,7 @@
     "/user/oauth/bindings": {
       "get": {
         "summary": "我的第三方绑定列表",
+        "description": "",
         "operationId": "OAuthBindingController_listBindings",
         "tags": [
           "用户认证"
@@ -104649,7 +104650,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -104662,6 +104662,7 @@
     "/user/oauth/bindings/link": {
       "post": {
         "summary": "绑定第三方账号到当前用户",
+        "description": "",
         "operationId": "OAuthBindingController_link",
         "tags": [
           "用户认证"
@@ -104981,7 +104982,6 @@
           },
           "description": "{provider, channel, code, state} 或 {provider, channel, accessToken, openId}"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -104994,6 +104994,7 @@
     "/user/oauth/bindings/{provider}/{channel}": {
       "delete": {
         "summary": "解绑第三方账号",
+        "description": "",
         "operationId": "OAuthBindingController_unbind",
         "tags": [
           "用户认证"
@@ -105329,7 +105330,6 @@
             "example": "web"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -105341,6 +105341,7 @@
     "/user/oauth/github/callback": {
       "get": {
         "summary": "[已删除 2026-11-28] GitHub 回调（重定向模式）",
+        "description": "",
         "operationId": "UserController_githubOAuthRedirectCallback",
         "tags": [
           "用户认证"
@@ -105663,6 +105664,7 @@
             }
           }
         },
+        "deprecated": true,
         "parameters": [
           {
             "name": "code",
@@ -105689,8 +105691,6 @@
             }
           }
         ],
-        "description": "",
-        "deprecated": false,
         "security": [
           {
             "BearerAuth": []
@@ -105699,6 +105699,7 @@
       },
       "post": {
         "summary": "GitHub 回调（SPA 模式换本站 token）",
+        "description": "",
         "operationId": "UserController_githubOAuthCallback",
         "tags": [
           "用户认证"
@@ -105992,7 +105993,6 @@
           },
           "description": "code + state"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -106005,6 +106005,7 @@
     "/user/oauth/github/url": {
       "get": {
         "summary": "GitHub 授权链接",
+        "description": "",
         "operationId": "UserController_getGithubOAuthUrl",
         "tags": [
           "用户认证"
@@ -106287,7 +106288,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -106300,6 +106300,7 @@
     "/user/oauth/qq/app/login": {
       "post": {
         "summary": "QQ App 登录（客户端交 access_token）",
+        "description": "",
         "operationId": "QqAppLoginController_login",
         "tags": [
           "用户认证"
@@ -106593,7 +106594,6 @@
           },
           "description": "{accessToken, openId} 或 {payload}"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -106606,6 +106606,7 @@
     "/user/oauth/qq/web/callback": {
       "get": {
         "summary": "[已删除 2026-11-28] QQ 网页回调（重定向模式，302 回前端带 token）",
+        "description": "",
         "operationId": "QqOAuthController_webRedirect",
         "tags": [
           "用户认证"
@@ -106928,6 +106929,7 @@
             }
           }
         },
+        "deprecated": true,
         "parameters": [
           {
             "name": "code",
@@ -106954,8 +106956,6 @@
             }
           }
         ],
-        "description": "",
-        "deprecated": false,
         "security": [
           {
             "BearerAuth": []
@@ -106964,6 +106964,7 @@
       },
       "post": {
         "summary": "QQ 网页回调（SPA 模式换本站 token）",
+        "description": "",
         "operationId": "QqOAuthController_webCallback",
         "tags": [
           "用户认证"
@@ -107257,7 +107258,6 @@
           },
           "description": "code + state"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -107270,6 +107270,7 @@
     "/user/oauth/qq/web/url": {
       "get": {
         "summary": "QQ 网页登录（取授权链接）",
+        "description": "",
         "operationId": "QqOAuthController_webURL",
         "tags": [
           "用户认证"
@@ -107552,7 +107553,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -107565,6 +107565,7 @@
     "/user/oauth/wechat/app/login": {
       "post": {
         "summary": "微信 App 登录（客户端交 code）",
+        "description": "",
         "operationId": "WechatOAuthController_appLogin",
         "tags": [
           "用户认证"
@@ -107858,7 +107859,6 @@
           },
           "description": "微信 SDK 回调的 code"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -107871,6 +107871,7 @@
     "/user/oauth/wechat/web/callback": {
       "get": {
         "summary": "[已删除 2026-11-28] 微信扫码回调（重定向模式，302 回前端带 token）",
+        "description": "",
         "operationId": "WechatOAuthController_webRedirect",
         "tags": [
           "用户认证"
@@ -108193,6 +108194,7 @@
             }
           }
         },
+        "deprecated": true,
         "parameters": [
           {
             "name": "code",
@@ -108219,8 +108221,6 @@
             }
           }
         ],
-        "description": "",
-        "deprecated": false,
         "security": [
           {
             "BearerAuth": []
@@ -108229,6 +108229,7 @@
       },
       "post": {
         "summary": "微信扫码回调（SPA 模式换本站 token）",
+        "description": "",
         "operationId": "WechatOAuthController_webCallback",
         "tags": [
           "用户认证"
@@ -108522,7 +108523,6 @@
           },
           "description": "code + state"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -108535,6 +108535,7 @@
     "/user/oauth/wechat/web/url": {
       "get": {
         "summary": "微信扫码登录（取授权链接）",
+        "description": "",
         "operationId": "WechatOAuthController_webURL",
         "tags": [
           "用户认证"
@@ -108817,7 +108818,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -108830,6 +108830,7 @@
     "/user/password/change": {
       "post": {
         "summary": "修改密码",
+        "description": "",
         "operationId": "UserController_changePassword",
         "tags": [
           "用户认证"
@@ -109149,7 +109150,6 @@
           },
           "description": "原密码与新密码"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -109162,6 +109162,7 @@
     "/user/password/reset": {
       "post": {
         "summary": "邮箱验证码重置密码",
+        "description": "",
         "operationId": "UserController_resetPassword",
         "tags": [
           "用户认证"
@@ -109481,7 +109482,6 @@
           },
           "description": "邮箱验证码重置参数"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -109494,6 +109494,7 @@
     "/user/profile": {
       "get": {
         "summary": "当前用户资料",
+        "description": "",
         "operationId": "UserController_getProfile",
         "tags": [
           "用户管理"
@@ -109790,7 +109791,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -109801,6 +109801,7 @@
       },
       "patch": {
         "summary": "更新当前用户资料",
+        "description": "昵称/头像/背景/简介等字段，请求体见 service.UpdateProfileInput",
         "operationId": "UserController_updateProfile",
         "tags": [
           "用户管理"
@@ -110091,7 +110092,6 @@
           },
           "description": "待更新字段（部分更新）"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -110104,6 +110104,7 @@
     "/user/profile/contact": {
       "patch": {
         "summary": "修改联系方式（需验证码）",
+        "description": "",
         "operationId": "UserController_updateContact",
         "tags": [
           "用户管理"
@@ -110423,7 +110424,6 @@
           },
           "description": "email 或 phone（二选一）+ verification_code"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -110436,6 +110436,7 @@
     "/user/profile/favorites": {
       "get": {
         "summary": "我的收藏夹",
+        "description": "",
         "operationId": "UserProfileController_findFavorites",
         "tags": [
           "用户管理"
@@ -110798,7 +110799,6 @@
             "example": 10
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -110810,6 +110810,7 @@
     "/user/profile/favorites/{product_id}": {
       "get": {
         "summary": "收藏项详情",
+        "description": "",
         "operationId": "UserProfileController_findFavoriteDetail",
         "tags": [
           "用户管理"
@@ -111148,7 +111149,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -111160,6 +111160,7 @@
     "/user/profile/phone": {
       "post": {
         "summary": "绑定手机号",
+        "description": "",
         "operationId": "UserProfileController_bindPhone",
         "tags": [
           "用户管理"
@@ -111479,7 +111480,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -111492,6 +111492,7 @@
     "/user/profile/phone/code": {
       "post": {
         "summary": "发送绑定手机验证码",
+        "description": "",
         "operationId": "UserProfileController_sendBindPhoneCode",
         "tags": [
           "用户管理"
@@ -111811,7 +111812,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -111824,6 +111824,7 @@
     "/user/refresh-token": {
       "post": {
         "summary": "刷新 access token",
+        "description": "用 refresh_token（请求体字段 `refresh_token`）换取新的 access token；需 Device-Id 头（服务端据此校验设备会话）",
         "operationId": "UserController_refreshToken",
         "tags": [
           "用户认证"
@@ -112114,7 +112115,6 @@
           },
           "description": "刷新令牌请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -112127,6 +112127,7 @@
     "/user/register": {
       "post": {
         "summary": "用户注册",
+        "description": "用户名 + 密码注册，可选昵称/邮箱/手机号/邀请码/邮箱验证码。**注册即登录**：响应与 /user/login 完全一致（含 token 与 refresh_token），前端无需再调一次 login",
         "operationId": "UserController_registerUser",
         "tags": [
           "用户认证"
@@ -112391,7 +112392,6 @@
           },
           "description": "registerRequest{username,nickname,password,email,phone,invite_code,verification_code}"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -112404,6 +112404,7 @@
     "/user/sign-in": {
       "post": {
         "summary": "每日签到",
+        "description": "",
         "operationId": "UserController_signIn",
         "tags": [
           "用户管理"
@@ -112712,7 +112713,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -112725,6 +112725,7 @@
     "/user/sign-in/records": {
       "get": {
         "summary": "签到记录",
+        "description": "",
         "operationId": "UserController_getSignInRecords",
         "tags": [
           "用户管理"
@@ -113070,7 +113071,6 @@
             "example": 30
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -113082,6 +113082,7 @@
     "/user/sign-in/stats": {
       "get": {
         "summary": "签到统计",
+        "description": "",
         "operationId": "UserController_getSignInStats",
         "tags": [
           "用户管理"
@@ -113393,7 +113394,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -113406,6 +113406,7 @@
     "/user/wallet/balance": {
       "get": {
         "summary": "钱包余额",
+        "description": "",
         "operationId": "UserController_getWalletBalance",
         "tags": [
           "用户管理"
@@ -113714,7 +113715,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -113727,6 +113727,7 @@
     "/user/wallet/statistics": {
       "get": {
         "summary": "钱包统计",
+        "description": "",
         "operationId": "UserController_getWalletStatistics",
         "tags": [
           "用户管理"
@@ -114035,7 +114036,6 @@
             }
           }
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -114048,6 +114048,7 @@
     "/user/wallet/transactions": {
       "get": {
         "summary": "钱包流水",
+        "description": "",
         "operationId": "UserController_getWalletTransactions",
         "tags": [
           "用户管理"
@@ -114405,7 +114406,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -114417,6 +114417,7 @@
     "/user/wallet/withdraw": {
       "post": {
         "summary": "钱包提现",
+        "description": "",
         "operationId": "UserController_withdrawWallet",
         "tags": [
           "用户管理"
@@ -114736,7 +114737,6 @@
           },
           "description": "请求体"
         },
-        "description": "",
         "deprecated": false,
         "parameters": [],
         "security": [
@@ -114749,6 +114749,7 @@
     "/user/{id}": {
       "get": {
         "summary": "用户详情",
+        "description": "",
         "operationId": "UserController_findOne",
         "tags": [
           "用户管理"
@@ -115041,7 +115042,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -115051,6 +115051,7 @@
       },
       "delete": {
         "summary": "删除用户",
+        "description": "",
         "operationId": "UserController_remove",
         "tags": [
           "用户管理"
@@ -115346,7 +115347,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -115356,6 +115356,7 @@
       },
       "patch": {
         "summary": "更新用户（管理端）",
+        "description": "",
         "operationId": "UserController_update",
         "tags": [
           "用户管理"
@@ -115688,7 +115689,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -115700,6 +115700,7 @@
     "/user/{id}/follow": {
       "post": {
         "summary": "关注用户",
+        "description": "",
         "operationId": "UserController_follow",
         "tags": [
           "用户管理"
@@ -116021,7 +116022,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -116033,6 +116033,7 @@
     "/user/{id}/followers": {
       "get": {
         "summary": "粉丝列表",
+        "description": "",
         "operationId": "UserController_getFollowers",
         "tags": [
           "用户管理"
@@ -116397,7 +116398,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -116409,6 +116409,7 @@
     "/user/{id}/followers/count": {
       "get": {
         "summary": "粉丝数",
+        "description": "",
         "operationId": "UserController_getFollowerCount",
         "tags": [
           "用户管理"
@@ -116730,7 +116731,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -116742,6 +116742,7 @@
     "/user/{id}/followings": {
       "get": {
         "summary": "关注列表",
+        "description": "",
         "operationId": "UserController_getFollowings",
         "tags": [
           "用户管理"
@@ -117106,7 +117107,6 @@
             }
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -117118,6 +117118,7 @@
     "/user/{id}/followings/count": {
       "get": {
         "summary": "关注数",
+        "description": "",
         "operationId": "UserController_getFollowingCount",
         "tags": [
           "用户管理"
@@ -117439,7 +117440,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -117451,6 +117451,7 @@
     "/user/{id}/membership/check": {
       "get": {
         "summary": "会员状态检查",
+        "description": "",
         "operationId": "UserController_checkMembershipStatus",
         "tags": [
           "用户管理"
@@ -117772,7 +117773,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -117784,6 +117784,7 @@
     "/user/{id}/unfollow": {
       "post": {
         "summary": "取消关注",
+        "description": "",
         "operationId": "UserController_unfollow",
         "tags": [
           "用户管理"
@@ -118105,7 +118106,6 @@
             "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
           }
         ],
-        "description": "",
         "deprecated": false,
         "security": [
           {
@@ -126974,12 +126974,12 @@
         "type": "object",
         "properties": {
           "enabled": {
-            "description": "Enabled 水印总开关（config 键 upload_watermark_enabled）。",
+            "description": "Enabled 水印总开关（config 键 upload_watermark_enabled）。\n**默认 true**：要完全不加水印必须显式设为 false。",
             "type": "boolean",
             "example": true
           },
           "location": {
-            "description": "Location 单点定位的九宫格位置（type=2 生效）：\n  1 左上  2 上中  3 右上\n  4 中左  5 中中  6 中右\n  7 左下  8 下中  9 右下",
+            "description": "Location 单点定位的九宫格位置（**仅 type=2 生效**，type=1 时忽略）：\n  1 左上  2 上中  3 右上\n  4 中左  5 中中  6 中右\n  7 左下  8 下中  9 右下\n默认 9（右下）。注意：改这个值**不会**让满屏水印变成边角水印，\n必须同时把 type 显式设为 2。",
             "type": "integer",
             "example": 9
           },
@@ -126994,7 +126994,7 @@
             "example": "bottom-right"
           },
           "skip_scenes": {
-            "description": "SkipScenes 不加水印的上传场景（固定含 avatar：头像不加水印）。",
+            "description": "SkipScenes 不加水印的上传场景（固定含 avatar：头像不加水印）。\n这是「按场景豁免」的唯一途径 —— 想让某类上传不打水印，把它的 scene 加进来。",
             "type": "array",
             "items": {
               "type": "string"
@@ -127006,9 +127006,9 @@
             "example": "©{nickname}"
           },
           "type": {
-            "description": "Type 水印形态（2026-12-02）：1=全屏平铺（斜向铺满），2=单点定位。",
+            "description": "Type 水印形态：**1=全屏平铺（默认，斜向铺满整图）**，2=单点定位（边角）。\n\n默认值是 1 —— 不配置就是满屏水印，防裁剪、防局部盗用。\n想要「只在右下角打一个」这种轻量水印，必须**显式**设 type=2 并给 location。",
             "type": "integer",
-            "example": 2
+            "example": 1
           }
         }
       },

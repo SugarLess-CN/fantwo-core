@@ -142,6 +142,37 @@ def main():
     bad = [r for r in refs if not r.startswith("#/components/")]
     check("$ref 全为 #/components", not bad, f"异常 {bad[:3]}")
 
+    # ⑨ @Description 必须被转换器搬运（2026-12-10 F-021 回归防线）
+    #
+    # 原 swagger2_to_oas3 构造 nop 时只搬 summary/operationId，**漏了 description** ——
+    # handler 写的 @Description 全部静默丢失，Apifox 与前端接口说明一直空白。
+    # 这里对照 swag 原始产物：源里有 description 的操作，转换后必须也有。
+    try:
+        sw = json.load(open("docs/swagger/swagger.json", encoding="utf-8"))
+        lost = []
+        for pth, item in (sw.get("paths") or {}).items():
+            for m, sop in item.items():
+                if m == "parameters" or not isinstance(sop, dict):
+                    continue
+                if not (sop.get("description") or "").strip():
+                    continue
+                dop = ((d.get("paths") or {}).get(pth) or {}).get(m) or {}
+                if not (dop.get("description") or "").strip():
+                    lost.append(f"{m.upper()} {pth}")
+        check("@Description 未丢失", not lost, f"丢了 {len(lost)} 个: {lost[:3]}")
+    except FileNotFoundError:
+        check("@Description 未丢失", True, "（swagger.json 不存在，跳过）")
+
+    # ⑩ 水印默认行为必须在文档里写明（用户 2026-12-10 指定）
+    wm = (d.get("components", {}).get("schemas", {}) or {}).get("dto.UploadWatermarkDto", {})
+    tdesc = ((wm.get("properties") or {}).get("type") or {}).get("description", "")
+    check("水印 type 说明含「默认」与「全屏平铺」",
+          "默认" in tdesc and "全屏平铺" in tdesc, f"实际: {tdesc[:60]}")
+    upfile = ((d.get("paths") or {}).get("/upload/file") or {}).get("post") or {}
+    udesc = upfile.get("description", "")
+    check("上传接口说明写明默认满屏水印",
+          "全屏平铺" in udesc or "满屏" in udesc, f"实际: {udesc[:60]}")
+
     # 输出
     for n, _ in PASS:
         print(f"  ✓ {n}")

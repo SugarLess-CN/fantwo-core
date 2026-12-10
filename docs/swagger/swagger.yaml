@@ -6542,15 +6542,19 @@ definitions:
   dto.UploadWatermarkDto:
     properties:
       enabled:
-        description: Enabled 水印总开关（config 键 upload_watermark_enabled）。
+        description: |-
+          Enabled 水印总开关（config 键 upload_watermark_enabled）。
+          **默认 true**：要完全不加水印必须显式设为 false。
         example: true
         type: boolean
       location:
         description: |-
-          Location 单点定位的九宫格位置（type=2 生效）：
+          Location 单点定位的九宫格位置（**仅 type=2 生效**，type=1 时忽略）：
             1 左上  2 上中  3 右上
             4 中左  5 中中  6 中右
             7 左下  8 下中  9 右下
+          默认 9（右下）。注意：改这个值**不会**让满屏水印变成边角水印，
+          必须同时把 type 显式设为 2。
         example: 9
         type: integer
       opacity:
@@ -6564,7 +6568,9 @@ definitions:
         example: bottom-right
         type: string
       skip_scenes:
-        description: SkipScenes 不加水印的上传场景（固定含 avatar：头像不加水印）。
+        description: |-
+          SkipScenes 不加水印的上传场景（固定含 avatar：头像不加水印）。
+          这是「按场景豁免」的唯一途径 —— 想让某类上传不打水印，把它的 scene 加进来。
         items:
           type: string
         type: array
@@ -6575,8 +6581,12 @@ definitions:
         example: ©{nickname}
         type: string
       type:
-        description: Type 水印形态（2026-12-02）：1=全屏平铺（斜向铺满），2=单点定位。
-        example: 2
+        description: |-
+          Type 水印形态：**1=全屏平铺（默认，斜向铺满整图）**，2=单点定位（边角）。
+
+          默认值是 1 —— 不配置就是满屏水印，防裁剪、防局部盗用。
+          想要「只在右下角打一个」这种轻量水印，必须**显式**设 type=2 并给 location。
+        example: 1
         type: integer
     type: object
   dto.UseInviteRequest:
@@ -15816,6 +15826,9 @@ paths:
     post:
       consumes:
       - multipart/form-data
+      description: |-
+        头像在 skip_scenes 默认名单里，**不加水印** —— 这是唯一默认豁免的场景。
+        其余上传场景一律按服务端配置打满屏水印。
       operationId: UploadController_uploadAvatar
       parameters:
       - description: 头像文件本体
@@ -15839,11 +15852,17 @@ paths:
               type: object
       security:
       - BearerAuth: []
-      summary: 上传头像（走图片审核，固定 scene=avatar，不加水印）
+      summary: 上传头像（固定 scene=avatar，默认豁免水印）
       tags:
       - 上传
   /upload/config:
     get:
+      description: |-
+        返回服务端当前生效的上传与水印配置（**只读快照，不是上传入参**）。
+        ⚠️ **水印默认满屏平铺**：不配置任何参数时，所有图片一律打全屏斜向水印。
+        要「不打水印」需显式设 watermark.enabled=false；
+        要「只在边角打一个」需显式设 watermark.type=2 且给 location（1~9）。
+        改配置走 PATCH /config/group/upload（管理端权限），上传接口本身不接受水印参数。
       operationId: UploadController_getUploadConfig
       produces:
       - application/json
@@ -15857,13 +15876,17 @@ paths:
                 data:
                   $ref: '#/definitions/dto.UploadConfigDto'
               type: object
-      summary: 上传限制配置
+      summary: 上传限制配置（含水印当前生效值）
       tags:
       - 上传
   /upload/confirm:
     post:
       consumes:
       - application/json
+      description: |-
+        仅建 uploads 记录，**不做图像处理、不加水印、不出缩略图**。
+        与 POST /upload/file 的区别：后者走完整服务端链路（压缩+水印+四档缩略图）。
+        响应 watermarked 恒为 false。
       operationId: UploadController_confirmUpload
       parameters:
       - description: key/url/originalName/mimeType/size 必填
@@ -15886,13 +15909,21 @@ paths:
               type: object
       security:
       - BearerAuth: []
-      summary: 确认直传完成入库
+      summary: 确认直传完成入库（⚠️ 不补水印）
       tags:
       - 上传
   /upload/file:
     post:
       consumes:
       - multipart/form-data
+      description: |-
+        ⚠️ **默认行为：服务端自动叠加全屏平铺水印**，客户端无需也无法通过参数关闭。
+        本接口**不接受水印参数** —— 传 watermark/enabled/type 等一律忽略，
+        水印完全由服务端 config 决定（当前生效值见 GET /upload/config）。
+        例外：scene=avatar 默认豁免水印（skip_scenes）；其余场景一律加水印。
+        要改成「不打」或「边角单点」，需管理员 PATCH /config/group/upload
+        显式设置 upload_watermark_enabled=false 或 upload_watermark_type=2 + location。
+        响应 watermarked 字段标明本次是否实际加了水印。
       operationId: UploadController_uploadFile
       parameters:
       - description: 文件本体
@@ -15900,7 +15931,7 @@ paths:
         name: file
         required: true
         type: file
-      - description: 场景：article/avatar/comment
+      - description: 场景：article/avatar/comment（avatar 默认不加水印）
         example: article
         in: formData
         name: scene
@@ -15921,7 +15952,7 @@ paths:
               type: object
       security:
       - BearerAuth: []
-      summary: 上传文件
+      summary: 上传文件（默认自动打满屏水印）
       tags:
       - 上传
   /upload/info/{id}:
@@ -16037,6 +16068,11 @@ paths:
     post:
       consumes:
       - application/json
+      description: |-
+        ⚠️ **直传路径绕过服务端图像处理，不会叠加水印**。
+        文件由客户端直接 PUT 到 S3，服务端只发签名与建记录（见 /upload/confirm），
+        因此 watermark.enabled / type 等配置对这条链路无效。
+        需要强制水印的场景请改用 POST /upload/file（服务端处理链路）。
       operationId: UploadController_generatePresignedUrl
       parameters:
       - description: filename/contentType/size 均必填
@@ -16059,7 +16095,7 @@ paths:
               type: object
       security:
       - BearerAuth: []
-      summary: S3 预签名直传
+      summary: S3 预签名直传（⚠️ 此路径不加水印）
       tags:
       - 上传
   /user:
