@@ -112128,8 +112128,8 @@
     },
     "/user/recommend/recent": {
       "get": {
-        "summary": "最近注册用户（未登录可用，最多 100）",
-        "description": "按注册时间倒序返回可公开用户，用于「新人推荐」位。\n⚠️ **后端硬上限 100**：limit 传再大也只返回 100；\n管理员可通过 user_recommend_recent_max 在 100 以内下调，但不能上调。\n自动排除封禁 / 注销 / 已删除用户。返回字段不含 email/phone/wallet。\n限流：每身份每小时 user_recommend_recent_rate 次（默认 120），超限 10006。",
+        "summary": "最近注册用户（未登录可用，默认 100 条）",
+        "description": "按注册时间倒序返回可公开用户，用于「新人推荐」位。\n条数由 user_recommend_recent_max 配置（**默认 100，管理员可上下调整**）。\n客户端 limit 只能要得更少 —— 传超过配置值时按配置截断，不能借参数拉全表。\n自动排除封禁 / 注销 / 已删除用户。返回字段不含 email/phone/wallet。\n限流：每身份每小时 user_recommend_recent_rate 次（默认 120），超限 10006。",
         "operationId": "UserController_recommendRecent",
         "tags": [
           "用户"
@@ -112413,7 +112413,7 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "条数（可选；超过后端上限时按上限截断）",
+            "description": "条数（可选；超过服务端配置值时按配置截断）",
             "schema": {
               "type": "integer",
               "example": 20

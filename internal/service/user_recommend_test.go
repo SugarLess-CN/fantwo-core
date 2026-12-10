@@ -23,27 +23,27 @@ func newRecommendSvc(vals map[string]int) *UserService {
 	return NewUserService(&Deps{Cfg: stubRecommendCfg{vals: vals}})
 }
 
-// TestRecentLimitHardCap 锁死用户要求「最近用户后端限制死最多 100 个」。
+// TestRecentLimitClamp 最近用户条数夹取。
 //
-// 三条绕过路径都必须被堵：
-//  1. 客户端 limit 传超大值
-//  2. 管理员把配置写成超大值
-//  3. 两者同时超大
-func TestRecentLimitHardCap(t *testing.T) {
+// 2026-12-10 用户澄清「也可以上调」：100 是**默认值**不是硬上限，
+// 管理员配 200 就返回 200。但两条边界仍在：
+//  1. **客户端不能越过服务端配置**（传 9999 拉全表）
+//  2. **防灾上限**兜住配置误填（非业务规则）
+func TestRecentLimitClamp(t *testing.T) {
 	cases := []struct {
 		name      string
 		cfg       int
 		requested int
 		want      int
 	}{
-		{"默认", 0, 0, 100},
-		{"客户端传 9999", 0, 9999, 100},
-		{"配置写 9999", 9999, 0, 100},
-		{"两者都超大", 9999, 9999, 100},
+		{"默认 100", 0, 0, 100},
+		{"客户端传 9999 → 按默认截断", 0, 9999, 100},
+		{"配置上调到 200", 200, 0, 200},
+		{"配置 200 客户端要 9999 → 取配置", 200, 9999, 200},
+		{"配置 200 客户端要 50 → 取更小", 200, 50, 50},
 		{"配置下调到 20", 20, 0, 20},
 		{"配置 20 客户端要 50 → 取配置", 20, 50, 20},
-		{"配置 20 客户端要 5 → 取更小", 20, 5, 5},
-		{"配置非法 0 → 用默认", 0, 0, 100},
+		{"配置误填 99999 → 防灾上限", 99999, 0, recentSafetyCap},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -55,9 +55,15 @@ func TestRecentLimitHardCap(t *testing.T) {
 			if got := s.recentLimit(c.requested); got != c.want {
 				t.Errorf("recentLimit(%d) cfg=%d → %d, want %d", c.requested, c.cfg, got, c.want)
 			}
-			// 不变量：任何情况下都不得超过硬上限
-			if got := s.recentLimit(c.requested); got > recentHardCap {
-				t.Errorf("突破硬上限：%d > %d", got, recentHardCap)
+			// 不变量①：不得超过防灾上限
+			if got := s.recentLimit(c.requested); got > recentSafetyCap {
+				t.Errorf("突破防灾上限：%d > %d", got, recentSafetyCap)
+			}
+			// 不变量②：客户端永远不能越过服务端配置值
+			if c.cfg > 0 && c.cfg <= recentSafetyCap {
+				if got := s.recentLimit(c.requested); got > c.cfg {
+					t.Errorf("客户端越过了服务端配置：%d > %d", got, c.cfg)
+				}
 			}
 		})
 	}

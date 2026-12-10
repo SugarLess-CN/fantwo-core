@@ -26,15 +26,23 @@ import (
 //  3. **随机用户防刷** —— 每身份每小时 N 次，N 由后台配置。
 //     未登录按 IP、登录按 user_id 计 key（见 recommendRateKey）。
 
-// recentHardCap 「最近用户」的**代码级硬上限**，不可配置突破。
+// recentDefaultMax 「最近用户」的**默认条数**（配置缺省值）。
 //
-// 为什么写死在代码而不是只靠配置：用户明确要求「后端限制死最多 100 个」。
-// 配置项是给管理员**下调**用的（比如只想推 20 个），不是上调用的。
-const recentHardCap = 100
+// 2026-12-10 用户澄清「也可以上调」——原先按「限制死 100」实现成不可突破的硬上限，
+// 现改为：**100 只是默认值**，管理员可在后台上下调整。
+//
+// 仍保留一个**防灾上限** recentSafetyCap：那不是业务规则，而是防止误填
+// （比如手滑写成 100000）把整表拉进内存。业务上限由配置说了算。
+const recentDefaultMax = 100
+
+// recentSafetyCap 防灾上限（非业务规则）。
+//
+// 与「限制死 100」的区别：这个值不表达产品意图，只兜住配置事故。
+// 1000 条用户卡片约几百 KB 响应，仍在可接受范围；再多就该分页而不是推荐位了。
+const recentSafetyCap = 1000
 
 // 配置缺省值（DB 读不到时的兜底，与 model.DefaultConfigSeeds 保持一致）。
 const (
-	defaultRecentMax    = 100
 	defaultRandomSize   = 12
 	defaultRandomRate   = 30  // 次/小时
 	defaultRecentRate   = 120 // 次/小时
@@ -99,20 +107,21 @@ func (s *UserService) RandomUsers(ctx context.Context, in RecommendUsersInput) (
 	return out, total, nil
 }
 
-// recentLimit 夹取最近用户条数：[1, min(配置值, 硬上限 100)]。
+// recentLimit 夹取最近用户条数：[1, min(配置值, 防灾上限)]。
 //
-// 三层夹取，任一层都不能突破 100：
+// **配置可上调也可下调**（2026-12-10 用户澄清）：默认 100，管理员改成 200 就返回 200。
+// 客户端 limit 只能要得更少，不能越过服务端配置 —— 否则前端传 9999 就能拉全表。
 //
-//	配置值 → clamp 到 [1,100] → 客户端 limit 若 >0 再取更小者
+//	cap = 配置值(默认100) → 夹到 [1, recentSafetyCap] → 客户端 limit 若 >0 取更小者
 func (s *UserService) recentLimit(requested int) int {
-	cap := defaultRecentMax
+	cap := recentDefaultMax
 	if s.d.Cfg != nil {
-		if v := s.d.Cfg.GetInt(model.ConfigKeyUserRecommendRecentMax, defaultRecentMax); v > 0 {
+		if v := s.d.Cfg.GetInt(model.ConfigKeyUserRecommendRecentMax, recentDefaultMax); v > 0 {
 			cap = v
 		}
 	}
-	if cap > recentHardCap {
-		cap = recentHardCap // ★ 配置再大也不超过硬上限
+	if cap > recentSafetyCap {
+		cap = recentSafetyCap // 防灾：配置误填超大值时兜底，不是业务上限
 	}
 	if cap < 1 {
 		cap = 1

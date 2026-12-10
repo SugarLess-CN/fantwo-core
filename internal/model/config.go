@@ -77,9 +77,9 @@ const (
 	ConfigKeyUploadWatermarkFontSize       = "upload_watermark_font_size"
 	// ---- 用户推荐（T-51，2026-12-10）：未登录可用，数量与频率后台可调 ----
 
-	// ConfigKeyUserRecommendRecentMax 「最近用户」的**硬上限**。
-	// 用户明确要求「后端限制死最多 100 个」—— 代码里有 const 兜底，
-	// 此配置只能在 [1, 硬上限] 内下调，**配再大也不会超过硬上限**。
+	// ConfigKeyUserRecommendRecentMax 「最近用户」返回条数（默认 100）。
+	// **可上调也可下调**（2026-12-10 用户澄清）；代码侧只有防灾上限 1000
+	// 兜住误填，不表达业务规则。客户端 limit 只能要得更少，不能越过此配置。
 	ConfigKeyUserRecommendRecentMax = "user_recommend_recent_max"
 	// ConfigKeyUserRecommendRandomSize 「随机用户」每次返回多少个。
 	ConfigKeyUserRecommendRandomSize = "user_recommend_random_size"
@@ -306,7 +306,7 @@ func DefaultConfigSeeds() []ConfigSeed {
 		{"upload_max_other_size", "100", "其它文件大小上限（MB）", ConfigTypeNumber, ConfigGroupUpload, true},
 		{"upload_max_file_count", "10", "单次上传文件数上限", ConfigTypeNumber, ConfigGroupUpload, true},
 		{"upload_compression_enabled", "true", "图片压缩开关", ConfigTypeBoolean, ConfigGroupUpload, false},
-		{ConfigKeyUserRecommendRecentMax, "100", "最近用户返回上限（硬上限 100，配置只能下调不能超过）", ConfigTypeNumber, ConfigGroupUser, false},
+		{ConfigKeyUserRecommendRecentMax, "100", "最近用户返回条数（默认100，可上下调整；防灾上限1000）", ConfigTypeNumber, ConfigGroupUser, false},
 		{ConfigKeyUserRecommendRandomSize, "12", "随机用户每次返回个数", ConfigTypeNumber, ConfigGroupUser, false},
 		{ConfigKeyUserRecommendRandomRate, "30", "随机用户每身份每小时刷新次数（防刷；未登录按IP，登录按用户ID）", ConfigTypeNumber, ConfigGroupUser, false},
 		{ConfigKeyUserRecommendRecentRate, "120", "最近用户每身份每小时请求次数", ConfigTypeNumber, ConfigGroupUser, false},

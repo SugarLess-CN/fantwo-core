@@ -11,15 +11,15 @@ import (
 
 // RecommendRecent GET /user/recommend/recent（NoAuth）。
 //
-//	@Summary	最近注册用户（未登录可用，最多 100）
+//	@Summary	最近注册用户（未登录可用，默认 100 条）
 //	@Description	按注册时间倒序返回可公开用户，用于「新人推荐」位。
-//	@Description	⚠️ **后端硬上限 100**：limit 传再大也只返回 100；
-//	@Description	管理员可通过 user_recommend_recent_max 在 100 以内下调，但不能上调。
+//	@Description	条数由 user_recommend_recent_max 配置（**默认 100，管理员可上下调整**）。
+//	@Description	客户端 limit 只能要得更少 —— 传超过配置值时按配置截断，不能借参数拉全表。
 //	@Description	自动排除封禁 / 注销 / 已删除用户。返回字段不含 email/phone/wallet。
 //	@Description	限流：每身份每小时 user_recommend_recent_rate 次（默认 120），超限 10006。
 //	@Tags		用户
 //	@Produce	json
-//	@Param		limit query integer false "条数（可选；超过后端上限时按上限截断）" example(20)
+//	@Param		limit query integer false "条数（可选；超过服务端配置值时按配置截断）" example(20)
 //	@Success	200	{object}	dto.ResponseBody{data=dto.UserRecommendListDto}
 //	@Failure	429	{object}	dto.ResponseBody	"请求过于频繁（10006）"
 //	@ID			UserController_recommendRecent
