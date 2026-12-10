@@ -134,3 +134,36 @@ func TestImagesOrContentImagesFallback(t *testing.T) {
 		t.Fatalf("已有 images 时不该用正文，实际 %d 项", len(got2))
 	}
 }
+
+// TestOriginPathOfThumb 锁死缩略图变体→原图候选的推导（2026-12-09）。
+//
+// 用户反馈「评论只有一张原图，其他图片呢」：正文插的是 xxx-small.jpg，
+// uploads.path 存的是原图 xxx.jpg，精确匹配查不到 → 三档全空。
+func TestOriginPathOfThumb(t *testing.T) {
+	base := "2026/12/03/c0/1d/abc660"
+	for _, suffix := range []string{"-small.jpg", "-medium.jpg", "-large.jpg", "-thumb.jpg", "-SMALL.JPG"} {
+		got := originPathOfThumb(base + suffix)
+		if len(got) == 0 {
+			t.Fatalf("%s 应识别为变体", suffix)
+		}
+		if got[0] != base+".jpg" {
+			t.Errorf("%s 首选候选应为 .jpg，实际 %s", suffix, got[0])
+		}
+		// 原图扩展名未知（缩略图统一 jpg），必须给 png/webp 等候选
+		found := false
+		for _, p := range got {
+			if p == base+".png" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s 候选里应含 .png（原图可能是 png）", suffix)
+		}
+	}
+	// 非变体路径不该触发二次查询
+	for _, p := range []string{base + ".jpg", base + ".png", base + "-original.jpg", base + "-x.jpg"} {
+		if got := originPathOfThumb(p); got != nil {
+			t.Errorf("%s 不是缩略图变体，应返回 nil，实际 %v", p, got)
+		}
+	}
+}

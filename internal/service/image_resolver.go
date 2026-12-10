@@ -81,7 +81,71 @@ func (r *ImageResolver) Batch(ctx context.Context, urls []string) map[string]dto
 		}
 		r.queryChunk(ctx, uniq[start:end], out)
 	}
+	// 缩略图变体回退（2026-12-09 用户反馈「评论只有一张原图」）。
+	//
+	// 正文里常插的是缩略图（xxx-small.jpg），而 uploads.path 存的是原图 xxx.jpg，
+	// 精确匹配查不到 → 三档全空。这里对「没查到尺寸」且是变体路径的项，
+	// 用候选原图路径再查一次；命中则把四档补上，**origin 仍保留用户插的那张**
+	// （尊重作者选择 —— 他插 small 就是想让正文显示小图）。
+	r.resolveThumbVariants(ctx, uniq, out)
 	return out
+}
+
+// resolveThumbVariants 对缩略图变体路径做二次查询，补齐 large/medium/small。
+//
+// 只处理「首轮没拿到任何尺寸」的项，避免对正常原图做多余查询。
+// 整批一次 IN 查询（候选数 = 未命中变体数 × 5 种扩展名），不逐项查。
+func (r *ImageResolver) resolveThumbVariants(ctx context.Context, uniq []string, out map[string]dto.ImageDto) {
+	if r == nil || r.db == nil {
+		return
+	}
+	// variantRel → 候选原图 rel 列表
+	cand := make(map[string][]string)
+	allCand := make([]string, 0, len(uniq))
+	for _, rel := range uniq {
+		cur := out[rel]
+		if cur.Small != "" || cur.Medium != "" || cur.Large != "" {
+			continue // 首轮已拿到尺寸，无需回退
+		}
+		paths := originPathOfThumb(rel)
+		if len(paths) == 0 {
+			continue
+		}
+		cand[rel] = paths
+		allCand = append(allCand, paths...)
+	}
+	if len(allCand) == 0 {
+		return
+	}
+	// 借 queryChunk 查候选：它把结果写进临时 map（key 是候选原图 rel）
+	tmp := make(map[string]dto.ImageDto, len(allCand))
+	for _, p := range allCand {
+		tmp[p] = dto.ImageDto{}
+	}
+	for start := 0; start < len(allCand); start += imageChunk {
+		end := start + imageChunk
+		if end > len(allCand) {
+			end = len(allCand)
+		}
+		r.queryChunk(ctx, allCand[start:end], tmp)
+	}
+	// 回填：按候选优先级取第一个命中的，只补尺寸不动 origin。
+	//
+	// ⚠️ 判命中要看**尺寸**而非 Origin：queryChunk 走 fillThumbs，
+	// 它只写 Large/Medium/Small，**从不设 Origin**（Origin 由 Batch 首轮填）。
+	// 第一版用 got.Origin == "" 判空 → 永远判不命中，回退等于没做（真机实测踩到）。
+	for rel, paths := range cand {
+		for _, p := range paths {
+			got, ok := tmp[p]
+			if !ok || (got.Small == "" && got.Medium == "" && got.Large == "") {
+				continue
+			}
+			cur := out[rel]
+			cur.Large, cur.Medium, cur.Small = got.Large, got.Medium, got.Small
+			out[rel] = cur
+			break
+		}
+	}
 }
 
 // queryChunk 单批 IN 查询并把缩略图填进已有条目（保留其 Origin）。

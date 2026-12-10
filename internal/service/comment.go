@@ -559,6 +559,13 @@ func (s *CommentService) UserComments(ctx context.Context, userID string, actor 
 	for _, c := range rows {
 		out = append(out, renderComment(c, rc))
 	}
+	// 缩略图解析（2026-12-09 F-020）：**这个出口原本漏了这一步**。
+	//
+	// 用户反馈「为什么这个评论只有一张原图，其他的图片呢」——
+	// UserComments 组装完直接 return，从没调 attachImages，于是
+	// comment.article.images 每项只有 origin，large/medium/small 全空。
+	// 同一篇文章走 GET /article/{id} 却正常（那条路径调了），对比才定位到。
+	s.attachImages(ctx, out)
 	return out, total, nil
 }
 
@@ -806,12 +813,24 @@ func (s *CommentService) attachImages(ctx context.Context, views []CommentView) 
 	urls := make([]string, 0, len(views)*2)
 	collect := func(v *CommentView) {
 		for _, im := range v.Images {
-			if im.Origin != "" {
+			if im.Origin != "" && !isExternalURLWith(s.cfg, im.Origin) {
 				urls = append(urls, im.Origin)
 			}
 		}
 		if v.Author != nil && v.Author.Avatar.Origin != "" {
 			urls = append(urls, v.Author.Avatar.Origin)
+		}
+		// 内嵌文章的 images / cover 也要解析（2026-12-09 用户反馈「只有一张原图」）。
+		//
+		// 原实现只收评论自己的 images 与作者头像，**完全没碰 article** ——
+		// 于是 comment.article.images 每项只有 origin，large/medium/small 全空，
+		// 前端按缩略图字段取图就只剩原图可用。
+		if v.Article != nil {
+			for _, im := range v.Article.Images {
+				if im.Origin != "" && !isExternalURLWith(s.cfg, im.Origin) {
+					urls = append(urls, im.Origin)
+				}
+			}
 		}
 	}
 	for i := range views {
@@ -826,12 +845,28 @@ func (s *CommentService) attachImages(ctx context.Context, views []CommentView) 
 	m := r.Batch(ctx, urls)
 	fill := func(v *CommentView) {
 		for j := range v.Images {
-			if v.Images[j].Origin != "" {
-				v.Images[j] = m[stripToRelPath(v.Images[j].Origin)]
+			if v.Images[j].Origin != "" && !isExternalURLWith(s.cfg, v.Images[j].Origin) {
+				if got, ok := m[stripToRelPath(v.Images[j].Origin)]; ok {
+					v.Images[j] = got
+				}
 			}
 		}
 		if v.Author != nil && v.Author.Avatar.Origin != "" {
 			v.Author.Avatar = m[stripToRelPath(v.Author.Avatar.Origin)]
+		}
+		// 内嵌文章图片回填；**查不到就保留原 origin**（不清零）。
+		// 正文里可能插的是缩略图变体路径（xxx-small.jpg），uploads 表存的是原图，
+		// 归一化后查不到 —— 那种情况下至少保住 origin 让前端能显示图。
+		if v.Article != nil {
+			for j := range v.Article.Images {
+				o := v.Article.Images[j].Origin
+				if o == "" || isExternalURLWith(s.cfg, o) {
+					continue
+				}
+				if got, ok := m[stripToRelPath(o)]; ok && got.Origin != "" {
+					v.Article.Images[j] = got
+				}
+			}
 		}
 	}
 	for i := range views {

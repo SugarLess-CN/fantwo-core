@@ -220,7 +220,7 @@ func (s *ArticleService) attachImages(ctx context.Context, views []ArticleView) 
 			// 外链跳过（2026-12-04）：正文提取的图可能是外站地址，
 			// 本站 uploads 表没有它的记录，且 Batch 内部会把绝对 URL 剥成
 			// 相对路径再拼本站域名 —— 外链会被错误本地化成 404。
-			if im.Origin != "" && !isExternalURL(im.Origin) {
+			if im.Origin != "" && !isExternalURLWith(s.cfg, im.Origin) {
 				urls = append(urls, im.Origin)
 			}
 		}
@@ -238,7 +238,7 @@ func (s *ArticleService) attachImages(ctx context.Context, views []ArticleView) 
 			views[i].Cover = m[stripToRelPath(views[i].Cover.Origin)]
 		}
 		for j := range views[i].Images {
-			if views[i].Images[j].Origin != "" && !isExternalURL(views[i].Images[j].Origin) {
+			if views[i].Images[j].Origin != "" && !isExternalURLWith(s.cfg, views[i].Images[j].Origin) {
 				views[i].Images[j] = m[stripToRelPath(views[i].Images[j].Origin)]
 			}
 		}

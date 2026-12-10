@@ -25,6 +25,7 @@
 | F-017 | [合集内文章列表恒 500](F-017-合集内文章列表恒500.md) | `CollectionService.buildArticleViewsFor` 手工造 `&ArticleService{repo,log}` 只赋 2 个依赖，而 `BuildViews` 访问 `s.tags`/`s.cats` 无判空 → nil receiver panic（栈顶 `CategoryRepository.FindByIDs(0x0,...)`）。改为复用装配好的 articleSvc（指针共享，thumbs/cfg 自动生效）+ BuildViews 两处判空 + actor 透传（修合集内 is_liked 恒 false）。线上实测 200，分类/封面/缩略图/访客态全部正常 | 2026-12-04 |
 | F-018 | [关注标签 500](F-018-关注标签500.md) | 软删表（tag_follows/comment_likes/article_favorites/article_dislikes）的唯一索引不含 deleted_at → 取消后再操作时软删旧行仍占唯一键 → SQLSTATE 23505 → 500，且列表显示未关注形成死循环。原仓库是硬删故无此问题。改为部分唯一索引 `WHERE deleted_at = 0` + 复活旧行避免墓碑膨胀。本地与线上各三轮循环全通 | 2026-12-04 |
 | F-019 | [浏览历史恒空](F-019-浏览历史恒空.md) | 只有 `POST /article/{id}/browse/progress` 会写 browse_histories，前端读详情不调它 → 表恒空。原仓库 findOne 里登录用户看详情即自动 recordBrowseHistory，迁移时漏了。FindOne 补 recordBrowse（不动 views 避免翻倍、判匿名、失败只记日志）；顺带把 browse_histories 纳入 F-018 的部分索引清单 + RestoreBrowse。线上看 2 次 → 历史 1 条 view_count=2 | 2026-12-04 |
+| F-020 | [我的评论内嵌文章图片只有原图](F-020-我的评论内嵌文章图片只有原图.md) | `GET /comment/user/{id}` 的 `comment.article.images` 三档缩略图恒空（前端只剩原图可用）。主因 **UserComments 组装完直接 return，漏调 attachImages**（其他 4 个出口都调了）；另修 attachImages 不处理内嵌 article、正文插缩略图变体（xxx-small.jpg）与 uploads.path 存原图不匹配（Batch 加变体回退，只补尺寸不动 origin）、isExternalURL 支持传 cfg 避免本站图误判外链。线上四张图三档全齐 | 2026-12-09 |
 
 ---
 

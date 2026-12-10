@@ -206,7 +206,15 @@ func imagesOrContentImages(cfg ConfigReader, existing []string, content string) 
 //
 // 无 cfg（单测/降级启动）时无法知道本站域名，退化为「含 :// 即视为外链」——
 // 保守选择：宁可少解析一张本站图的缩略图，也不要把外站图改写成 404。
-func isExternalURL(u string) bool {
+func isExternalURL(u string) bool { return isExternalURLWith(nil, u) }
+
+// isExternalURLWith 带 cfg 的版本（2026-12-09）。
+//
+// 为什么必须能传 cfg：comment/article 各自的 s.cfg 才是本次拼 origin 用的域名来源，
+// 而进程级 uploadURLBase 只是兜底。若两者不一致（或兜底尚未设置），
+// 只用 uploadBaseOf(nil) 会把**本站图误判成外链**并跳过缩略图解析 ——
+// 实测表现为 comment.article.images 三档全空而文章详情正常（同一批图）。
+func isExternalURLWith(cfg ConfigReader, u string) bool {
 	i := strings.Index(u, "://")
 	if i < 0 {
 		return false
@@ -217,7 +225,7 @@ func isExternalURL(u string) bool {
 	if j := strings.IndexAny(rest, "/?#"); j >= 0 {
 		host = rest[:j]
 	}
-	base := uploadBaseOf(nil) // 进程级兜底；装配期已设 uploadURLBase
+	base := uploadBaseOf(cfg) // 显式 cfg 优先，其次进程级兜底
 	if base == "" {
 		return true
 	}
@@ -229,4 +237,41 @@ func isExternalURL(u string) bool {
 		return !strings.EqualFold(host, bh)
 	}
 	return true
+}
+
+// thumbVariantRe 匹配缩略图变体文件名后缀：{base}-{thumb|small|medium|large}.jpg
+//
+// 生成规则见 infra/image.go:53 `fmt.Sprintf("%s-%s.jpg", base, spec.Name)` ——
+// **统一 .jpg 扩展名**，原图可能是 .png/.webp，所以归一时不能假设扩展名不变。
+var thumbVariantRe = regexp.MustCompile(`(?i)-(thumb|small|medium|large)\.jpg$`)
+
+// originPathOfThumb 把缩略图变体路径还原成「可能的原图路径」候选。
+//
+// # 为什么需要（2026-12-09 用户反馈「评论只有一张原图，其他图片呢」）
+//
+// 富文本编辑器插图时，用户常直接选**缩略图**（体积小的那张），于是正文里存的是
+//
+//	uploads/2026/12/03/c0/1d/c01d...660-small.jpg
+//
+// 而 uploads 表的 path 存的是**原图** `...660.jpg`，thumbnails jsonb 里才是各档变体。
+// ImageResolver.Batch 按 path 精确匹配 → 查不到 → large/medium/small 全空，
+// 前端按缩略图字段取图就只剩 origin 可用。
+//
+// 本函数给出候选原图路径（去掉 -small 后缀，扩展名未知故给多种），
+// 调用方拿这些候选再查一次；命中则用原图记录填四档。
+//
+// 返回 nil 表示这不是缩略图变体路径，无需二次查询。
+func originPathOfThumb(rel string) []string {
+	loc := thumbVariantRe.FindStringIndex(rel)
+	if loc == nil {
+		return nil
+	}
+	base := rel[:loc[0]] // 去掉 "-small.jpg"
+	// 原图扩展名未知（缩略图统一 jpg），按上传常见格式给候选。
+	// 顺序即优先级：jpg 最常见，其次 png/webp。
+	out := make([]string, 0, 5)
+	for _, ext := range []string{".jpg", ".jpeg", ".png", ".webp", ".gif"} {
+		out = append(out, base+ext)
+	}
+	return out
 }
