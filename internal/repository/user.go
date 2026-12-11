@@ -678,6 +678,11 @@ func isEmailAccount(account string) bool {
 //   - status = ACTIVE（非 BANNED / DELETED）
 //   - banned IS NULL（封禁时间戳为空）
 //   - 软删过滤由 GORM 自动加（deleted_at = 0）
+//
+// sitemapUserHardCap sitemap 单页用户数上限（F-023）。
+// 前端 sitemap.ts 固定 PAGE_SIZE=100、最多翻 10 页；这里给单页上限 500 兜住误传 limit=99999。
+const sitemapUserHardCap = 500
+
 func publicUserScope(q *gorm.DB) *gorm.DB {
 	return q.Where("status = ? AND banned IS NULL", model.UserStatusActive)
 }
@@ -715,4 +720,30 @@ func (r *UserRepo) CountPublic(db *gorm.DB) (int64, error) {
 	var n int64
 	err := publicUserScope(db.Model(&model.User{})).Count(&n).Error
 	return n, err
+}
+
+// ListPublicSitemap 公开用户的 sitemap 条目（F-023，2026-12-11）。
+//
+// 只取三列：id / created_at / updated_at —— 足够生成 /account/{id} 与 lastModified。
+//
+// 为什么不直接开放 List（管理端）：那会返回 email/phone/wallet/roles 等全量字段，
+// 把它给「构建期无 cookie 的 sitemap 脚本」用 = 向搜索引擎爬虫公开全站用户联系方式。
+//
+// 准入条件与公开推荐同源 publicUserScope（排除封禁/注销/软删）——
+// 被封禁的用户主页不该出现在 sitemap 里，否则搜索引擎会持续抓取 403 页面。
+// 上限 sitemapUserHardCap：sitemap 本身也分页（前端 PAGE_SIZE=100 × MAX_PAGES=10 = 1000），
+// 给略多的余量即可；**必须 Limit**，否则用户量上来后一次拉全表。
+func (r *UserRepo) ListPublicSitemap(db *gorm.DB, page, limit int) ([]model.User, error) {
+	if limit <= 0 || limit > sitemapUserHardCap {
+		limit = sitemapUserHardCap
+	}
+	if page < 1 {
+		page = 1
+	}
+	var list []model.User
+	err := publicUserScope(db.Model(&model.User{})).
+		Select("id", "created_at", "updated_at").
+		Order("updated_at DESC").
+		Offset((page - 1) * limit).Limit(limit).Find(&list).Error
+	return list, err
 }

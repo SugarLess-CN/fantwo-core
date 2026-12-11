@@ -81,3 +81,28 @@ func recommendBody(list []*dto.UserSearchItemDto, total int64) dto.UserRecommend
 	}
 	return dto.UserRecommendListDto{List: items, Total: total, Limit: len(items)}
 }
+
+// SitemapUsers GET /user/sitemap（NoAuth，F-023）。
+//
+//	@Summary	用户 sitemap 条目（公开，构建期用）
+//	@Description	未登录可用。只返回 id / created_at / updated_at，供前端 sitemap.ts 生成 /account/{id}。
+//	@Description	自动排除封禁 / 注销 / 已删除用户。
+//	@Description	⚠️ 不要用 GET /user 代替 —— 那是管理端全量列表（含 email/phone），需 user:manage，
+//	@Description	构建期无 cookie 必 401。本端点就是为替代它而设。
+//	@Tags		用户
+//	@Produce	json
+//	@Param		page	query	integer	false	"页码"	default(1)	example(1)
+//	@Param		limit	query	integer	false	"每页条数（上限 500）"	default(100)	example(100)
+//	@Success	200	{object}	dto.ResponseBody{data=[]dto.UserSitemapItemDto}
+//	@ID			UserController_sitemapUsers
+//	@Router		/user/sitemap [get]
+func (h *UserHandler) SitemapUsers(c *gin.Context) {
+	page := queryInt(c, "page", 1)
+	limit := queryInt(c, "limit", 100)
+	list, e := h.svc.PublicSitemapUsers(c.Request.Context(), page, limit)
+	if e != nil {
+		response.Fail(c, e)
+		return
+	}
+	response.Success(c, list)
+}

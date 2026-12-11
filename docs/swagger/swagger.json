@@ -17359,6 +17359,60 @@
                 }
             }
         },
+        "/user/sitemap": {
+            "get": {
+                "description": "未登录可用。只返回 id / created_at / updated_at，供前端 sitemap.ts 生成 /account/{id}。\n自动排除封禁 / 注销 / 已删除用户。\n⚠️ 不要用 GET /user 代替 —— 那是管理端全量列表（含 email/phone），需 user:manage，\n构建期无 cookie 必 401。本端点就是为替代它而设。",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "用户"
+                ],
+                "summary": "用户 sitemap 条目（公开，构建期用）",
+                "operationId": "UserController_sitemapUsers",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "default": 1,
+                        "example": 1,
+                        "description": "页码",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "default": 100,
+                        "example": 100,
+                        "description": "每页条数（上限 500）",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/dto.ResponseBody"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/definitions/dto.UserSitemapItemDto"
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
         "/user/wallet/balance": {
             "get": {
                 "security": [
@@ -27864,6 +27918,23 @@
                 "username": {
                     "type": "string",
                     "example": "alice"
+                }
+            }
+        },
+        "dto.UserSitemapItemDto": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "format": "date-time"
                 }
             }
         },

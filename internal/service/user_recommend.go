@@ -213,3 +213,32 @@ func (s *UserService) toSearchItems(ctx context.Context, actor Actor, users []mo
 	}
 	return out
 }
+
+// PublicSitemapUsers 供 sitemap 构建期拉取的公开用户列表（F-023，2026-12-11）。
+//
+// 背景：前端 `src/app/sitemap.ts` 原来调 `userControllerFindAll`（即 GET /user），
+// 但那是管理端全量列表（含 email/phone/wallet），已收紧为 user:manage →
+// 构建期无 cookie 必 401 → 整个 next build 挂掉。
+//
+// 本方法只返回 id / created_at / updated_at，且**排除封禁/注销/软删**：
+// 被封禁用户的主页不该进 sitemap，否则搜索引擎会持续抓取 403 页面。
+func (s *UserService) PublicSitemapUsers(ctx context.Context, page, limit int) ([]dto.UserSitemapItemDto, *errcode.Err) {
+	if e := s.d.ready(); e != nil {
+		return nil, e
+	}
+	page, limit = normPage(page, limit)
+	users, err := s.d.Users.ListPublicSitemap(s.d.DB, page, limit)
+	if err != nil {
+		return nil, errcode.ErrInternal
+	}
+	out := make([]dto.UserSitemapItemDto, 0, len(users))
+	for i := range users {
+		u := &users[i]
+		out = append(out, dto.UserSitemapItemDto{
+			ID:        u.ID,
+			CreatedAt: u.CreatedAt.Format(time.RFC3339),
+			UpdatedAt: u.UpdatedAt.Format(time.RFC3339),
+		})
+	}
+	return out, nil
+}

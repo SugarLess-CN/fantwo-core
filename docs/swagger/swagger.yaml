@@ -7335,6 +7335,18 @@ definitions:
         example: alice
         type: string
     type: object
+  dto.UserSitemapItemDto:
+    properties:
+      created_at:
+        format: date-time
+        type: string
+      id:
+        example: 9f1d2e34-5678-4abc-9def-0123456789ab
+        type: string
+      updated_at:
+        format: date-time
+        type: string
+    type: object
   dto.WalletBalanceDto:
     properties:
       balance:
@@ -17954,6 +17966,44 @@ paths:
       summary: 签到统计
       tags:
       - 用户管理
+  /user/sitemap:
+    get:
+      description: |-
+        未登录可用。只返回 id / created_at / updated_at，供前端 sitemap.ts 生成 /account/{id}。
+        自动排除封禁 / 注销 / 已删除用户。
+        ⚠️ 不要用 GET /user 代替 —— 那是管理端全量列表（含 email/phone），需 user:manage，
+        构建期无 cookie 必 401。本端点就是为替代它而设。
+      operationId: UserController_sitemapUsers
+      parameters:
+      - default: 1
+        description: 页码
+        example: 1
+        in: query
+        name: page
+        type: integer
+      - default: 100
+        description: 每页条数（上限 500）
+        example: 100
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/dto.ResponseBody'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/dto.UserSitemapItemDto'
+                  type: array
+              type: object
+      summary: 用户 sitemap 条目（公开，构建期用）
+      tags:
+      - 用户
   /user/wallet/balance:
     get:
       operationId: UserController_getWalletBalance

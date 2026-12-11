@@ -201,6 +201,10 @@ func RegisterUserRoutes(v1 *gin.RouterGroup, opt Option) {
 		// 但显式顺序能让读代码的人一眼看出 /user/recommend/* 不会被 :id 吃掉。
 		rel.GET("/user/recommend/recent", userH.RecommendRecent)
 		rel.GET("/user/recommend/random", userH.RecommendRandom)
+
+		// sitemap 专用（F-023）：替代原前端调的 GET /user（管理端，需 user:manage）。
+		// 只给 id + 时间戳，构建期无 cookie 也能拉；同样放在 /user/:id 之后。
+		rel.GET("/user/sitemap", userH.SitemapUsers)
 	}
 
 	// ---------- 用户管理（管理员） ----------

@@ -28,6 +28,7 @@
 | F-020 | [我的评论内嵌文章图片只有原图](F-020-我的评论内嵌文章图片只有原图.md) | `GET /comment/user/{id}` 的 `comment.article.images` 三档缩略图恒空（前端只剩原图可用）。主因 **UserComments 组装完直接 return，漏调 attachImages**（其他 4 个出口都调了）；另修 attachImages 不处理内嵌 article、正文插缩略图变体（xxx-small.jpg）与 uploads.path 存原图不匹配（Batch 加变体回退，只补尺寸不动 origin）、isExternalURL 支持传 cfg 避免本站图误判外链。线上四张图三档全齐 | 2026-12-09 |
 | F-021 | [转换器丢弃 @Description](F-021-转换器丢弃Description.md) | `swagger2_to_oas3` 构造 nop 时只搬 summary/operationId/tags/responses，**漏了 description** → 全站 22 个操作的说明在 openapi.json / exports / Apifox **恒为空**（swag 源里有）。`enhance_op` 的 setdefault 补的是空串救不回来。顺带补 deprecated 搬运。借本次把「水印默认满屏、不打/边角需显式设置」写进 DTO+配置键+5 个 handler，并查清 **S3 直传路径不加水印**。新增 3 条断言（32/0）含反向验证。⚠️ Apifox 侧受铁律②限制需界面删条目重导 | 2026-12-10 |
 | F-022 | [合集查询按访客而非作者](F-022-合集查询按访客而非作者.md) | **架构语义错误**：`/collection/article/{id}/info` 与 `/check/{id}` 查的是 `UserCollectionsContaining(actor.UserID)`（访客自己的合集），但**合集是作者对作品的编排**，点赞收藏才是浏览者的。后果：游客401（文章详情页因此挂）、登录非作者恒空。修：新增 AuthorCollectionsContaining（双重校验 collections.user_id + items.user_id 都=作者）+ 去匿名拦截 + 路由拆公开只读组（写操作仍鉴权）。T-47 内嵌字段一直是对的，属实现漂移；原仓库同样错，不照抄 | 2026-12-10 |
+| F-023 | [sitemap 调了需鉴权的用户列表](F-023-sitemap调了需鉴权的用户列表.md) | 前端 `sitemap.ts` 沿用原 NestJS 的 `userControllerFindAll`（原 `@NoAuth` 公开全量用户列表），Go 版已把 `GET /user` 收紧为管理端（`user:manage`，含 email/phone/wallet）→ 构建期无 cookie 401 → `Promise.all` 整体 reject，`next build` 挂掉。**不放开 `GET /user`**（那是泄漏缺陷），新增最小公开端点 `GET /user/sitemap` 只返回 id + created_at + updated_at，`data` 直接是数组以匹配前端 `response.data.data.data` 解析路径，排除封禁/注销，单页上限 500。否掉带 token 构建、捕获 401 跳过、复用推荐接口 | 2026-12-11 |
 
 ---
 

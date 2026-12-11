@@ -114007,6 +114007,351 @@
         ]
       }
     },
+    "/user/sitemap": {
+      "get": {
+        "summary": "用户 sitemap 条目（公开，构建期用）",
+        "description": "未登录可用。只返回 id / created_at / updated_at，供前端 sitemap.ts 生成 /account/{id}。\n自动排除封禁 / 注销 / 已删除用户。\n⚠️ 不要用 GET /user 代替 —— 那是管理端全量列表（含 email/phone），需 user:manage，\n构建期无 cookie 必 401。本端点就是为替代它而设。",
+        "operationId": "UserController_sitemapUsers",
+        "tags": [
+          "用户"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/dto.ResponseBody"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/dto.UserSitemapItemDto"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {}
+                  ],
+                  "message": "Success",
+                  "status_code": 0,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (10001)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Invalid request",
+                  "status_code": 10001,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (10002)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Unauthorized",
+                  "status_code": 10002,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied (10003)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Permission denied",
+                  "status_code": 10003,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found (10004)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Resource not found",
+                  "status_code": 10004,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Resource conflict (10005)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Resource conflict",
+                  "status_code": 10005,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests, please try again later (10006)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Too many requests, please try again later",
+                  "status_code": 10006,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error (10007)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Business data; omitted entirely when empty"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "English message from i18n catalog"
+                    },
+                    "status_code": {
+                      "type": "integer",
+                      "description": "Business status code; 0=success, 5-6 digits for errors"
+                    },
+                    "trace_id": {
+                      "type": "string",
+                      "description": "Trace ID (UUID) for log correlation"
+                    },
+                    "timestamp": {
+                      "type": "integer",
+                      "description": "Server timestamp in milliseconds"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Internal server error",
+                  "status_code": 10007,
+                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
+                  "timestamp": 1795540372656
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "example": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "每页条数（上限 500）",
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "example": 100
+            },
+            "example": 100
+          }
+        ],
+        "deprecated": false,
+        "security": []
+      }
+    },
     "/user/wallet/balance": {
       "get": {
         "summary": "钱包余额",
@@ -128498,6 +128843,23 @@
           "username": {
             "type": "string",
             "example": "alice"
+          }
+        }
+      },
+      "dto.UserSitemapItemDto": {
+        "type": "object",
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "example": "9f1d2e34-5678-4abc-9def-0123456789ab"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

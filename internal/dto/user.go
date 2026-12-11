@@ -883,3 +883,27 @@ type UserRecommendListDto struct {
 	// Limit 本次实际生效的条数上限（已被后端夹取，可能小于请求值）。
 	Limit int `json:"limit" example:"12"`
 }
+
+// UserSitemapItemDto 用户 sitemap 条目（F-023，2026-12-11）。
+//
+// 专供前端 `src/app/sitemap.ts` 在**构建期**（无 cookie）拉取，生成 `/account/{id}` 的 URL。
+// 刻意只有三个字段：sitemap 协议只需要 loc + lastmod，
+// 多一个字段都是把用户信息白送给搜索引擎爬虫。
+//
+// 为什么不复用 UserSearchItemDto：那个是给「推荐位」展示用的，含昵称/头像/粉丝数；
+// sitemap 用不上，也不该让爬虫顺手拿到。
+type UserSitemapItemDto struct {
+	ID        string `json:"id" example:"9f1d2e34-5678-4abc-9def-0123456789ab"`
+	CreatedAt string `json:"created_at" format:"date-time"`
+	UpdatedAt string `json:"updated_at" format:"date-time"`
+}
+
+// UserSitemapListDto 用户 sitemap 分页响应。
+//
+// ⚠️ 形状必须与前端 `collectPagedItems` 的解析路径 `response.data?.data?.data` 对齐：
+// 第一层是 axios 的包装，第二层是本项目的响应信封，第三层就是这个 `data` 字段 ——
+// 所以 **data 必须直接是数组**，不能包成 {list,total}。这套双层 data 是从原 NestJS
+// 继承来的；改形状要两边同步，否则前端静默拿到空数组（不会报错，sitemap 直接少掉用户页）。
+//
+// 前端只靠「本页是否少于 PAGE_SIZE」判断停止翻页，不读 total/meta，所以这里不需要分页元信息。
+type UserSitemapListDto = []UserSitemapItemDto

@@ -191,8 +191,9 @@ def check(doc):
     # 基线随端点增减同步：新增/删除端点时必须改这里，否则 --check 会一直报不符。
     # 260/334 → 261/335（2026-12-02 新增 GET /user/certification/types 认证身份类型列表）
     # 261/335 → 263/337（2026-12-10 T-51 新增用户推荐 recent / random 两个公开端点）
-    if s["paths"] != 263 or s["ops"] != 337:
-        bad.append(f"paths/ops 不是 263/337（实际 {s['paths']}/{s['ops']}）")
+    # 263/337 → 264/338（2026-12-11 F-023 新增 GET /user/sitemap 供 sitemap 构建期无鉴权拉取）
+    if s["paths"] != 264 or s["ops"] != 338:
+        bad.append(f"paths/ops 不是 264/338（实际 {s['paths']}/{s['ops']}）")
     return bad, s, prefixes
 
 
