@@ -101,6 +101,7 @@ var enCatalog = map[Key]string{
 	UploadMigrationDone:         "Migration finished: %d processed, %d skipped, %d failed",
 	UploadMultipartRequired:     "Please upload with multipart/form-data",
 	UploadMetadataInvalid:       "metadata must be a valid JSON array",
+	UploadWatermarkInvalid:      "watermark must be a valid JSON object",
 	UploadPresignFieldsRequired: "filename, contentType and size are required",
 
 	// ---------- article ----------

@@ -92285,7 +92285,7 @@
     "/upload/avatar": {
       "post": {
         "summary": "上传头像（固定 scene=avatar，默认豁免水印）",
-        "description": "头像在 skip_scenes 默认名单里，**不加水印** —— 这是唯一默认豁免的场景。\n其余上传场景一律按服务端配置打满屏水印。",
+        "description": "头像在 skip_scenes 默认名单里，**不加水印** —— 这是唯一默认豁免的场景。\n其余上传场景一律按服务端配置打满屏水印。\n头像**不接受水印覆盖**：scene=avatar 是硬约束，传 watermark 也会被忽略。",
         "operationId": "UploadController_uploadAvatar",
         "tags": [
           "上传管理"
@@ -93392,8 +93392,8 @@
     },
     "/upload/file": {
       "post": {
-        "summary": "上传文件（默认自动打满屏水印）",
-        "description": "⚠️ **默认行为：服务端自动叠加全屏平铺水印**，客户端无需也无法通过参数关闭。\n本接口**不接受水印参数** —— 传 watermark/enabled/type 等一律忽略，\n水印完全由服务端 config 决定（当前生效值见 GET /upload/config）。\n例外：scene=avatar 默认豁免水印（skip_scenes）；其余场景一律加水印。\n要改成「不打」或「边角单点」，需管理员 PATCH /config/group/upload\n显式设置 upload_watermark_enabled=false 或 upload_watermark_type=2 + location。\n响应 watermarked 字段标明本次是否实际加了水印。",
+        "summary": "上传文件（默认自动打满屏水印，可单次覆盖）",
+        "description": "⚠️ **默认行为：服务端按后台配置叠加水印**（当前默认为全屏平铺）。\n不传 watermark 参数 = 完全沿用后台默认；传了则**只覆盖给出的字段**，其余仍沿用默认。\n两条覆盖救不回来的硬约束：① scene=avatar 一律不加水印；\n② 后台 upload_watermark_enabled=false 时整站停打，传 enabled=true 也不会强行打开。\n当前生效的默认值见 GET /upload/config。\n响应 watermarked 字段标明本次是否实际加了水印。\nwatermark 字段（JSON 对象字符串，各字段均可省略）：\n`enabled`(bool 本次是否加印) / `type`(1 全屏平铺, 2 单点) /\n`location`(1~9 九宫格，仅 type=2 生效) / `text`(文字原文，支持 {nickname} {username} {site}) /\n`opacity`(0~1) / `font_size`(像素，0=按图宽等比)。\n示例：`{\"enabled\":false}` 不加印；`{\"type\":2,\"location\":3,\"text\":\"仅供预览\"}` 右上角单点。",
         "operationId": "UploadController_uploadFile",
         "tags": [
           "上传管理"
@@ -93439,40 +93439,11 @@
             }
           },
           "400": {
-            "description": "Invalid request (10001)",
+            "description": "watermark 字段非法（非 JSON 对象 / 未知字段 / 取值越界）",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "nullable": true,
-                      "description": "Business data; omitted entirely when empty"
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "English message from i18n catalog"
-                    },
-                    "status_code": {
-                      "type": "integer",
-                      "description": "Business status code; 0=success, 5-6 digits for errors"
-                    },
-                    "trace_id": {
-                      "type": "string",
-                      "description": "Trace ID (UUID) for log correlation"
-                    },
-                    "timestamp": {
-                      "type": "integer",
-                      "description": "Server timestamp in milliseconds"
-                    }
-                  }
-                },
-                "example": {
-                  "message": "Invalid request",
-                  "status_code": 10001,
-                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
-                  "timestamp": 1795540372656
+                  "$ref": "#/components/schemas/dto.ResponseBody"
                 }
               }
             }
@@ -93726,8 +93697,13 @@
                   },
                   "scene": {
                     "type": "string",
-                    "example": "article",
-                    "description": "场景：article/avatar/comment（avatar 默认不加水印）"
+                    "example": "image",
+                    "description": "场景：image/avatar/other（avatar 不加水印，覆盖也无效）"
+                  },
+                  "watermark": {
+                    "type": "string",
+                    "example": "{\"type\":2,\"location\":3}",
+                    "description": "单次水印覆盖，JSON 对象字符串，见上方说明"
                   }
                 },
                 "required": [

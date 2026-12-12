@@ -461,10 +461,29 @@ func clampFloat(v, lo, hi float64) float64 {
 //   - 场景为 avatar（原 skipScenes）
 //   - 全局开关关闭
 //   - 模板替换后为空
+//
+// watermarkOptions 兼容旧调用：不带请求级覆盖，等价于 ov=nil。
 func (f *Infra) watermarkOptions(up *model.Upload) (WatermarkOptions, bool) {
+	return f.watermarkOptionsWith(up, nil)
+}
+
+// watermarkOptionsWith 在后台默认值之上应用**单次上传的覆盖**（T-53）。
+//
+// 合并规则（三个优先级，从高到低）：
+//
+//	① 场景硬约束：scene=avatar 一律不打，任何覆盖都救不回来
+//	   （头像打水印会把人脸盖住；这是产品约束不是配置）
+//	② 请求级覆盖：客户端显式传了的字段生效
+//	③ 后台默认：客户端没传的字段沿用
+//	④ 全局总开关：后台把 upload_watermark_enabled 关掉 → 整站停打，
+//	   客户端传 enabled=true 也不能强行开（否则全局关闭形同虚设）
+//
+// ov 为 nil 或字段为 nil = 「客户端没说」，沿用默认。
+func (f *Infra) watermarkOptionsWith(up *model.Upload, ov *WatermarkOverride) (WatermarkOptions, bool) {
 	if up == nil {
 		return WatermarkOptions{}, false
 	}
+	// ① 场景硬约束，先于一切
 	if up.Scene == SceneAvatar {
 		return WatermarkOptions{}, false
 	}
@@ -492,6 +511,7 @@ func (f *Infra) watermarkOptions(up *model.Upload) (WatermarkOptions, bool) {
 			location = legacyPositionToLocation(old)
 		}
 	}
+	// ④ 全局总开关：后台关闭即整站停打，覆盖无法强行打开
 	if !enabled {
 		return WatermarkOptions{}, false
 	}
@@ -500,9 +520,43 @@ func (f *Infra) watermarkOptions(up *model.Upload) (WatermarkOptions, bool) {
 	if up.UserID != nil {
 		userID = *up.UserID
 	}
-	text := f.resolveWatermarkText(template, userID)
+
+	// ② 请求级覆盖
+	if ov != nil {
+		// enabled 是「本次要不要打」，只能把默认的「打」关掉，不能反过来
+		if ov.Enabled != nil && !*ov.Enabled {
+			return WatermarkOptions{}, false
+		}
+		if ov.Type != nil {
+			wmType = *ov.Type
+		}
+		if ov.Location != nil {
+			location = *ov.Location
+		}
+		if ov.Opacity != nil {
+			opacity = *ov.Opacity
+		}
+		if ov.FontSize != nil {
+			fontSize = *ov.FontSize
+		}
+	}
+
+	// 文字：客户端给了**原文**就用原文（仍支持占位符，但不做「无占位符则回退昵称」——
+	// 那条回退是给后台模板设计的；对显式传入的文字做回退会把用户填的内容悄悄换掉）。
+	// 给了空串 = 明确不要文字 → 不打水印（与后台模板替换为空同义）。
+	var text string
+	if ov != nil && ov.Text != nil {
+		text = strings.TrimSpace(f.expandWatermarkPlaceholders(*ov.Text, userID))
+	} else {
+		text = f.resolveWatermarkText(template, userID)
+	}
 	if text == "" {
 		return WatermarkOptions{}, false
+	}
+
+	// type=1（全屏）时 location 无意义，归一成 9，避免签名里出现无差别的噪声
+	if wmType == WmTypeTile {
+		location = 9
 	}
 	return WatermarkOptions{
 		Text:     text,
@@ -511,6 +565,21 @@ func (f *Infra) watermarkOptions(up *model.Upload) (WatermarkOptions, bool) {
 		Opacity:  opacity,
 		FontSize: fontSize,
 	}, true
+}
+
+// expandWatermarkPlaceholders 只替换占位符，**不做任何回退**。
+//
+// 与 resolveWatermarkText 的区别：后者在「模板无占位符 / 替换后为空」时会回退成昵称，
+// 那是为后台默认模板设计的兜底。请求级文字是用户显式填的内容，回退会悄悄改掉它。
+func (f *Infra) expandWatermarkPlaceholders(text, userID string) string {
+	nickname, username := f.lookupUserName(userID)
+	site := "PicArt"
+	if f.cfgSvc != nil {
+		site = f.cfgSvc.GetString("site_name", site)
+	}
+	text = strings.ReplaceAll(text, "{nickname}", nickname)
+	text = strings.ReplaceAll(text, "{username}", username)
+	return strings.ReplaceAll(text, "{site}", site)
 }
 
 // legacyPositionToLocation 旧 position 字符串 → 九宫格编号（仅在 location 未配置时兜底）。

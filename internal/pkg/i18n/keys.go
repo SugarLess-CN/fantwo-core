@@ -143,6 +143,7 @@ const (
 	UploadMigrationDone         Key = "upload.migration_done"
 	UploadMultipartRequired     Key = "upload.multipart_required"
 	UploadMetadataInvalid       Key = "upload.metadata_invalid"
+	UploadWatermarkInvalid      Key = "upload.watermark_invalid"
 	UploadPresignFieldsRequired Key = "upload.presign_fields_required"
 
 	// ---------- article ----------

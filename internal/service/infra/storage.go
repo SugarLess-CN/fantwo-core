@@ -122,6 +122,9 @@ type UploadRequest struct {
 	Files    []*multipart.FileHeader
 	Metadata []UploadMetaItem // 前端预计算 hash（对齐 metadata JSON 数组）
 	Scene    string           // avatar / image / other；avatar 不加水印
+	// Watermark 请求级水印覆盖（T-53）。nil 或全空 = 沿用后台默认。
+	// 仅对需要水印的场景有意义；scene=avatar 时被场景硬约束忽略。
+	Watermark *WatermarkOverride
 }
 
 // UploadMetaItem metadata 数组元素（对齐 [{hash, name}]）。
@@ -132,7 +135,17 @@ type UploadMetaItem struct {
 
 // HandleUpload 上传入口（scene 固定为 avatar 时无水印）。
 // 返回 model.Upload 列表（service 已将 jsonb 列组装为结构化字段）。
-func (f *Infra) HandleUpload(files []*multipart.FileHeader, metadata []UploadMetaItem, scene, userID string) ([]model.Upload, error) {
+// HandleUpload 上传入口。scene=avatar 时无水印（场景硬约束，覆盖也救不回来）。
+//
+// wm 为请求级水印覆盖，nil 表示沿用后台默认；详见 WatermarkOverride。
+func (f *Infra) HandleUpload(files []*multipart.FileHeader, metadata []UploadMetaItem, scene, userID string, wm ...*WatermarkOverride) ([]model.Upload, error) {
+	var ov *WatermarkOverride
+	if len(wm) > 0 {
+		ov = wm[0]
+	}
+	if e := ov.Validate(); e != nil {
+		return nil, e
+	}
 	if len(files) == 0 {
 		return nil, errcode.ErrBadRequest.WithKey(i18n.UploadNoFile)
 	}
@@ -147,7 +160,7 @@ func (f *Infra) HandleUpload(files []*multipart.FileHeader, metadata []UploadMet
 
 	uploads := make([]model.Upload, 0, len(files))
 	for i, fh := range files {
-		up, err := f.uploadOne(fh, metaAt(metadata, i), scene, userID)
+		up, err := f.uploadOne(fh, metaAt(metadata, i), scene, userID, ov)
 		if err != nil {
 			return nil, err
 		}
@@ -228,7 +241,14 @@ func (f *Infra) absolutizeUpload(up *model.Upload) {
 // 水印：原实现由 watermark.service 在压缩阶段叠加（avatar 场景跳过）。
 // Go 侧暂未落绘制（需要中文字体资源，见汇报的遗留项）；此处保留 scene 判定入口，
 // 接入时在 processImageThumbnails 前设置 up.Watermarked 并绘制即可。
-func (f *Infra) uploadOne(fh *multipart.FileHeader, meta UploadMetaItem, scene, userID string) (*model.Upload, error) {
+func (f *Infra) uploadOne(fh *multipart.FileHeader, meta UploadMetaItem, scene, userID string, ov *WatermarkOverride) (*model.Upload, error) {
+	if ov == nil {
+		ov = &WatermarkOverride{} // 统一成非 nil，下游不必到处判空
+	}
+	wmSig := ov.Signature()
+	if wmSig == "D" {
+		wmSig = "" // 「沿用默认」归一成空串：与存量记录/文件路径兼容
+	}
 	// 1) 大小限制
 	if err := f.checkSize(fh.Size, fh.Header.Get("Content-Type")); err != nil {
 		return nil, err
@@ -264,7 +284,10 @@ func (f *Infra) uploadOne(fh *multipart.FileHeader, meta UploadMetaItem, scene, 
 	//
 	// 代价是同一张图在不同场景下会存多份（占用翻倍），
 	// 这是**故意接受的**：水印图与无水印图本就是不同产物，混用是功能错误。
-	existing, err := f.findByHash(ident, scene)
+	// 去重键含水印签名：同一张图「不加印」与「右下角加印」是两个产物，不能互相复用
+	// （与上面 scene 进键的理由完全相同）。签名为 D（沿用默认）时保持与旧数据兼容 ——
+	// 旧记录 watermark_sig 为空串，所以 D 也归一成空串去查。
+	existing, err := f.findByHash(ident, scene, wmSig)
 	if err != nil {
 		return nil, err
 	}
@@ -279,8 +302,20 @@ func (f *Infra) uploadOne(fh *multipart.FileHeader, meta UploadMetaItem, scene, 
 	// 5) 存储文件
 	storage := f.cfg.Storage.Driver
 	now := time.Now()
-	// 相对键：<年>/<月>/<日>/<hash前2>/<hash次2><ext>，与上传场景无关
+	// 相对键：<年>/<月>/<日>/<hash前2>/<hash次2>[-wm<签名短哈希>]<ext>，与上传场景无关
+	//
+	// ⚠️ 水印签名必须进文件名（T-53 真机踩到的第二个坑）：
+	// 同一张图按不同水印参数上传是不同产物，但它们 hash 相同。文件名只按 hash 生成的话，
+	// 第二次上传会**覆盖第一次的物理文件** —— 库里四条记录指向同一个文件，
+	// 「不加印」的那条拿到的也是最后一次上传的水印图。
+	//
+	// 签名为空（沿用默认）时**不加后缀**，与加此逻辑之前的所有存量文件路径保持一致；
+	// 只有显式覆盖才生成带后缀的新文件。
 	rel := fmt.Sprintf("%s/%s/%s/%s", now.Format("2006/01/02"), ident[:2], ident[2:4], ident)
+	if wmSig != "" && wmSig != "D" {
+		sum := sha256.Sum256([]byte(wmSig))
+		rel += "-wm" + hex.EncodeToString(sum[:4])
+	}
 	rel += filepath.Ext(fh.Filename)
 	// 本地：直接落在 storage.local_dir 下；S3：对象键加 uploads/ 前缀（桶内目录惯例）
 	filename := rel
@@ -325,6 +360,8 @@ func (f *Infra) uploadOne(fh *multipart.FileHeader, meta UploadMetaItem, scene, 
 		UserID:                 nullableID(userID),
 		Processed:              false,
 		Watermarked:            false,
+		WatermarkSig:           wmSig,
+		WatermarkOverrideJSON:  encodeWatermarkOverride(ov),
 		AuditStatus:            model.UploadAuditPending,
 		VideoCompressionStatus: model.VideoCompressionPending,
 	}
@@ -416,7 +453,7 @@ func (f *Infra) processImageThumbnails(up *model.Upload) {
 		return // S3 图片走「下载-压缩-回传」流程，见 s3_image.go
 	}
 	compression := f.compressionEnabled()
-	wmOpt, needWatermark := f.watermarkOptions(up)
+	wmOpt, needWatermark := f.watermarkOptionsWith(up, decodeWatermarkOverride(up.WatermarkOverrideJSON))
 
 	// ① 压缩关 + 水印不要：整体跳过。
 	// processed 置 true 而非留 false —— processed 是「该图已决最终态」的补偿标记，
@@ -778,7 +815,8 @@ func (f *Infra) ConfirmS3Upload(req S3Confirm, userID string) (*model.Upload, er
 		ident = req.Key
 	}
 	scene := orDefaultStr(req.Scene, SceneImage)
-	existing, err := f.findByHash(ident, scene)
+	// S3 直传不经过服务端处理，永远无水印 → 签名固定为「不加印」，不与有水印的记录混用
+	existing, err := f.findByHash(ident, scene, "Efalse")
 	if err != nil {
 		return nil, err
 	}
@@ -1089,12 +1127,19 @@ func (f *Infra) GetUploadConfig(c *gin.Context) *dto.UploadConfigDto {
 //
 // scene 必须参与判定：水印图（image）与无水印图（avatar）是**不同产物**，
 // 只按 hash 查会让两个上传接口互相复用，头像拿到带水印的图（2026-11-28 报障）。
-func (f *Infra) findByHash(hash, scene string) (*model.Upload, error) {
+//
+// wmSig 同理（T-53）：同一张图按不同水印参数上传也是不同产物。
+// 签名 D（沿用后台默认）归一成空串，与加此列之前的老记录保持兼容。
+func (f *Infra) findByHash(hash, scene, wmSig string) (*model.Upload, error) {
 	if f.db == nil {
 		return nil, svcUnavailable()
 	}
+	if wmSig == "D" {
+		wmSig = ""
+	}
 	var up model.Upload
-	err := f.db.Where("hash = ? AND scene = ?", hash, scene).First(&up).Error
+	// 用裸列比较（不带 COALESCE）—— 与唯一索引 (hash, scene, watermark_sig) 的列一致，才能走索引。
+	err := f.db.Where("hash = ? AND scene = ? AND watermark_sig = ?", hash, scene, wmSig).First(&up).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil

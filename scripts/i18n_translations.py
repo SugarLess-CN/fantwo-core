@@ -102,6 +102,7 @@ T = {
  'Migration finished: %d processed, %d skipped, %d failed': ('迁移完成：%d 处理，%d 跳过，%d 失败', '遷移完成：%d 處理，%d 跳過，%d 失敗', '移行完了：%d 件処理、%d 件スキップ、%d 件失敗', '마이그레이션 완료: %d 처리, %d 건너뜀, %d 실패'),
  'Please upload with multipart/form-data': ('请使用 multipart/form-data 方式上传', '請使用 multipart/form-data 方式上傳', 'multipart/form-data でアップロードしてください', 'multipart/form-data로 업로드해 주세요'),
  'metadata must be a valid JSON array': ('metadata 必须是合法的 JSON 数组', 'metadata 必須是合法的 JSON 陣列', 'metadata は有効な JSON 配列である必要があります', 'metadata는 유효한 JSON 배열이어야 합니다'),
+ 'watermark must be a valid JSON object': ('watermark 必须是合法的 JSON 对象', 'watermark 必須是合法的 JSON 物件', 'watermark は有効な JSON オブジェクトである必要があります', 'watermark는 유효한 JSON 객체여야 합니다'),
  'filename, contentType and size are required': ('filename、contentType、size 为必填', 'filename、contentType、size 為必填', 'filename・contentType・size は必須です', 'filename, contentType, size은 필수입니다'),
  # ---------- article ----------
  'Article not found': ('文章不存在', '文章不存在', '記事が見つかりません', '게시글을 찾을 수 없습니다'),

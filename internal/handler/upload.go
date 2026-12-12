@@ -128,20 +128,26 @@ func (h *UploadHandler) Config(c *gin.Context) {
 
 // UploadFile POST /upload/file（multipart，任意字段名，scene 默认 image）。
 //
-//	@Summary	上传文件（默认自动打满屏水印）
-//	@Description	⚠️ **默认行为：服务端自动叠加全屏平铺水印**，客户端无需也无法通过参数关闭。
-//	@Description	本接口**不接受水印参数** —— 传 watermark/enabled/type 等一律忽略，
-//	@Description	水印完全由服务端 config 决定（当前生效值见 GET /upload/config）。
-//	@Description	例外：scene=avatar 默认豁免水印（skip_scenes）；其余场景一律加水印。
-//	@Description	要改成「不打」或「边角单点」，需管理员 PATCH /config/group/upload
-//	@Description	显式设置 upload_watermark_enabled=false 或 upload_watermark_type=2 + location。
+//	@Summary	上传文件（默认自动打满屏水印，可单次覆盖）
+//	@Description	⚠️ **默认行为：服务端按后台配置叠加水印**（当前默认为全屏平铺）。
+//	@Description	不传 watermark 参数 = 完全沿用后台默认；传了则**只覆盖给出的字段**，其余仍沿用默认。
+//	@Description	两条覆盖救不回来的硬约束：① scene=avatar 一律不加水印；
+//	@Description	② 后台 upload_watermark_enabled=false 时整站停打，传 enabled=true 也不会强行打开。
+//	@Description	当前生效的默认值见 GET /upload/config。
 //	@Description	响应 watermarked 字段标明本次是否实际加了水印。
 //	@Tags		上传
 //	@Accept		multipart/form-data
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		file formData file true "文件本体"
-//	@Param		scene formData string false "场景：article/avatar/comment（avatar 默认不加水印）" example(article)
+//	@Param		scene formData string false "场景：image/avatar/other（avatar 不加水印，覆盖也无效）" example(image)
+//	@Description	watermark 字段（JSON 对象字符串，各字段均可省略）：
+//	@Description	`enabled`(bool 本次是否加印) / `type`(1 全屏平铺, 2 单点) /
+//	@Description	`location`(1~9 九宫格，仅 type=2 生效) / `text`(文字原文，支持 {nickname} {username} {site}) /
+//	@Description	`opacity`(0~1) / `font_size`(像素，0=按图宽等比)。
+//	@Description	示例：`{"enabled":false}` 不加印；`{"type":2,"location":3,"text":"仅供预览"}` 右上角单点。
+//	@Param		watermark formData string false "单次水印覆盖，JSON 对象字符串，见上方说明" example({"type":2,"location":3})
+//	@Failure	400	{object}	dto.ResponseBody	"watermark 字段非法（非 JSON 对象 / 未知字段 / 取值越界）"
 //	@Success	200	{object}	dto.ResponseBody{data=[]dto.UploadDto}
 //	@ID			UploadController_uploadFile
 //	@Router		/upload/file [post]
@@ -156,6 +162,7 @@ func (h *UploadHandler) UploadFile(c *gin.Context) { h.upload(c, "") }
 //	@Accept		multipart/form-data
 //	@Produce	json
 //	@Security	BearerAuth
+//	@Description	头像**不接受水印覆盖**：scene=avatar 是硬约束，传 watermark 也会被忽略。
 //	@Param		file formData file true "头像文件本体"
 //	@Success	200	{object}	dto.ResponseBody{data=[]dto.UploadDto}
 //	@ID			UploadController_uploadAvatar
@@ -199,7 +206,20 @@ func (h *UploadHandler) upload(c *gin.Context, forcedScene string) {
 		scene = infra.SceneImage
 	}
 
-	uploads, err := h.svc.HandleUpload(files, metadata, scene, infraCurrentUserID(c))
+	// 请求级水印覆盖（T-53）。forcedScene 非空 = /upload/avatar，水印参数没有意义，不解析
+	//（传了也不报错：对头像传 watermark 不是「非法请求」，只是无效）。
+	var ov *infra.WatermarkOverride
+	if forcedScene == "" {
+		if raw := strings.TrimSpace(infraFirstValue(form.Value["watermark"])); raw != "" {
+			ov, err = infraParseWatermarkOverride(raw)
+			if err != nil {
+				response.Fail(c, infraErrOrNil(err))
+				return
+			}
+		}
+	}
+
+	uploads, err := h.svc.HandleUpload(files, metadata, scene, infraCurrentUserID(c), ov)
 	if err != nil {
 		response.Fail(c, infraErrOrNil(err))
 		return
@@ -539,3 +559,26 @@ func infraHasPermission(c *gin.Context, perm string) bool {
 // 让 dto 包成为本文件的真实 import：swag 按「注释所在文件的 import」解析跨包类型，
 // 本文件的注解写了 dto.Xxx，这里必须引用一次（不参与运行逻辑）。
 var _ = dto.ResponseBody{}
+
+// infraParseWatermarkOverride 解析表单字段 watermark（JSON 对象字符串）为请求级覆盖。
+//
+// 只接受对象；每个字段只看**是否出现**，出现即生效（含 false / 0 / 空串）——
+// 所以全部用指针解码，不能让 json 把「没出现」和「零值」混为一谈。
+// 非法 JSON、非对象、取值越界都返回 400，不静默纠正：客户端传错多半是 bug，
+// 悄悄当默认值会让前端以为生效了。
+func infraParseWatermarkOverride(raw string) (*infra.WatermarkOverride, error) {
+	var ov infra.WatermarkOverride
+	dec := json.NewDecoder(strings.NewReader(raw))
+	// 不允许未知字段：拼写错误（如 "loaction"）应当场暴露，而不是被忽略后「看起来生效了」
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&ov); err != nil {
+		return nil, errcode.ErrBadRequest.WithKey(infraWatermarkInvalidKey)
+	}
+	if err := ov.Validate(); err != nil {
+		return nil, err
+	}
+	return &ov, nil
+}
+
+// infraWatermarkInvalidKey watermark 表单字段无法解析时的 message key。
+const infraWatermarkInvalidKey = i18n.UploadWatermarkInvalid

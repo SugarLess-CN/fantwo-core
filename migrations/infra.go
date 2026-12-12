@@ -26,6 +26,10 @@ func MigrateInfra(db *gorm.DB) error {
 	if err := db.AutoMigrate(InfraModels()...); err != nil {
 		return err
 	}
+	// 先归一签名再建唯一索引：若老数据里有 NULL 与 '' 并存，先归一才能让索引口径统一。
+	if err := fixUploadWatermarkSigBackfill(db); err != nil {
+		return err
+	}
 	if err := fixUploadHashIndex(db); err != nil {
 		return err
 	}
@@ -86,12 +90,42 @@ func fixUploadHashIndex(db *gorm.DB) error {
 		return err
 	}
 
-	// ② 建复合唯一索引（gorm 的 tag 已声明，这里兜底确保老库也有）
+	// ② 唯一索引升级为三列 (hash, scene, watermark_sig)（T-53，2026-12-11）。
 	//
-	// 注意：若老库里已存在「同 hash 同 scene」的重复行，这条会失败 ——
-	// 那种情况说明历史上已经出过 bug，需要人工合并而不是静默跳过。
+	// 改前是 (hash, scene)。T-53 让同一张图可按不同水印参数上传 —— 它们是不同产物，
+	// 两列索引会把第二次上传直接撞成 500 duplicate key。
+	//
+	// 老记录 watermark_sig 由 AutoMigrate 补成默认值 ''（= 沿用后台默认），
+	// 与代码里「签名 D 归一成空串」一致，所以老数据无需回填。
+	//
+	// 先 DROP 再 CREATE 而非 IF NOT EXISTS：名字换了（旧 idx_upload_hash_scene），
+	// 旧索引若不删会继续以两列口径拦截。顺序不能反 —— 先建新再删旧也可以，
+	// 但新索引创建失败时旧索引仍在，更安全；这里选择先删后建，因为
+	// 中间窗口内 photo 上传并发撞重复的概率极低且失败可重试，而「忘了删旧索引」是静默的。
+	if err := db.Exec(`DROP INDEX IF EXISTS idx_upload_hash_scene`).Error; err != nil {
+		return err
+	}
+	// 注意：若已存在「同 hash 同 scene 同 sig」的重复行，这条会失败 ——
+	// 那说明历史上出过 bug，需要人工合并而不是静默跳过。
+	//
+	// 索引用**裸列** watermark_sig，不带 COALESCE：查询条件也用裸列，两边一致才能走索引。
+	// 列是 NOT NULL DEFAULT ''，AutoMigrate 给老行补的就是默认值 ''；
+	// 下面 fixUploadWatermarkSigBackfill 再兜一次 NULL（防个别库把加列补成了 NULL）。
+	// 三列与模型 tag 的 uniqueIndex:idx_upload_hash_scene_sig 同名，AutoMigrate 会识别为已存在。
 	return db.Exec(`
-		CREATE UNIQUE INDEX IF NOT EXISTS idx_upload_hash_scene
-		ON uploads (hash, scene)
+		CREATE UNIQUE INDEX IF NOT EXISTS idx_upload_hash_scene_sig
+		ON uploads (hash, scene, watermark_sig)
 	`).Error
+}
+
+// fixUploadWatermarkSigBackfill 把 watermark_sig 里的 'D' 归一成 ”（T-53）。
+//
+// 代码约定「沿用默认」的签名是空串（与加列之前的老记录兼容），
+// 但若有过任何中间版本写入了字面 'D'，这里统一纠正，避免去重查不到。
+// 幂等：没有 'D' 时 UPDATE 0 行。
+// 兼容两类脏值：字面 'D'（中间版本写入的「沿用默认」）与 NULL（加列时未带默认值）。
+// 两者都归一成 ”，与代码里 Signature()=="D" → 查询键 "" 的约定一致。
+// 必须在唯一索引之前或之后跑都行（归一只会减少重复，不会制造重复），但必须在服务开始写入前跑完。
+func fixUploadWatermarkSigBackfill(db *gorm.DB) error {
+	return db.Exec(`UPDATE uploads SET watermark_sig = '' WHERE watermark_sig IS NULL OR watermark_sig = 'D'`).Error
 }
