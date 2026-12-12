@@ -71,7 +71,7 @@ type Upload struct {
 	// 内容完全相同但产物不同，必须各存一行。单列唯一会让第二次插入直接 500
 	// （duplicate key value violates unique constraint）。
 	// 唯一性由 (hash, scene) 复合索引表达，见下方 TableName 之后的注释。
-	Hash         string `gorm:"column:hash;type:varchar(128);not null;uniqueIndex:idx_upload_hash_scene_sig,priority:1" json:"hash"`
+	Hash         string `gorm:"column:hash;type:varchar(128);not null;uniqueIndex:idx_upload_hash_scene_sig,priority:1;where:deleted_at = 0" json:"hash"`
 	OriginalName string `gorm:"column:original_name;type:varchar(255);not null" json:"original_name"`
 	Storage      string `gorm:"column:storage;type:varchar(16);not null;default:local" json:"storage"`
 	Filename     string `gorm:"column:filename;type:varchar(255);not null" json:"filename"`
@@ -97,7 +97,7 @@ type Upload struct {
 	WatermarkOverrideJSON *string `gorm:"column:watermark_override;type:jsonb" json:"-"`
 	// WatermarkSig 覆盖参数的签名，参与去重键（见 WatermarkOverride.Signature）。
 	// 普通列而非表达式索引：去重是高频路径，每次上传都算 JSON 哈希不划算。
-	WatermarkSig string `gorm:"column:watermark_sig;type:varchar(64);not null;default:'';uniqueIndex:idx_upload_hash_scene_sig,priority:3" json:"-"`
+	WatermarkSig string `gorm:"column:watermark_sig;type:varchar(64);not null;default:'';uniqueIndex:idx_upload_hash_scene_sig,priority:3;where:deleted_at = 0" json:"-"`
 
 	VideoCompressionStatus string `gorm:"column:video_compression_status;type:varchar(16);not null;default:pending;index:idx_upload_video_status" json:"video_compression_status"`
 	VideoJobJSON           string `gorm:"column:video_compression_job;type:jsonb" json:"-"`
@@ -107,7 +107,7 @@ type Upload struct {
 	//
 	// 与 Hash 组成**复合唯一索引** idx_upload_hash_scene：
 	// 同一份内容在每个场景下只存一行，跨场景互不影响。
-	Scene string `gorm:"column:scene;type:varchar(16);not null;default:image;index:idx_upload_scene;uniqueIndex:idx_upload_hash_scene_sig,priority:2" json:"scene"`
+	Scene string `gorm:"column:scene;type:varchar(16);not null;default:image;index:idx_upload_scene;uniqueIndex:idx_upload_hash_scene_sig,priority:2;where:deleted_at = 0" json:"scene"`
 	// UserID 上传者（游客上传为 NULL）；水印取昵称、管理端按人筛选都用它
 	UserID *string `gorm:"column:user_id;type:varchar(36);index:idx_upload_user" json:"user_id"`
 

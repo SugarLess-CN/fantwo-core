@@ -2,8 +2,8 @@
 //
 // 端点与权限（原 upload.controller.ts 的 @Permissions）：
 //
-//	GET    /upload                     upload:list      文件列表（分页）
-//	GET    /upload/info/:id            —（NoAuth）      文件信息
+//	GET    /upload                     登录（本人或 upload:delete）  文件列表（分页）
+//	GET    /upload/info/:id            登录（本人或 upload:delete）  文件信息（T-54 收紧）
 //	GET    /upload/config              —（NoAuth）      上传配置（前端预压缩用）
 //	POST   /upload/file                upload:create    上传文件（multipart）
 //	POST   /upload/avatar              upload:create    上传头像（固定 scene=avatar，无水印）
@@ -12,12 +12,11 @@
 //	GET    /upload/migration/stats     upload:manage    压缩处理统计
 //	POST   /upload/migration/process   upload:manage    批量处理未压缩图片
 //	POST   /upload/migration/metadata  upload:manage    补充缺失元数据
-//	DELETE /upload/:id                 upload:manage    删除文件（引用计数 -1）
+//	DELETE /upload/:id                 登录（本人或 upload:delete）  删除文件与记录（T-54 放开给本人）
 package handler
 
 import (
 	"encoding/json"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -43,7 +42,12 @@ func NewUploadHandler(svc *infra.Infra) *UploadHandler { return &UploadHandler{s
 
 // List GET /upload（对齐 findAll：page/limit/sortBy/sortOrder）。
 //
-//	@Summary	上传记录列表
+//	@Summary	上传记录列表（默认只看自己的，管理员看全站）
+//	@Description	**权限**：普通登录用户只返回**自己上传的**记录，用于「我的上传 / 图片管理」页面；
+//	@Description	拥有 upload:delete（管理员）可分页浏览全站记录。
+//	@Description	用于「我的上传 / 图片管理」页面。支持按 scene、处理状态筛选（见下）。
+//	@Description	返回的每条记录对应一个物理文件，`watermarked` 标明是否带水印，
+//	@Description	`thumbnails` / `original` 为缩略图与原图信息。
 //	@Tags		上传
 //	@Produce	json
 //	@Security	BearerAuth
@@ -51,6 +55,10 @@ func NewUploadHandler(svc *infra.Infra) *UploadHandler { return &UploadHandler{s
 //	@Param		limit query int false "每页条数" example(10)
 //	@Param		sort_by query string false "排序字段" Enums(created_at, updated_at, size, original_name)
 //	@Param		sort_order query string false "排序方向" Enums(asc, desc)
+//	@Param		scene query string false "按场景筛选" Enums(image, avatar, other) example(image)
+//	@Param		watermarked query boolean false "按是否带水印筛选" example(false)
+//	@Param		processed query boolean false "按是否已处理筛选" example(true)
+//	@Param		keyword query string false "按原始文件名模糊搜索" example(封面)
 //	@Success	200	{object}	dto.ResponsePageBody{data=dto.PageBody{list=[]dto.UploadDto}}
 //	@ID			UploadController_findAll
 //	@Router		/upload [get]
@@ -67,14 +75,39 @@ func (h *UploadHandler) List(c *gin.Context) {
 	// 权限降级：有 upload:list 看全站（原实现语义）；否则只返回自己的上传，
 	// 避免普通登录用户被 403 挡住「我的上传」这类前端场景，同时不泄露他人文件。
 	onlyUserID := ""
-	if !infraHasPermission(c, "upload:list") {
+	if !infraHasPermission(c, "upload:delete") {
 		onlyUserID = infraCurrentUserID(c)
 		if onlyUserID == "" {
 			response.Fail(c, errcode.ErrForbidden)
 			return
 		}
 	}
-	list, total, err := h.svc.ListUpload(page, limit, c.Query("sort_by"), c.Query("sort_order"), onlyUserID)
+	fl := infra.ListUploadFilter{
+		Page:       page,
+		Limit:      limit,
+		SortBy:     c.Query("sort_by"),
+		SortOrder:  c.Query("sort_order"),
+		OnlyUserID: onlyUserID,
+		Scene:      c.Query("scene"),
+		Keyword:    c.Query("keyword"),
+	}
+	// 可选布尔：只有显式传了才筛选。strconv.ParseBool 对 "0/1/t/f/true/false" 都认，
+	// 非法值当没传（不报错）—— 筛选条件宽松处理，与「写操作的参数必须精确」区分开。
+	if raw, ok := c.GetQuery("watermarked"); ok {
+		if v, err := strconv.ParseBool(raw); err == nil {
+			fl.Watermarked = &v
+		}
+	}
+	if raw, ok := c.GetQuery("processed"); ok {
+		if v, err := strconv.ParseBool(raw); err == nil {
+			fl.Processed = &v
+		}
+	}
+	if fl.Scene != "" && fl.Scene != infra.SceneImage && fl.Scene != infra.SceneAvatar && fl.Scene != infra.SceneOther {
+		response.Fail(c, errcode.ErrBadRequest.WithKeyf(i18n.UploadSceneInvalid, "image/avatar/other"))
+		return
+	}
+	list, total, err := h.svc.ListUploadFiltered(fl)
 	if err != nil {
 		response.Fail(c, infraErrOrNil(err))
 		return
@@ -86,24 +119,44 @@ func (h *UploadHandler) List(c *gin.Context) {
 	response.SuccessPage(c, out, total, page, limit)
 }
 
-// Info GET /upload/info/:id（NoAuth；不存在返回 data:null，对齐原实现 findOne 返回 null）。
+// Info GET /upload/info/:id（T-54 收紧：仅本人或管理员可看）。
 //
-//	@Summary	上传记录详情
+// 改前是 NoAuth —— 任何人凭 ID 就能读到任意上传记录（本地存储路径、审核结论、
+// 上传者 ID）。记录 ID 是 UUID 不易枚举，但「难猜」不是访问控制，
+// 一旦 ID 经日志/截图/接口泄露就是越权读取。
+//
+// 不存在返回 404。改前「不存在返回 data:null」是为对齐原实现的 findOne，
+// 但那让客户端无法区分「没权限」「不存在」「已删除」——统一成 404 更有用。
+//
+//	@Summary	上传记录详情（只能看自己的，管理员可看任意）
+//	@Description	默认只能查看**自己上传的**记录；拥有 upload:delete 权限（管理员）可查看任意记录。
+//	@Description	别人（或游客上传）的记录返回 404，与「不存在」同响应，不暴露记录是否存在。
 //	@Tags		上传
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		id path string true "上传记录 ID" example(9f1d2e34-5678-4abc-9def-0123456789ab)
 //	@Success	200	{object}	dto.ResponseBody{data=dto.UploadDto}
+//	@Failure	404	{object}	dto.ResponseBody	"记录不存在，或不是自己的上传记录"
 //	@ID			UploadController_getFileInfo
 //	@Router		/upload/info/{id} [get]
 func (h *UploadHandler) Info(c *gin.Context) {
 	up, err := h.svc.GetFileInfo(c.Param("id"))
 	if err != nil {
-		if e, ok := err.(*errcode.Err); ok && e.HTTP == http.StatusNotFound {
-			response.Success(c, nil) // 原实现 return null 而非 404
+		response.Fail(c, infraErrOrNil(err))
+		return
+	}
+	// 管理员（upload:delete）可看任意记录；其余只能看自己上传的。与列表、删除同口径。
+	// 无权查看时返回 404 而非 403：不向非所有者暴露「这条记录存在」这一事实。
+	actor := ""
+	if !infraHasPermission(c, "upload:delete") {
+		actor = infraCurrentUserID(c)
+		if actor == "" {
+			response.Fail(c, errcode.ErrForbidden)
 			return
 		}
-		response.Fail(c, infraErrOrNil(err))
+	}
+	if !infra.CanViewUpload(up, actor) {
+		response.Fail(c, errcode.ErrNotFound)
 		return
 	}
 	response.Success(c, infraFormatUpload(*up))
@@ -371,18 +424,37 @@ func (h *UploadHandler) MigrationMetadata(c *gin.Context) {
 	response.Success(c, res)
 }
 
-// Remove DELETE /upload/:id（引用计数 -1，归零删盘删记录）。
+// Remove DELETE /upload/:id —— 删除图片与上传记录（T-54，2026-12-12 放开给上传者本人）。
 //
-//	@Summary	删除上传记录
+// 一条上传记录 = 一个物理文件，「删图片」和「删上传记录」是同一个操作。
+//
+//	@Summary	删除上传记录（只能删自己的，管理员可删任意）
+//	@Description	**权限**：默认只能删除**自己上传的**记录；拥有 upload:delete 权限（管理员）可删除任意记录。
+//	@Description	删除别人的记录返回 403。游客上传的记录（无上传者）只有管理员能删。
+//	@Description	**语义**：其它内容（文章正文、头像、表情包）引用同一文件时引用计数会累加。
+//	@Description	本次删除使引用计数 -1；计数归零时物理文件与记录一并清除，
+//	@Description	仍有内容在引用时只减计数，那些内容里的图片照常显示。
+//	@Description	删除自己的记录不需要删除对应的内容——但正文里若仍引用该图片且计数归零，图片会失效。
 //	@Tags		上传
 //	@Produce	json
 //	@Security	BearerAuth
 //	@Param		id path string true "上传记录 ID" example(9f1d2e34-5678-4abc-9def-0123456789ab)
 //	@Success	200	{object}	dto.ResponseBody{data=dto.DeletedDto}
+//	@Failure	403	{object}	dto.ResponseBody	"不是自己的上传记录，且无 upload:delete 权限"
+//	@Failure	404	{object}	dto.ResponseBody	"记录不存在或已删除"
 //	@ID			UploadController_remove
 //	@Router		/upload/{id} [delete]
 func (h *UploadHandler) Remove(c *gin.Context) {
-	if err := h.svc.RemoveUpload(c.Param("id")); err != nil {
+	// 有 upload:delete（管理员）→ 不校验归属；否则只允许删自己上传的。
+	// 归属校验在 service 的事务内做（锁行后比对），这里只决定「要不要校验」。
+	actor := infraCurrentUserID(c)
+	if infraHasPermission(c, "upload:delete") {
+		actor = ""
+	} else if actor == "" {
+		response.Fail(c, errcode.ErrForbidden)
+		return
+	}
+	if err := h.svc.RemoveUploadBy(c.Param("id"), actor); err != nil {
 		response.Fail(c, infraErrOrNil(err))
 		return
 	}

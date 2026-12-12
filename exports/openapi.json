@@ -91896,8 +91896,8 @@
     },
     "/upload": {
       "get": {
-        "summary": "上传记录列表",
-        "description": "",
+        "summary": "上传记录列表（默认只看自己的，管理员看全站）",
+        "description": "**权限**：普通登录用户只返回**自己上传的**记录，用于「我的上传 / 图片管理」页面；\n拥有 upload:delete（管理员）可分页浏览全站记录。\n用于「我的上传 / 图片管理」页面。支持按 scene、处理状态筛选（见下）。\n返回的每条记录对应一个物理文件，`watermarked` 标明是否带水印，\n`thumbnails` / `original` 为缩略图与原图信息。",
         "operationId": "UploadController_findAll",
         "tags": [
           "上传管理"
@@ -92272,6 +92272,51 @@
                 "desc"
               ]
             }
+          },
+          {
+            "name": "scene",
+            "in": "query",
+            "description": "按场景筛选",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "image",
+                "avatar",
+                "other"
+              ],
+              "example": "image"
+            },
+            "example": "image"
+          },
+          {
+            "name": "watermarked",
+            "in": "query",
+            "description": "按是否带水印筛选",
+            "schema": {
+              "type": "boolean",
+              "example": false
+            },
+            "example": false
+          },
+          {
+            "name": "processed",
+            "in": "query",
+            "description": "按是否已处理筛选",
+            "schema": {
+              "type": "boolean",
+              "example": true
+            },
+            "example": true
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "按原始文件名模糊搜索",
+            "schema": {
+              "type": "string",
+              "example": "封面"
+            },
+            "example": "封面"
           }
         ],
         "deprecated": false,
@@ -93724,8 +93769,8 @@
     },
     "/upload/info/{id}": {
       "get": {
-        "summary": "上传记录详情",
-        "description": "",
+        "summary": "上传记录详情（只能看自己的，管理员可看任意）",
+        "description": "默认只能查看**自己上传的**记录；拥有 upload:delete 权限（管理员）可查看任意记录。\n别人（或游客上传）的记录返回 404，与「不存在」同响应，不暴露记录是否存在。",
         "operationId": "UploadController_getFileInfo",
         "tags": [
           "上传管理"
@@ -93761,6 +93806,16 @@
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
                   "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在，或不是自己的上传记录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dto.ResponseBody"
                 }
               }
             }
@@ -93876,45 +93931,6 @@
                 "example": {
                   "message": "Permission denied",
                   "status_code": 10003,
-                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
-                  "timestamp": 1795540372656
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found (10004)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "nullable": true,
-                      "description": "Business data; omitted entirely when empty"
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "English message from i18n catalog"
-                    },
-                    "status_code": {
-                      "type": "integer",
-                      "description": "Business status code; 0=success, 5-6 digits for errors"
-                    },
-                    "trace_id": {
-                      "type": "string",
-                      "description": "Trace ID (UUID) for log correlation"
-                    },
-                    "timestamp": {
-                      "type": "integer",
-                      "description": "Server timestamp in milliseconds"
-                    }
-                  }
-                },
-                "example": {
-                  "message": "Resource not found",
-                  "status_code": 10004,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
                   "timestamp": 1795540372656
                 }
@@ -95420,8 +95436,8 @@
     },
     "/upload/{id}": {
       "delete": {
-        "summary": "删除上传记录",
-        "description": "",
+        "summary": "删除上传记录（只能删自己的，管理员可删任意）",
+        "description": "**权限**：默认只能删除**自己上传的**记录；拥有 upload:delete 权限（管理员）可删除任意记录。\n删除别人的记录返回 403。游客上传的记录（无上传者）只有管理员能删。\n**语义**：其它内容（文章正文、头像、表情包）引用同一文件时引用计数会累加。\n本次删除使引用计数 -1；计数归零时物理文件与记录一并清除，\n仍有内容在引用时只减计数，那些内容里的图片照常显示。\n删除自己的记录不需要删除对应的内容——但正文里若仍引用该图片且计数归零，图片会失效。",
         "operationId": "UploadController_remove",
         "tags": [
           "上传管理"
@@ -95455,6 +95471,26 @@
                   "status_code": 0,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
                   "timestamp": 1795540372656
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "不是自己的上传记录，且无 upload:delete 权限",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dto.ResponseBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "记录不存在或已删除",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/dto.ResponseBody"
                 }
               }
             }
@@ -95531,84 +95567,6 @@
                 "example": {
                   "message": "Unauthorized",
                   "status_code": 10002,
-                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
-                  "timestamp": 1795540372656
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Permission denied (10003)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "nullable": true,
-                      "description": "Business data; omitted entirely when empty"
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "English message from i18n catalog"
-                    },
-                    "status_code": {
-                      "type": "integer",
-                      "description": "Business status code; 0=success, 5-6 digits for errors"
-                    },
-                    "trace_id": {
-                      "type": "string",
-                      "description": "Trace ID (UUID) for log correlation"
-                    },
-                    "timestamp": {
-                      "type": "integer",
-                      "description": "Server timestamp in milliseconds"
-                    }
-                  }
-                },
-                "example": {
-                  "message": "Permission denied",
-                  "status_code": 10003,
-                  "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
-                  "timestamp": 1795540372656
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource not found (10004)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "object",
-                      "nullable": true,
-                      "description": "Business data; omitted entirely when empty"
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "English message from i18n catalog"
-                    },
-                    "status_code": {
-                      "type": "integer",
-                      "description": "Business status code; 0=success, 5-6 digits for errors"
-                    },
-                    "trace_id": {
-                      "type": "string",
-                      "description": "Trace ID (UUID) for log correlation"
-                    },
-                    "timestamp": {
-                      "type": "integer",
-                      "description": "Server timestamp in milliseconds"
-                    }
-                  }
-                },
-                "example": {
-                  "message": "Resource not found",
-                  "status_code": 10004,
                   "trace_id": "8fa6e149-1128-4541-b876-70d57b809851",
                   "timestamp": 1795540372656
                 }

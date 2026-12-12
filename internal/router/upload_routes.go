@@ -70,10 +70,12 @@ func RegisterUploadRoutes(v1 *gin.RouterGroup, opt Option) {
 
 	// 公开端点（对齐原 @NoAuth）
 	g.GET("/config", h.Config)
-	g.GET("/info/:id", h.Info)
 
 	// 需登录 + 权限点
-	// 列表：仅要求登录；有 upload:list 者看全站，其余只看自己（handler 内降级）
+	// 详情（T-54 收紧）：改前是 NoAuth，任何人凭 ID 可读任意记录。
+	// 现在仅要求登录；有 upload:delete 者可看任意记录，其余只能看自己的（handler 内判断，无权返回 404）。
+	g.GET("/info/:id", append(infraChain(opt), h.Info)...)
+	// 列表：仅要求登录；有 upload:delete 者看全站，其余只看自己（handler 内降级）
 	g.GET("", append(infraChain(opt), h.List)...)
 	g.POST("/file", append(infraChain(opt, "upload:create"), h.UploadFile)...)
 	g.POST("/avatar", append(infraChain(opt, "upload:create"), h.UploadAvatar)...)
@@ -84,7 +86,9 @@ func RegisterUploadRoutes(v1 *gin.RouterGroup, opt Option) {
 	g.GET("/migration/stats", append(infraChain(opt, "upload:delete"), h.MigrationStats)...)
 	g.POST("/migration/process", append(infraChain(opt, "upload:delete"), h.MigrationProcess)...)
 	g.POST("/migration/metadata", append(infraChain(opt, "upload:delete"), h.MigrationMetadata)...)
-	g.DELETE("/:id", append(infraChain(opt, "upload:delete"), h.Remove)...)
+	// 删除（T-54）：改前只允许 upload:delete（管理员），普通用户连自己的都删不了。
+	// 现在仅需登录；有 upload:delete 者可删任意记录，其余只能删自己上传的（service 内锁行校验，403）。
+	g.DELETE("/:id", append(infraChain(opt), h.Remove)...)
 }
 
 // RegisterPublicUploads 在**根路径**挂载 /uploads/** 静态文件服务。

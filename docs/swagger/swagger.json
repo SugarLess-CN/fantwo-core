@@ -14173,13 +14173,14 @@
                         "BearerAuth": []
                     }
                 ],
+                "description": "**权限**：普通登录用户只返回**自己上传的**记录，用于「我的上传 / 图片管理」页面；\n拥有 upload:delete（管理员）可分页浏览全站记录。\n用于「我的上传 / 图片管理」页面。支持按 scene、处理状态筛选（见下）。\n返回的每条记录对应一个物理文件，`watermarked` 标明是否带水印，\n`thumbnails` / `original` 为缩略图与原图信息。",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "上传"
                 ],
-                "summary": "上传记录列表",
+                "summary": "上传记录列表（默认只看自己的，管理员看全站）",
                 "operationId": "UploadController_findAll",
                 "parameters": [
                     {
@@ -14216,6 +14217,39 @@
                         "type": "string",
                         "description": "排序方向",
                         "name": "sort_order",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "image",
+                            "avatar",
+                            "other"
+                        ],
+                        "type": "string",
+                        "example": "image",
+                        "description": "按场景筛选",
+                        "name": "scene",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "example": false,
+                        "description": "按是否带水印筛选",
+                        "name": "watermarked",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "example": true,
+                        "description": "按是否已处理筛选",
+                        "name": "processed",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "封面",
+                        "description": "按原始文件名模糊搜索",
+                        "name": "keyword",
                         "in": "query"
                     }
                 ],
@@ -14474,13 +14508,14 @@
                         "BearerAuth": []
                     }
                 ],
+                "description": "默认只能查看**自己上传的**记录；拥有 upload:delete 权限（管理员）可查看任意记录。\n别人（或游客上传）的记录返回 404，与「不存在」同响应，不暴露记录是否存在。",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "上传"
                 ],
-                "summary": "上传记录详情",
+                "summary": "上传记录详情（只能看自己的，管理员可看任意）",
                 "operationId": "UploadController_getFileInfo",
                 "parameters": [
                     {
@@ -14509,6 +14544,12 @@
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "404": {
+                        "description": "记录不存在，或不是自己的上传记录",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ResponseBody"
                         }
                     }
                 }
@@ -14717,13 +14758,14 @@
                         "BearerAuth": []
                     }
                 ],
+                "description": "**权限**：默认只能删除**自己上传的**记录；拥有 upload:delete 权限（管理员）可删除任意记录。\n删除别人的记录返回 403。游客上传的记录（无上传者）只有管理员能删。\n**语义**：其它内容（文章正文、头像、表情包）引用同一文件时引用计数会累加。\n本次删除使引用计数 -1；计数归零时物理文件与记录一并清除，\n仍有内容在引用时只减计数，那些内容里的图片照常显示。\n删除自己的记录不需要删除对应的内容——但正文里若仍引用该图片且计数归零，图片会失效。",
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
                     "上传"
                 ],
-                "summary": "删除上传记录",
+                "summary": "删除上传记录（只能删自己的，管理员可删任意）",
                 "operationId": "UploadController_remove",
                 "parameters": [
                     {
@@ -14752,6 +14794,18 @@
                                     }
                                 }
                             ]
+                        }
+                    },
+                    "403": {
+                        "description": "不是自己的上传记录，且无 upload:delete 权限",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ResponseBody"
+                        }
+                    },
+                    "404": {
+                        "description": "记录不存在或已删除",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ResponseBody"
                         }
                     }
                 }

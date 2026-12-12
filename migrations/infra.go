@@ -7,6 +7,7 @@ package migrations
 import (
 	"github.com/SugarLess-CN/fantwo-core/internal/model"
 	"gorm.io/gorm"
+	"strings"
 )
 
 // InfraModels 基础设施域全部实体（顺序按依赖：无外键，配置表先建）。
@@ -105,6 +106,16 @@ func fixUploadHashIndex(db *gorm.DB) error {
 	if err := db.Exec(`DROP INDEX IF EXISTS idx_upload_hash_scene`).Error; err != nil {
 		return err
 	}
+	// 旧的同名**全量**索引也要删：它不带 WHERE，与下面要建的部分索引同名。
+	// `CREATE … IF NOT EXISTS` 遇到同名索引会直接跳过，部分索引就永远建不上来 ——
+	// 老库（T-53 部署过的）正处于这个状态。先查它是否带 WHERE，带才保留。
+	var def string
+	_ = db.Raw(`SELECT indexdef FROM pg_indexes WHERE indexname = 'idx_upload_hash_scene_sig'`).Scan(&def).Error
+	if def != "" && !strings.Contains(def, "WHERE") {
+		if err := db.Exec(`DROP INDEX IF EXISTS idx_upload_hash_scene_sig`).Error; err != nil {
+			return err
+		}
+	}
 	// 注意：若已存在「同 hash 同 scene 同 sig」的重复行，这条会失败 ——
 	// 那说明历史上出过 bug，需要人工合并而不是静默跳过。
 	//
@@ -112,9 +123,16 @@ func fixUploadHashIndex(db *gorm.DB) error {
 	// 列是 NOT NULL DEFAULT ''，AutoMigrate 给老行补的就是默认值 ''；
 	// 下面 fixUploadWatermarkSigBackfill 再兜一次 NULL（防个别库把加列补成了 NULL）。
 	// 三列与模型 tag 的 uniqueIndex:idx_upload_hash_scene_sig 同名，AutoMigrate 会识别为已存在。
+	// ⚠️ 必须是**部分索引** `WHERE deleted_at = 0`（T-54 真机踩到）。
+	//
+	// uploads 走软删。全量唯一索引里，被删的行仍占着 (hash, scene, sig) 这个键 ——
+	// 去重查询带 deleted_at=0 过滤所以查不到它，于是走新建流程，INSERT 直接撞键 → 500。
+	// 后果是「一张图只要删过一次，同一张图就再也传不上来」。
+	// 以前只有管理员能删所以没暴露；T-54 把删除放开给上传者本人后，这会立刻变成高频问题。
+	// 与 F-018 的四张关系表同一做法。
 	return db.Exec(`
 		CREATE UNIQUE INDEX IF NOT EXISTS idx_upload_hash_scene_sig
-		ON uploads (hash, scene, watermark_sig)
+		ON uploads (hash, scene, watermark_sig) WHERE deleted_at = 0
 	`).Error
 }
 

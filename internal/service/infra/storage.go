@@ -907,59 +907,153 @@ func (f *Infra) GetFileInfo(id string) (*model.Upload, error) {
 	return &up, nil
 }
 
+// uploadOwnedBy 判断 actorUserID 是否为该记录的上传者。
+//
+// 空串 = 不校验（系统调用方）。记录没有上传者（游客上传，user_id 为 NULL）时，
+// 任何具体用户都不算它的所有者 —— 游客上传的文件只能由管理员删。
+func uploadOwnedBy(up *model.Upload, actorUserID string) bool {
+	if actorUserID == "" {
+		return true
+	}
+	return up.UserID != nil && *up.UserID == actorUserID
+}
+
+// CanViewUpload 判断能否查看这条上传记录的详情：本人或管理员。
+//
+// actorUserID 为空 = 管理员（已通过 upload:list 权限点）。
+func CanViewUpload(up *model.Upload, actorUserID string) bool {
+	if actorUserID == "" {
+		return true
+	}
+	return uploadOwnedBy(up, actorUserID)
+}
+
 // ListUpload 分页文件列表（对齐 findAll，管理端 upload:list）。
 //
 // onlyUserID 非空时只返回该用户上传的文件——用于「无 upload:list 权限的登录用户
 // 查看自己的上传」（普通用户视角），避免把全站文件暴露给普通账号。
 func (f *Infra) ListUpload(page, limit int, sortBy, sortOrder, onlyUserID string) ([]model.Upload, int64, error) {
+	return f.ListUploadFiltered(ListUploadFilter{
+		Page: page, Limit: limit, SortBy: sortBy, SortOrder: sortOrder, OnlyUserID: onlyUserID,
+	})
+}
+
+// ListUploadFilter 上传列表筛选条件。
+type ListUploadFilter struct {
+	Page, Limit       int
+	SortBy, SortOrder string
+	// OnlyUserID 非空时只返回该用户上传的（普通用户视角）。
+	OnlyUserID string
+	// Scene 按场景筛选（image / avatar / other）；空 = 不限。
+	Scene string
+	// Watermarked 按是否带水印筛选；nil = 不限。
+	Watermarked *bool
+	// Processed 按是否已完成处理筛选；nil = 不限。
+	Processed *bool
+	// Keyword 按原始文件名模糊匹配；空 = 不限。
+	Keyword string
+}
+
+// ListUploadFiltered 带筛选的上传列表（T-54）。
+//
+// OnlyUserID 是**安全边界**而不只是筛选条件：普通用户视角下它由 handler 根据
+// 登录态强制赋值，前端传什么都覆盖不了。改这个函数时别把它做成「可选过滤」。
+func (f *Infra) ListUploadFiltered(fl ListUploadFilter) ([]model.Upload, int64, error) {
 	if f.db == nil {
 		return nil, 0, svcUnavailable()
 	}
-	if page < 1 {
-		page = 1
+	if fl.Page < 1 {
+		fl.Page = 1
 	}
-	if limit < 1 || limit > 100 {
-		limit = 20
+	if fl.Limit < 1 || fl.Limit > 100 {
+		fl.Limit = 20
 	}
-	order := "created_at DESC"
-	if sortBy == "created_at" || sortBy == "createdAt" {
-		if strings.EqualFold(sortOrder, "ASC") {
-			order = "created_at ASC"
+	// 排序字段白名单：不直接把客户端传的字符串拼进 ORDER BY（SQL 注入面）。
+	// 只支持这两个方向都有索引意义的列；其余一律回落 created_at DESC。
+	var order string
+	switch fl.SortBy {
+	case "size":
+		order = "size"
+	case "original_name":
+		order = "original_name"
+	default:
+		order = "created_at"
+	}
+	if strings.EqualFold(fl.SortOrder, "ASC") {
+		order += " ASC"
+	} else {
+		order += " DESC"
+	}
+	// 同值时的稳定排序：否则分页时相邻两页可能出现/丢失同一条记录
+	order += ", id ASC"
+
+	apply := func(q *gorm.DB) *gorm.DB {
+		if fl.OnlyUserID != "" {
+			q = q.Where("user_id = ?", fl.OnlyUserID)
 		}
+		if fl.Scene != "" {
+			q = q.Where("scene = ?", fl.Scene)
+		}
+		if fl.Watermarked != nil {
+			q = q.Where("watermarked = ?", *fl.Watermarked)
+		}
+		if fl.Processed != nil {
+			q = q.Where("processed = ?", *fl.Processed)
+		}
+		if kw := strings.TrimSpace(fl.Keyword); kw != "" {
+			// 转义 LIKE 通配符，否则用户搜「100%」会匹配到所有文件
+			kw = strings.ReplaceAll(kw, `\`, `\\`)
+			kw = strings.ReplaceAll(kw, "%", `\%`)
+			kw = strings.ReplaceAll(kw, "_", `\_`)
+			q = q.Where("original_name ILIKE ?", "%"+kw+"%")
+		}
+		return q
 	}
+
 	var (
 		total int64
 		list  []model.Upload
 	)
-	q := f.db.Model(&model.Upload{})
-	if onlyUserID != "" {
-		q = q.Where("user_id = ?", onlyUserID)
-	}
-	if err := q.Count(&total).Error; err != nil {
+	if err := apply(f.db.Model(&model.Upload{})).Count(&total).Error; err != nil {
 		return nil, 0, errcode.ErrInternal.WithKeyf(i18n.CommonOperationFailed, "file count")
 	}
-	q2 := f.db.Order(order)
-	if onlyUserID != "" {
-		q2 = q2.Where("user_id = ?", onlyUserID)
-	}
-	if err := q2.Offset((page - 1) * limit).Limit(limit).Find(&list).Error; err != nil {
+	if err := apply(f.db.Model(&model.Upload{})).Order(order).
+		Offset((fl.Page - 1) * fl.Limit).Limit(fl.Limit).Find(&list).Error; err != nil {
 		return nil, 0, errcode.ErrInternal.WithKeyf(i18n.CommonOperationFailed, "file list query")
 	}
 	return list, total, nil
 }
 
 // RemoveUpload 引用计数 -1；归零时删盘并删记录（对齐 decreaseReferenceCount / remove）。
+//
+// ⚠️ 本函数**不做归属校验**，调用方必须先过 CanManageUpload。
+// 保留无参版本只为兼容迁移脚本等「已确认是系统操作」的调用点。
 func (f *Infra) RemoveUpload(id string) error {
+	return f.RemoveUploadBy(id, "")
+}
+
+// RemoveUploadBy 带归属校验的删除（T-54，2026-12-12 用户指定）。
+//
+// actorUserID 为空串表示「系统/管理员调用」，跳过归属校验。
+//
+// 归属校验**放在事务内并锁行**：校验与删除必须在同一事务里完成，
+// 否则「先在 handler 查一次归属、再调删除」之间记录可能被换成别人的
+// （例如管理员合并账号后改了 user_id），检查就失效了。
+// SELECT … FOR UPDATE 同时也防止两次并发删除把引用计数多减。
+func (f *Infra) RemoveUploadBy(id, actorUserID string) error {
 	if f.db == nil {
 		return svcUnavailable()
 	}
 	return f.db.Transaction(func(tx *gorm.DB) error {
 		var up model.Upload
-		if err := tx.First(&up, "id = ?", id).Error; err != nil {
+		if err := tx.Set("gorm:query_option", "FOR UPDATE").First(&up, "id = ?", id).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return errcode.ErrNotFound
 			}
 			return errcode.ErrInternal.WithKeyf(i18n.CommonOperationFailed, "file query")
+		}
+		if !uploadOwnedBy(&up, actorUserID) {
+			return errcode.ErrForbidden
 		}
 		remaining := up.ReferenceCount - 1
 		if remaining <= 0 {
@@ -989,10 +1083,148 @@ func (f *Infra) removeStored(storage, path string) error {
 		_ = f.client.RemoveObject(ctx, f.cfg.S3.Bucket, path, minio.RemoveObjectOptions{})
 		return nil
 	}
-	if strings.HasPrefix(path, f.localDirRoot()) { // 防目录穿越（与写入目录同源）
-		_ = os.Remove(path)
-	}
+	// 本地存储：删主文件 + 原图备份 + 全部缩略图变体。
+	//
+	// # T-54 修掉的两个既有缺陷
+	//
+	// ① **目录穿越防护写反了，导致本地文件从来不会被删**：
+	//   改前是 `strings.HasPrefix(path, f.localDirRoot())`。但 up.Path 存的是**相对键**
+	//   （"uploads/2026/…"），而 localDirRoot() 是 "./uploads" —— "uploads/…" 不以
+	//   "./uploads" 开头，判断恒为 false，os.Remove 永远不执行。迁移时就是这个写法，
+	//   以前只有管理员会删所以没人发现。
+	//   现在：先规范化成「存储根下的绝对路径」，再用 filepath.Rel 判断是否仍在根目录内。
+	//
+	// ② **只删主文件**：一张图在盘上最多 6 个文件（主文件 / .original 原图备份 /
+	//   4 个缩略图变体），只删主文件会留 5 个孤儿。规格名可配置（upload_thumbnail_specs），
+	//   所以不写死规格列表，而是按「同 stem」枚举同目录下的派生文件。
+	f.removeLocalUploadFiles(path)
 	return nil
+}
+
+// removeLocalUploadFiles 删除一个本地存储上传的全部派生物理文件。
+//
+// 规则（与写入侧逐条对应）：
+//   - 主文件：<stem><ext>          （uploadOne）
+//   - 原图备份：<stem>.original<ext> （watermark.go applyWatermarkToFile）
+//   - 缩略图：<stem>-<规格>.jpg     （image.go makeThumbnails）
+//   - 带水印覆盖的文件：<stem>-wm<hex><ext> 及其派生 —— stem 本身就含 "-wm…"，
+//     所以下面按「去掉 -<规格>.jpg / .original<ext> 后的完整前缀」匹配时天然覆盖。
+//
+// 匹配用「<stem>.」「<stem>-」两种分隔符，避免 stem=abc 误删 abcd.png：
+//   - 主文件与原图备份用 '.'  分隔 → 前缀 "<stem>."
+//   - 缩略图用 '-' 分隔，但 "-wm…" 后缀也是 '-' → 只对「-」后紧跟已知规格名或 wm 的才删
+func (f *Infra) removeLocalUploadFiles(relPath string) {
+	// resolveLocalUploadPath 内部已做「规范化后必须位于存储根目录内」的检查（防目录穿越，
+	// 只比较词法路径，不追符号链接）；不在根内返回 ok=false，这里直接放弃，不删任何东西。
+	abs, ok := resolveLocalUploadPath(relPath, f.absLocalRoot(), f.cwdIfRel())
+	if !ok {
+		return
+	}
+	dir := filepath.Dir(abs)
+	base := filepath.Base(abs)
+	ext := filepath.Ext(base)             // 含点，如 ".png"；无扩展名时为 ""
+	stem := strings.TrimSuffix(base, ext) // 不含扩展名；带水印覆盖时形如 <hash>-wm1a2b3c4d
+
+	// 逐个**精确命名**识别派生物，不用前缀模糊匹配。
+	//
+	// 为什么不能用「<stem>- 开头就删」：stem=deadbeef 时 deadbeef-wm043f4f43.png 也命中，
+	// 而那是**同一张原图按另一组水印参数上传的独立产物**（T-53），属于另一条上传记录 ——
+	// 等于删 A 的图片时把 B 的也删了（单测抓到的误删）。
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return // 主文件所在目录都不在：没东西可删
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		if isUploadDerivative(e.Name(), stem, ext) {
+			_ = os.Remove(filepath.Join(dir, e.Name()))
+		}
+	}
+}
+
+// isUploadDerivative 判断 name 是否为「主文件 <stem><ext>」的派生物。
+//
+// 精确规则，三选一（与写入侧逐条对应）：
+//
+//	name == stem+ext                  → 主文件
+//	name == stem+".original"+ext      → 原图备份（watermark.go applyWatermarkToFile）
+//	strings.HasPrefix(name, stem+"-")  → 缩略图，且须同时满足：
+//	    • 余下部分不以 "wm" 开头（那是另一条带水印覆盖的上传记录，见 T-53）
+//	    • 扩展名为 .jpg（缩略图统一输出 jpg；覆盖产物的主文件保留原扩展名）
+//
+// 缩略图**不按规格名列表**识别：规格可在后台改（upload_thumbnail_specs），
+// 按当前配置枚举会漏删旧规格的缩略图，留下孤儿文件。
+func isUploadDerivative(name, stem, ext string) bool {
+	if name == stem+ext || name == stem+".original"+ext {
+		return true
+	}
+	rest, ok := strings.CutPrefix(name, stem+"-")
+	if !ok || strings.HasPrefix(rest, "wm") {
+		return false
+	}
+	return strings.EqualFold(filepath.Ext(name), ".jpg")
+}
+
+// resolveLocalUploadPath 把 up.Path 解析成「存储根目录内的绝对路径」。
+//
+// # 规则刻意简单：不猜
+//
+// 只做两件事：
+//
+//	绝对路径 → 原样（Clean 后）判是否在根目录内
+//	相对路径 → 视为「相对进程工作目录的落盘路径」，拼到 cwd 后判是否在根目录内
+//
+// 本地模式的 up.Path 就是写入侧的落盘路径 filepath.Join(localDir, filename)
+// （即 "./uploads/2026/…"），按 cwd 解析后自然落在根目录内，不多拼、不剥前缀。
+//
+// **不做**「不在根内就剥掉根目录名再重拼」这类兜底：那会让任何逃逸路径
+// （uploads/../x、根目录外的绝对路径）都被拉回根目录内，防穿越检查形同虚设
+// （单测抓到的真实绕过）。遇到不在根目录内的路径，正确做法是**拒绝并留下孤儿文件**，
+// 而不是猜它原本想指哪里 —— 删错文件的代价远高于漏删。
+//
+// 根目录事后被管理员改过、或库里存了 S3 风格的 "uploads/…" 键时，旧文件会删不到。
+// 这是已知且可接受的：那类迁移应当由专门的清理脚本处理，不该在删除请求里猜。
+func resolveLocalUploadPath(path, root, cwd string) (string, bool) {
+	root = filepath.Clean(root)
+	p := filepath.FromSlash(strings.TrimSpace(path))
+	if p == "" {
+		return "", false
+	}
+	abs := p
+	if !filepath.IsAbs(abs) {
+		abs = filepath.Join(cwd, abs)
+	}
+	// 先 Clean 再判界：".." 段在 Clean 之后才会消失，先判后 Clean 会把
+	// uploads/../x 误判成根内路径。
+	abs = filepath.Clean(abs)
+	if abs == root {
+		return "", false // 根目录本身不是文件
+	}
+	return abs, withinRoot(abs, root)
+}
+
+// withinRoot 词法判断 abs 是否位于 root 目录内（含相等）。
+func withinRoot(abs, root string) bool {
+	return abs == root || strings.HasPrefix(abs+string(filepath.Separator), root+string(filepath.Separator))
+}
+
+// cwdIfRel 进程工作目录（用于把相对路径转绝对）。
+func (f *Infra) cwdIfRel() string {
+	if wd, err := os.Getwd(); err == nil {
+		return wd
+	}
+	return "."
+}
+
+// absLocalRoot 本地存储根目录的绝对路径（按进程工作目录解析）。
+func (f *Infra) absLocalRoot() string {
+	root := f.localDirRoot()
+	if abs, err := filepath.Abs(root); err == nil {
+		return filepath.Clean(abs)
+	}
+	return filepath.Clean(root)
 }
 
 // GetUploadConfig 返回上传配置（对齐 /upload/config，NoAuth，供前端预压缩）。
@@ -1211,7 +1443,10 @@ func (f *Infra) compressionEnabled() bool {
 // 写入（uploadOne）、URL 生成（localURL）、删除（removeStored 的目录穿越前缀判断）、
 // 静态路由（LocalDir）必须全部走本函数，保证同源。
 func (f *Infra) localDirRoot() string {
-	dir := f.cfg.Storage.LocalDir
+	dir := ""
+	if f.cfg != nil {
+		dir = f.cfg.Storage.LocalDir
+	}
 	if f.cfgSvc != nil {
 		dir = f.cfgSvc.GetString(model.ConfigKeyStorageLocalDir, dir)
 	}
@@ -1235,7 +1470,11 @@ func (f *Infra) cdnBaseURL() string {
 // DB 值解析失败、为空、或全部 Size<=0 时回退 env 值，不因配置脏数据中断缩略图生成。
 // 本地（ensureThumbnails）与 S3（s3_image.go）两条链路共用本函数，保证同源。
 func (f *Infra) thumbnailSpecs() []config.ThumbSpec {
-	specs := f.cfg.Upload.ThumbnailSpecs
+	// nil 防护：cfg 在降级装配/单测里可能为 nil，直接解引用会 panic。
+	var specs []config.ThumbSpec
+	if f.cfg != nil {
+		specs = f.cfg.Upload.ThumbnailSpecs
+	}
 	if f.cfgSvc != nil {
 		if raw := f.cfgSvc.GetString(model.ConfigKeyUploadThumbnailSpecs, ""); strings.TrimSpace(raw) != "" {
 			var parsed []config.ThumbSpec
