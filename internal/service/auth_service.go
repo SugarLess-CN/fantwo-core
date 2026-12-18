@@ -922,6 +922,14 @@ func (s *AuthService) oauthAuthURL(ctx context.Context, provider, channel, did s
 		if e := mapOAuthErr(err); e != nil && e.BizCode == errcode.BizInvalidParam {
 			return nil, e
 		}
+		// 配置缺项（return_uri 未配、appid/secret 缺失）必须返回专用的
+		// 「第三方登录未配置」码，不能压成泛化的「登录失败」——
+		// 否则前端只能显示「登录失败」，运维也看不出是配置问题。
+		// 2026-12-18 微信网页登录实际踩到：wechat_web_redirect_uri 为空，
+		// 接口回 10008 auth.oauth_failed，日志里才有 class=not_configured。
+		if e := mapOAuthErr(err); e != nil && e.BizCode == errOAuthNotConfigured.BizCode {
+			return nil, e
+		}
 		return nil, oauthFailed()
 	}
 	return &dto.OAuthURLDto{URL: u, State: state}, nil
