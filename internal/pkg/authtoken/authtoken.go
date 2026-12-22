@@ -17,6 +17,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"strconv"
 	"time"
 
@@ -24,6 +25,15 @@ import (
 )
 
 // Store 认证态存储能力（Redis 语义的最小子集）。
+//
+// **Get 的空值约定**：key 不存在（或已过期）应返回 ("", nil)，**不是 error**。
+// 这是为了让调用方能区分两种完全不同的情况：
+//   - 无记录（如 OAuth state 已被消费 / 过期）→ 业务层应答 400 让用户重新发起；
+//   - 存储不可用（超时、连接拒绝）→ 应答 503，并记 error 日志。
+//
+// go-redis 的 Get 对不存在的 key 返回 redis.Nil，那不是故障 ——
+// 必须在实现里吃掉（见 redisStore.Get），否则调用方会把「没有这条记录」
+// 误判成「Redis 挂了」（2026-12-22 线上：微信网页回调 503，日志 redis: nil）。
 type Store interface {
 	Set(ctx context.Context, key string, value interface{}, ttl time.Duration) error
 	Get(ctx context.Context, key string) (string, error)
@@ -48,7 +58,12 @@ func (s *redisStore) Set(ctx context.Context, key string, value interface{}, ttl
 }
 
 func (s *redisStore) Get(ctx context.Context, key string) (string, error) {
-	return s.c.Get(ctx, key).Result()
+	v, err := s.c.Get(ctx, key).Result()
+	if errors.Is(err, redis.Nil) {
+		// key 不存在不是故障：按 Store.Get 约定返回空串。
+		return "", nil
+	}
+	return v, err
 }
 
 func (s *redisStore) Exists(ctx context.Context, key string) (int64, error) {

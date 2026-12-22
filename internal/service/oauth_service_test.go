@@ -46,6 +46,9 @@ type fakeOAuthAccess struct {
 	// existingUsernames / existingNicknames 既有占用（模拟唯一索引）
 	existingUsernames map[string]bool
 	existingNicknames map[string]bool
+	// deletedUserIDs 模拟「已软删的用户」：FindUserByID 对它们返回 not found。
+	// 2026-12-22：删号后 user_oauth_binding 仍指向已删用户 → 重新登录命中死绑定。
+	deletedUserIDs map[string]bool
 	// failNext 指定下一次调用应报错的接口名（故障注入），消费即清空
 	failNext string
 	// calls 每个接口的调用次数（验证「unionid 命中后不再查 openid」这类顺序断言）
@@ -55,6 +58,7 @@ type fakeOAuthAccess struct {
 
 func newFakeOAuthAccess() *fakeOAuthAccess {
 	return &fakeOAuthAccess{
+		deletedUserIDs:    map[string]bool{},
 		softDeletedEmails: map[string]bool{},
 		existingUsernames: map[string]bool{},
 		existingNicknames: map[string]bool{},
@@ -190,6 +194,9 @@ func (f *fakeOAuthAccess) EmailTakenIncludingDeleted(email string) (bool, error)
 func (f *fakeOAuthAccess) FindUserByID(id string) (*model.User, error) {
 	if err := f.tick("FindUserByID"); err != nil {
 		return nil, err
+	}
+	if f.deletedUserIDs[id] {
+		return nil, gorm.ErrRecordNotFound
 	}
 	for _, u := range f.users {
 		if u.ID == id {
@@ -1283,5 +1290,66 @@ func TestLinkToCurrentUserGuards(t *testing.T) {
 	// 所以只断言「不会 panic 且返回错误」。
 	if _, e := s.LinkToCurrentUser(context.Background(), "user-x", OAuthLinkInput{Provider: "", Channel: ""}); e == nil {
 		t.Error("空 provider/channel 应返回错误（桩路径为 ready 503 或 10008）")
+	}
+}
+
+// ---------------------------------------------------------------------------
+// 2026-12-22 回归：删号后重新用 QQ 登录不能再 404
+// ---------------------------------------------------------------------------
+
+// TestFindOrCreateOrphanBindingReRegisters 绑定指向已删除用户 → 重新登录应清理孤儿绑定并新建账号。
+//
+// 线上：用户删号（RemoveUser 只软删 user，绑定还在）→ 同一 QQ 重新登录 →
+// unionid 命中那条指向已删用户的绑定 → FindUserByID 被软删过滤 → 404 ErrUserNotExist，
+// 而且每次重试都命中同一死绑定 → 永远登不回来。
+// 修：命中绑定先校验 owner 是否存活；已删 → 硬删孤儿绑定（否则重新建号
+// 会撞 uk_oauth_provider_openid）→ 按未命中走新建用户流程。
+func TestFindOrCreateOrphanBindingReRegisters(t *testing.T) {
+	f := newFakeOAuthAccess()
+	old := seedBinding(f, oauthkit.ProviderQQ, oauthkit.ChannelWeb, "openid-web", "unionid-x", "user-deleted")
+	// 该用户已被软删：FindUserByID 返回 not found。
+	f.deletedUserIDs[old.UserID] = true
+	svc := newFakeOAuthService(f)
+
+	u, e := svc.FindOrCreateByOAuth(context.Background(),
+		&oauthkit.Token{Channel: oauthkit.ChannelWeb},
+		oauthUser(oauthkit.ProviderQQ, "openid-web", "unionid-x"))
+	if e != nil {
+		t.Fatalf("删号后重新登录应成功建号，实际错误: %v", e)
+	}
+	if u == nil || u.ID == "" || u.ID == old.UserID {
+		t.Fatalf("应新建一个用户（不能复用已删账号），实际 %+v", u)
+	}
+	// 孤儿绑定已被清理，新绑定指向新用户。
+	for _, b := range f.bindings {
+		if b.OpenID == "openid-web" && b.UserID == old.UserID {
+			t.Errorf("孤儿绑定仍指向已删用户 %s，未被清理", old.UserID)
+		}
+	}
+	foundNew := false
+	for _, b := range f.bindings {
+		if b.Provider == oauthkit.ProviderQQ && b.OpenID == "openid-web" && b.UserID == u.ID {
+			foundNew = true
+		}
+	}
+	if !foundNew {
+		t.Errorf("新用户 %s 没有绑定 openid-web", u.ID)
+	}
+}
+
+// TestFindOrCreateLiveBindingStillReuses 绑定指向存活用户时行为不变（防线不误伤）。
+func TestFindOrCreateLiveBindingStillReuses(t *testing.T) {
+	f := newFakeOAuthAccess()
+	b := seedBinding(f, oauthkit.ProviderQQ, oauthkit.ChannelWeb, "openid-ok", "unionid-ok", "user-alive")
+	svc := newFakeOAuthService(f)
+
+	u, e := svc.FindOrCreateByOAuth(context.Background(),
+		&oauthkit.Token{Channel: oauthkit.ChannelWeb},
+		oauthUser(oauthkit.ProviderQQ, "openid-ok", "unionid-ok"))
+	if e != nil {
+		t.Fatalf("存活用户应正常登录: %v", e)
+	}
+	if u.ID != b.UserID {
+		t.Fatalf("应复用存活用户 %s，实际 %s", b.UserID, u.ID)
 	}
 }

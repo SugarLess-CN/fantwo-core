@@ -54,20 +54,30 @@ func (m *memKV) Get(_ context.Context, key string) (string, error) {
 	}
 	v, ok := m.data[key]
 	if !ok {
-		return "", fmt.Errorf("nil")
+		// 未命中按 Store 约定返回 ("", nil)：无记录不是故障。
+		return "", nil
 	}
 	return v, nil
 }
 
 // Exists 是否存在（未过期）。
-func (m *memKV) Exists(ctx context.Context, key string) (int64, error) {
-	if _, err := m.Get(ctx, key); err != nil {
-		if m.isFail() {
-			return 0, fmt.Errorf("kv down")
-		}
-		return 0, nil
+//
+// 直接看内存数据判断，不依赖 Get 的错误语义 —— Get 对未命中按 Store 约定返回 ("", nil)。
+func (m *memKV) Exists(_ context.Context, key string) (int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.ops++
+	if m.fail {
+		return 0, fmt.Errorf("kv down")
 	}
-	return 1, nil
+	if exp, has := m.ttl[key]; has && time.Now().After(exp) {
+		delete(m.data, key)
+		delete(m.ttl, key)
+	}
+	if _, ok := m.data[key]; ok {
+		return 1, nil
+	}
+	return 0, nil
 }
 
 // Del 删除。

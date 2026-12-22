@@ -86,3 +86,45 @@ func TestOAuthStateRoundTripDeviceID(t *testing.T) {
 		t.Fatalf("回调取回的 did = %q, want %q", got, did)
 	}
 }
+
+// ---------------------------------------------------------------------------
+// 2026-12-22 回归：state 不存在（过期/已消费/伪造）必须返回 400 而不是 503
+// ---------------------------------------------------------------------------
+
+// TestVerifyOAuthStateMissingReturnsInvalidNot503
+// 线上：微信网页回调传了已不存在/已消费的 state，Redis Get 返回 redis.Nil，
+// verifyOAuthState 把 err 一律当故障 → HTTP 503。
+// redis.Nil 是「没有这条记录」不是故障 —— 必须走 400 ErrOAuthStateInvalid 分支。
+func TestVerifyOAuthStateMissingReturnsInvalidNot503(t *testing.T) {
+	d := NewDeps(nil, nil, nil, nil, nil)
+	d.AuthTok = newMemKV() // 空存储：任何 state 都不存在
+	svc := NewAuthService(d)
+	ctx := context.Background()
+
+	for _, st := range []string{"never-issued-state", "consumed-state"} {
+		_, e := svc.verifyOAuthState(ctx, oauthkit.ProviderWechat, oauthkit.ChannelWeb, st)
+		if e == nil {
+			t.Fatalf("state=%q 应返回错误", st)
+		}
+		if e.BizCode == errcode.BizDependencyDown {
+			t.Errorf("state=%q 不存在的 state 不应返回 503 依赖不可用（实际 %d）", st, e.BizCode)
+		}
+		if e.BizCode != errcode.BizOAuthStateInvalid {
+			t.Errorf("state=%q 应返回 400 ErrOAuthStateInvalid，实际 %d", st, e.BizCode)
+		}
+	}
+}
+
+// TestVerifyOAuthStateStoreOutageStill503 Redis 真故障仍需 503（防线不放宽）。
+func TestVerifyOAuthStateStoreOutageStill503(t *testing.T) {
+	kv := newMemKV()
+	kv.fail = true
+	d := NewDeps(nil, nil, nil, nil, nil)
+	d.AuthTok = kv
+	svc := NewAuthService(d)
+
+	_, e := svc.verifyOAuthState(context.Background(), oauthkit.ProviderWechat, oauthkit.ChannelWeb, "any-state")
+	if e == nil || e.BizCode != errcode.BizDependencyDown {
+		t.Fatalf("存储故障应返回 503 依赖不可用，实际 %v", e)
+	}
+}

@@ -1016,12 +1016,28 @@ func (s *UserService) UpdateUser(ctx context.Context, id string, in UpdateUserIn
 }
 
 // RemoveUser 删除用户（软删）。
+//
+// 同时硬删该用户的第三方登录绑定（user_oauth_binding）。
+//
+// 为什么必须一起删：绑定表的唯一索引是 (provider, openid) **不含 deleted_at**，
+// 绑定本身也不走软删。只软删 user 行的话，那条绑定仍指向一个查不到的用户 ——
+// 2026-12-22 线上：用户删号后用同一个 QQ 重新登录，unionid 命中这条死绑定，
+// FindUserByID 被软删过滤 → 404 ErrUserNotExist，每次重试都撞同一条 → 永远登不回来。
+// 硬删绑定让第三方身份被释放，用户可以用同一个 QQ / 微信重新注册。
+// （登录侧也加了同样的兜底：命中指向已删用户的绑定时清理孤儿绑定并重建用户，
+//
+//	用于修复本次问题之前已经产生的死绑定。）
 func (s *UserService) RemoveUser(ctx context.Context, id string) *errcode.Err {
 	if e := s.d.ready(); e != nil {
 		return e
 	}
 	if err := s.d.DB.Delete(&model.User{}, "id = ?", id).Error; err != nil {
 		return errcode.ErrInternal
+	}
+	// 绑定唯一索引不含 deleted_at，必须 Unscoped 硬删；删失败只记日志不阻断删号
+	// （登录侧的孤儿绑定兜底会兜住：命中指向已删用户的绑定会被清理并重建）。
+	if err := s.d.DB.Unscoped().Delete(&model.UserOAuthBinding{}, "user_id = ?", id).Error; err != nil {
+		s.d.Logger.Warn("remove user: drop oauth bindings failed", zap.String("userId", id), zapErr(err))
 	}
 	return nil
 }

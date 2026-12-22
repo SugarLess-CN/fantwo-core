@@ -264,14 +264,49 @@ func (s *OAuthService) FindOrCreateByOAuth(ctx context.Context, tok *oauthkit.To
 	// ① unionid → ② openid → ③ GitHub email 合并。
 	userID := ""
 	acc := s.accessor()
+	// 绑定命中后必须先确认它指向的用户还活着。
+	//
+	// 2026-12-22 线上：用户删号（RemoveUser 只软删了 user 行，没动 user_oauth_binding）
+	// 之后用同一个 QQ 重新登录 —— unionid 命中那条**指向已删用户**的旧绑定，
+	// 取出 userID 去 FindUserByID 被软删过滤掉 → 返回 404 ErrUserNotExist，
+	// 并且每次重试都命中同一条死绑定 → 这个人永远登不回来了。
+	//
+	// 处理：孤儿绑定连同唯一的 (provider, openid) 键一起硬删（不删的话重新建号时
+	// createOAuthUser 插入绑定会撞 uk_oauth_provider_openid → 500），然后
+	// 按「未命中」继续走下面的 openid / 新建用户流程。
+	// adopt 校验一条命中的绑定：返回它指向的 userID；若该用户已被删除则清理孤儿绑定并返回 ""。
+	// 返回 err 表示查询失败（不是「已删除」），调用方要直接报错而不是删绑定。
+	adopt := func(b *model.UserOAuthBinding) (string, error) {
+		if b == nil {
+			return "", nil
+		}
+		owner, err := acc.FindUserByID(b.UserID)
+		if err == nil && owner != nil {
+			return b.UserID, nil
+		}
+		if err != nil && !IsNotFound(err) {
+			return "", err
+		}
+		// 用户已不存在（被软删）→ 这条绑定是孤儿：里面存的 (provider, openid) 唯一键
+		// 会挡住重新建号时的绑定插入，必须先硬删掉。
+		s.d.Logger.Warn("oauth binding points to a deleted user, drop the orphan binding and re-register",
+			zap.String("provider", provider))
+		if derr := acc.HardDeleteBinding(b.ID); derr != nil {
+			return "", derr
+		}
+		return "", nil
+	}
 	if unionID != "" { // 禁令 4：空串一律不参与查询
 		b, err := acc.FindBindingByUnionID(provider, unionID)
 		if err != nil {
 			s.d.Logger.Error("oauth find binding by unionid", zap.String("provider", provider), zapErr(err))
 			return nil, errcode.ErrInternal
 		}
-		if b != nil {
-			userID = b.UserID
+		if uid, aerr := adopt(b); aerr != nil {
+			s.d.Logger.Error("oauth adopt binding by unionid", zap.String("provider", provider), zapErr(aerr))
+			return nil, errcode.ErrInternal
+		} else {
+			userID = uid
 		}
 	}
 	if userID == "" {
@@ -280,8 +315,11 @@ func (s *OAuthService) FindOrCreateByOAuth(ctx context.Context, tok *oauthkit.To
 			s.d.Logger.Error("oauth find binding by openid", zap.String("provider", provider), zapErr(err))
 			return nil, errcode.ErrInternal
 		}
-		if b != nil {
-			userID = b.UserID
+		if uid, aerr := adopt(b); aerr != nil {
+			s.d.Logger.Error("oauth adopt binding by openid", zap.String("provider", provider), zapErr(aerr))
+			return nil, errcode.ErrInternal
+		} else {
+			userID = uid
 		}
 	}
 	if userID == "" && provider == oauthkit.ProviderGitHub {

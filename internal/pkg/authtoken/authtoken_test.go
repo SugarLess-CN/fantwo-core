@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/redis/go-redis/v9"
 )
 
 // memStore 内存替身：实现 Redis 语义的最小子集（值 + TTL + 故障注入），
@@ -49,12 +51,13 @@ func (m *memStore) Get(_ context.Context, key string) (string, error) {
 	}
 	v, ok := m.data[key]
 	if !ok {
-		return "", fmt.Errorf("nil")
+		// 未命中按 Store 约定返回 ("", nil)：无记录不是故障。
+		return "", nil
 	}
 	if exp, has := m.expires[key]; has && time.Now().After(exp) {
 		delete(m.data, key)
 		delete(m.expires, key)
-		return "", fmt.Errorf("expired")
+		return "", nil // 过期 = 无记录
 	}
 	return v, nil
 }
@@ -280,4 +283,39 @@ func TestLogoutAllTimestamp(t *testing.T) {
 	if !LogoutAllAt(ctx, st, "u-4").IsZero() {
 		t.Error("脏数据应降级为零值")
 	}
+}
+
+// TestRedisStoreGetMissingKeyReturnsEmpty redis.Nil 必须被翻译成 ("", nil)。
+//
+// 2026-12-22 线上：微信网页回调用已失效的 state，Redis Get 返回 redis.Nil，
+// verifyOAuthState 把 err 一律当「存储故障」→ 503。redis.Nil 的语义是
+// 「没有这条记录」不是故障 —— Store.Get 约定无记录返回 ("", nil)。
+//
+// 本用例连真实 go-redis 客户端（本地 Redis；不可达时 Skip 而不是失败）验证翻译路径。
+func TestRedisStoreGetMissingKeyReturnsEmpty(t *testing.T) {
+	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:6379"})
+	defer rdb.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
+	defer cancel()
+	if err := rdb.Ping(ctx).Err(); err != nil {
+		t.Skipf("本地 Redis 不可达，跳过：%v", err)
+	}
+
+	st := NewRedisStore(rdb)
+	key := "authtoken:test:missing:" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	got, err := st.Get(ctx, key)
+	if err != nil {
+		t.Fatalf("不存在的 key 不应返回错误（redis.Nil 须被翻译），实际 err=%v", err)
+	}
+	if got != "" {
+		t.Errorf("不存在的 key 应返回空串，实际 %q", got)
+	}
+	// 对照：真实值可正常读回。
+	if err := st.Set(ctx, key, "v1", time.Minute); err != nil {
+		t.Fatalf("Set: %v", err)
+	}
+	if got, err := st.Get(ctx, key); err != nil || got != "v1" {
+		t.Errorf("Get 已存在 key = (%q, %v)，want (v1, nil)", got, err)
+	}
+	_ = st.Del(ctx, key)
 }
