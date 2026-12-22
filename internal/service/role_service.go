@@ -31,7 +31,8 @@ func NewRoleService(d *Deps) *RoleService { return &RoleService{d: d} }
 var DefaultPermissionSeeds = []struct{ Name, Desc string }{
 	{"user:read", "查看用户"}, {"user:create", "创建用户"}, {"user:update", "更新用户"},
 	{"user:delete", "删除用户"}, {"user:manage", "用户管理"},
-	{"role:read", "查看角色"}, {"role:create", "创建角色"}, {"role:update", "更新角色"}, {"role:delete", "删除角色"},
+	{"role:oneread", "查看自己角色的权限（普通用户默认拥有）"}, {"role:anyread", "查看任意角色的权限（管理员）"},
+	{"role:create", "创建角色"}, {"role:update", "更新角色"}, {"role:delete", "删除角色"},
 	{"permission:read", "查看权限"}, {"permission:create", "创建权限"}, {"permission:update", "更新权限"},
 	{"permission:delete", "删除权限"}, {"permission:manage", "权限管理"},
 	{"article:read", "查看文章"}, {"article:create", "创建文章"}, {"article:update", "更新文章"},
@@ -77,6 +78,10 @@ var DefaultUserRolePermissions = []string{
 	"points:view", "points:claim",
 	"collection:read", "collection:create", "collection:update", "collection:delete",
 	"emoji:read", "banner:read", "banner:list",
+	// role:oneread 是「读自己所属角色的权限明细」（GET /role/{id} 只放行自己身上的角色），
+	// 每个普通用户默认拥有 —— 前端文章页/个人页要拿它判断自己有没有 article:manage 等。
+	// role:anyread 是管理员额外赋予的「读任意角色」，不在这里。
+	"role:oneread",
 }
 
 // DefaultMenuKeys 默认菜单清单（角色菜单分配的合法键集合）。
@@ -497,6 +502,24 @@ func (s *RoleService) AssignMenus(ctx context.Context, roleID string, menuKeys [
 		return nil, errcode.ErrInternal
 	}
 	return &dto.RoleMenusAssignedDto{RoleID: roleID, Menus: sliceOrEmpty(menuKeys)}, nil
+}
+
+// UserHasRole 判断某用户是否挂有指定角色（只算启用中的角色）。
+//
+// 供 role:oneread 的归属校验用：普通用户只能读「自己所属角色」的详情/菜单。
+func (s *RoleService) UserHasRole(ctx context.Context, userID, roleID string) (bool, *errcode.Err) {
+	if e := s.d.ready(); e != nil {
+		return false, e
+	}
+	var n int64
+	err := s.d.DB.Table("user_roles ur").
+		Joins("JOIN role r ON r.id = ur.role_id").
+		Where("ur.user_id = ? AND ur.role_id = ? AND r.is_active = ?", userID, roleID, true).
+		Count(&n).Error
+	if err != nil {
+		return false, errcode.ErrInternal
+	}
+	return n > 0, nil
 }
 
 // RoleMenus 角色菜单。

@@ -54,7 +54,13 @@ func RegisterUserRoutes(v1 *gin.RouterGroup, opt Option) {
 	canUserManage := middleware.RequireAnyPermission("user:manage")
 	// canUserWrite 「改自己资料」的权限点；改别人由 service 层的 user:manage 判断兜住。
 	canUserWrite := middleware.RequireAnyPermission("user:update", "user:manage")
-	canRoleRead := middleware.RequireAnyPermission("role:read")
+	// 角色读取分两级（2026-12-22 用户设计）：
+	//   role:oneread 普通用户默认拥有 —— 只读「自己所属角色」的详情/菜单；
+	//   role:anyread 管理员额外赋予 —— 读任意角色、以及全部角色列表。
+	// 详情类单个角色端点用 canRoleOneRead（oneread 或 anyread），归属在 handler 校验；
+	// 列表类用 canRoleAnyRead。
+	canRoleOneRead := middleware.RequireAnyPermission("role:oneread", "role:anyread")
+	canRoleAnyRead := middleware.RequireAnyPermission("role:anyread")
 	canRoleCreate := middleware.RequireAnyPermission("role:create")
 	canRoleUpdate := middleware.RequireAnyPermission("role:update")
 	canRoleDelete := middleware.RequireAnyPermission("role:delete")
@@ -247,17 +253,17 @@ func RegisterUserRoutes(v1 *gin.RouterGroup, opt Option) {
 	role := v1.Group("/role")
 	role.Use(auth)
 	{
-		role.GET("", canRoleRead, roleH.List)
+		role.GET("", canRoleAnyRead, roleH.List)
 		role.POST("", canRoleCreate, roleH.Create)
-		role.GET("/list", canRoleRead, roleH.ListPaged)
-		role.GET("/active", canRoleRead, roleH.Active)
-		role.GET("/:id", canRoleRead, roleH.FindOne)
+		role.GET("/list", canRoleAnyRead, roleH.ListPaged)
+		role.GET("/active", canRoleAnyRead, roleH.Active)
+		role.GET("/:id", canRoleOneRead, roleH.FindOne)
 		role.PATCH("/:id", canRoleUpdate, roleH.Update)
 		role.DELETE("/:id", canRoleDelete, roleH.Remove)
 		role.POST("/:id/copy", canRoleCreate, roleH.Copy)
 		role.POST("/:id/permissions", canRoleUpdate, roleH.AssignPermissions)
 		role.PATCH("/:id/status", canRoleUpdate, roleH.ToggleStatus)
-		role.GET("/:id/menus", canRoleRead, roleH.Menus)
+		role.GET("/:id/menus", canRoleOneRead, roleH.Menus)
 		role.PUT("/:id/menus", canRoleUpdate, roleH.AssignMenus)
 	}
 
@@ -265,17 +271,17 @@ func RegisterUserRoutes(v1 *gin.RouterGroup, opt Option) {
 	adminRole := v1.Group("/admin/roles")
 	adminRole.Use(auth)
 	{
-		adminRole.GET("", canRoleRead, roleH.List)
+		adminRole.GET("", canRoleAnyRead, roleH.List)
 		adminRole.POST("", canRoleCreate, roleH.Create)
-		adminRole.GET("/list", canRoleRead, roleH.ListPaged)
-		adminRole.GET("/active", canRoleRead, roleH.Active)
-		adminRole.GET("/:id", canRoleRead, roleH.FindOne)
+		adminRole.GET("/list", canRoleAnyRead, roleH.ListPaged)
+		adminRole.GET("/active", canRoleAnyRead, roleH.Active)
+		adminRole.GET("/:id", canRoleOneRead, roleH.FindOne)
 		adminRole.PATCH("/:id", canRoleUpdate, roleH.Update)
 		adminRole.DELETE("/:id", canRoleDelete, roleH.Remove)
 		adminRole.POST("/:id/copy", canRoleCreate, roleH.Copy)
 		adminRole.PUT("/:id/permissions", canRoleUpdate, roleH.AssignPermissions)
 		adminRole.PATCH("/:id/status", canRoleUpdate, roleH.ToggleStatus)
-		adminRole.GET("/:id/menus", canRoleRead, roleH.Menus)
+		adminRole.GET("/:id/menus", canRoleOneRead, roleH.Menus)
 		adminRole.PUT("/:id/menus", canRoleUpdate, roleH.AssignMenus)
 	}
 

@@ -111,7 +111,43 @@ func ensureNickIDSequence(db *gorm.DB) error {
 	// ④ 索引：搜索与展示都按 nick_id 查，但**不能唯一**（用户可改成重名号）。
 	//    写在 AutoMigrate 之后是因为 gorm 的 index tag 已声明 idx_user_nick_id，
 	//    这里只是确保老库也有（AutoMigrate 对已存在表会补索引，此句为双保险）。
-	return db.Exec(`CREATE INDEX IF NOT EXISTS idx_user_nick_id ON "user" (nick_id)`).Error
+	if err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_user_nick_id ON "user" (nick_id)`).Error; err != nil {
+		return err
+	}
+	// ⑤ 权限点拆分迁移：role:read → role:oneread + role:anyread（2026-12-22）。
+	//    旧权限点及其角色分配一起清掉；两个新权限点由 InitRBAC 在启动时补种
+	//    （super-admin 拿全权限、普通 user 角色补齐 role:oneread）。
+	return dropLegacyRoleReadPermission(db)
+}
+
+// dropLegacyRoleReadPermission 删除已拆分掉的旧权限点 role:read 及其角色关联。
+//
+// 背景（2026-12-22 用户要求）：原 role:read 语义含糊 —— 既被管理端当「读全部角色」，
+// 又被普通用户需要「读自己的角色」。拆成：
+//   - role:oneread 普通用户默认拥有（读自己所属角色）
+//   - role:anyread 管理员额外赋予（读任意角色）
+//
+// 旧 role:read 不再被任何路由使用，留着会让「谁有这个权限」误导运维，故删除。
+// 幂等：没有该权限点时什么都不做。
+func dropLegacyRoleReadPermission(db *gorm.DB) error {
+	// Unscoped 查：要连**曾经被软删的旧行**一起找出来硬删（先前版本曾软删过 role:read，
+	// 那一行仍占着 idx_permission_name 唯一键，不清理将来重建同名权限点会撞 23505）。
+	var old model.Permission
+	err := db.Unscoped().Where("name = ?", "role:read").First(&old).Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil
+		}
+		return err
+	}
+	// 先删 join 表，再删权限点本身（避免留下悬空的 role_permissions）。
+	if err := db.Exec("DELETE FROM role_permissions WHERE permission_id = ?", old.ID).Error; err != nil {
+		return err
+	}
+	// 必须 Unscoped 硬删：Permission 嵌 BaseModel 有 deleted_at，软删会让这一行
+	// 继续占着唯一索引 idx_permission_name（name 全量唯一）—— 将来若重建同名权限点
+	// 会撞 23505（与 T-54 上传唯一索引那次同类问题）。废弃权限点本就该彻底移除。
+	return db.Unscoped().Delete(&model.Permission{}, "id = ?", old.ID).Error
 }
 
 // ensureCertificationTypeSeeds 幂等写入内置认证身份类型。
