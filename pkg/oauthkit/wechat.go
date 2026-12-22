@@ -206,6 +206,13 @@ func (p *wechatProvider) Exchange(ctx context.Context, code string) (*Token, err
 	if tok.OpenID == "" {
 		return nil, fmt.Errorf("oauthkit: wechat Exchange: %w: empty openid in response", ErrUpstream)
 	}
+	// token 是**后端亲自**用 appid + secret + code 向微信换来的，不是客户端上报的，
+	// 来源可信 —— 视为已校验。App 渠道登录走 oauthAppLoginByCode → Exchange → UserInfo，
+	// 而 UserInfo 对 app 渠道要求 tok.Verified=true（防伪造），不置位会被拒成
+	// ErrTokenNotVerified（2026-12-22 真机踩到：微信 App 登录 403 token_not_verified）。
+	// 这与 QQ ValidateToken 置 Verified 的语义一致：Verified 表达「这个 token 经过
+	// 我们可信地获取/校验」，而不是「一定调过 ValidateToken」。
+	tok.Verified = true
 	tok.Raw = raw
 	return tok, nil
 }

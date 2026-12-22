@@ -201,8 +201,11 @@ func TestWechatExchangeSuccess(t *testing.T) {
 	if tok.Channel != ChannelApp {
 		t.Errorf("Channel = %q, want %q", tok.Channel, ChannelApp)
 	}
-	if tok.Verified {
-		t.Error("fresh token must not be Verified before ValidateToken")
+	// Exchange 是后端亲自用 code+secret 换来的 token，来源可信 → 必须置 Verified，
+	// 否则 App 渠道 oauthAppLoginByCode → Exchange → UserInfo 会被
+	// ErrTokenNotVerified 挡掉（2026-12-22 真机：微信 App 登录 403）。
+	if !tok.Verified {
+		t.Error("Exchange 换来的 token 必须置 Verified（后端亲自换票，来源可信）")
 	}
 	if tok.ExpiresAt.Before(before.Add(7100*time.Second)) || tok.ExpiresAt.After(time.Now().Add(7300*time.Second)) {
 		t.Errorf("ExpiresAt = %v, want ~now+7200s", tok.ExpiresAt)
@@ -644,5 +647,58 @@ func TestWechatNameAndChannel(t *testing.T) {
 	}
 	if app.Channel() != ChannelApp {
 		t.Errorf("app Channel() = %q", app.Channel())
+	}
+}
+
+// TestWechatAppLoginByCodeEndToEnd 微信 App 登录链路：Exchange → UserInfo 必须通行。
+// 回归 2026-12-22 线上问题：Exchange 未置 Verified，UserInfo 对 app 渠道拒绝
+// （class=token_not_verified，HTTP 403）。
+func TestWechatAppLoginByCodeEndToEnd(t *testing.T) {
+	var hitsToken, hitsUserinfo int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case wechatPathAccessToken:
+			atomic.AddInt32(&hitsToken, 1)
+			fmt.Fprint(w, `{"access_token":"AT","expires_in":7200,"refresh_token":"RT","openid":"OID_APP","scope":"snsapi_userinfo"}`)
+		case wechatPathUserInfo:
+			atomic.AddInt32(&hitsUserinfo, 1)
+			if r.URL.Query().Get("access_token") != "AT" {
+				t.Errorf("userinfo access_token = %q", r.URL.Query().Get("access_token"))
+			}
+			fmt.Fprint(w, `{"openid":"OID_APP","nickname":"小明","headimgurl":"https://a/x.png"}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	p := newWechat(ChannelApp, wechatTestConfig())
+	p.apiBase = srv.URL
+	tok, err := p.Exchange(context.Background(), "CODE-APP")
+	if err != nil {
+		t.Fatalf("Exchange: %v", err)
+	}
+	u, err := p.UserInfo(context.Background(), tok)
+	if err != nil {
+		t.Fatalf("App 渠道 Exchange 后直接 UserInfo 应通行，实际: %v", err)
+	}
+	if u.ID != "OID_APP" || u.Nickname != "小明" {
+		t.Errorf("UserInfo = %+v", u)
+	}
+	if atomic.LoadInt32(&hitsToken) != 1 || atomic.LoadInt32(&hitsUserinfo) != 1 {
+		t.Errorf("上游调用次数 token=%d userinfo=%d", hitsToken, hitsUserinfo)
+	}
+}
+
+// TestWechatAppUserInfoStillRejectsUnverified 未经 Exchange 的假 token 仍必须被挡。
+func TestWechatAppUserInfoStillRejectsUnverified(t *testing.T) {
+	p := newWechat(ChannelApp, wechatTestConfig())
+	p.apiBase = "http://127.0.0.1:1"
+	_, err := p.UserInfo(context.Background(), &Token{
+		AccessToken: "FORGED", OpenID: "X", Channel: ChannelApp,
+	})
+	if !errors.Is(err, ErrTokenNotVerified) {
+		t.Fatalf("未经验证的 app token 应返回 ErrTokenNotVerified，实际 %v", err)
 	}
 }
