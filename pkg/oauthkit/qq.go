@@ -27,6 +27,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -195,13 +196,31 @@ func (p *qqProvider) Exchange(ctx context.Context, code string) (*Token, error) 
 	tok.ExpiresAt = qqExpiresAt(tok.ExpiresIn)
 
 	// token 接口没带 openid → 再调 me 取（官方两种形态都可能出现）。
+	//
+	// 2026-12-21 修：**带 openid 时也必须调一次 me 取 unionid**。
+	// 原因：PC 网页应用与移动应用是 QQ 互联里的**两个应用**，
+	// 同一 QQ 号在两边拿到的 openid 不同、只有 unionid 相同。
+	// 之前只在「缺 openid」时才调 me，且传 wantUnionID=false，
+	// 于是网页端从来没拿到 unionid → 跨端只能按 openid 绑定 → 同一人
+	// PC 登录与 App 登录各建一个账号。现在统一请求 unionid=1。
 	if tok.OpenID == "" {
-		me, err := p.fetchMe(ctx, tok.AccessToken, false)
+		me, err := p.fetchMe(ctx, tok.AccessToken, true)
 		if err != nil {
+			// 缺 openid 时必须成功，才能继续登录。
 			return nil, err
 		}
 		tok.OpenID = me.OpenID
 		tok.UnionID = me.UnionID
+	} else {
+		// 已有 openid：补取 unionid，取不到不影响本次登录（退化为按 openid 绑定）。
+		if me, err := p.fetchMe(ctx, tok.AccessToken, true); err == nil {
+			if me.OpenID != "" && me.OpenID != tok.OpenID {
+				return nil, fmt.Errorf("%w: qq me openid mismatch", ErrTokenMismatch)
+			}
+			if me.UnionID != "" {
+				tok.UnionID = me.UnionID
+			}
+		}
 	}
 	if tok.OpenID == "" {
 		return nil, fmt.Errorf("%w: qq me response has no openid", ErrUpstream)
@@ -228,9 +247,18 @@ func (p *qqProvider) ValidateToken(ctx context.Context, tok *Token) (*Token, err
 		return nil, ErrTokenExpired
 	}
 
-	me, err := p.fetchMe(ctx, tok.AccessToken, false)
+	// wantUnionID=true：QQ 互联后台已开通 unionid 权限（2026-12-21 用户确认）。
+	// 若应用未开通该权限，QQ 会返回 100048 —— 这里做降级：降级后再调一次不带 unionid 的 me
+	// 完成校验，保证「没权限」不会把登录打成失败（只是拿不到 unionid，退化为按 openid 绑定）。
+	me, err := p.fetchMe(ctx, tok.AccessToken, true)
 	if err != nil {
-		return nil, err
+		if !errors.Is(err, ErrScopeMissing) {
+			return nil, err
+		}
+		me, err = p.fetchMe(ctx, tok.AccessToken, false)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if me.OpenID == "" {
 		return nil, fmt.Errorf("%w: qq me response has no openid", ErrUpstream)

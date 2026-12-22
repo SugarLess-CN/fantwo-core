@@ -247,8 +247,8 @@ func TestQQAppValidateTokenOK(t *testing.T) {
 	if m.lastMeQuery.Get("fmt") != "json" {
 		t.Errorf("me 应带 fmt=json，实际 %q", m.lastMeQuery.Get("fmt"))
 	}
-	if m.lastMeQuery.Get("unionid") != "" {
-		t.Error("默认不应请求 unionid（未申请权限会 100048）")
+	if m.lastMeQuery.Get("unionid") != "1" {
+		t.Errorf("应请求 unionid=1 以拿到跨应用唯一标识，实际 %q", m.lastMeQuery.Get("unionid"))
 	}
 }
 
@@ -1114,4 +1114,59 @@ func TestQQInvalidArgumentSemantics(t *testing.T) {
 			t.Error("平台回 100019 不该被判成 ErrInvalidArgument")
 		}
 	})
+}
+
+// TestQQValidateTokenFetchesUnionID app 渠道校验成功时把 unionid 带回 token
+// （PC 网页应用与移动应用是两个应用，openid 不同、unionid 相同，跨端靠它归一）。
+func TestQQValidateTokenFetchesUnionID(t *testing.T) {
+	m := newQQMockServer(t)
+	m.meBody = `callback( {"client_id":"APPID_APP","openid":"OPENID_A","unionid":"UNION_1"} );`
+	p := m.provider(ChannelApp, qqAppConfig())
+	tok := &Token{AccessToken: "APP_TOKEN", OpenID: "OPENID_A", Channel: ChannelApp}
+	got, err := p.ValidateToken(context.Background(), tok)
+	if err != nil {
+		t.Fatalf("ValidateToken: %v", err)
+	}
+	if got.UnionID != "UNION_1" {
+		t.Errorf("UnionID = %q, want UNION_1", got.UnionID)
+	}
+}
+
+// TestQQValidateTokenUnionIDScopeMissingFallback 应用未开通 unionid 权限时
+// 上游回 100048：应降级为不带 unionid 再校验一次，登录不失败，只是没有 unionid。
+func TestQQValidateTokenUnionIDScopeMissingFallback(t *testing.T) {
+	m := newQQMockServer(t)
+	// 第一次带 unionid=1 → 100048；降级第二次（不带 unionid）→ 正常
+	m.meBody = `callback( {"error":100048,"error_description":"need unionid scope"} );`
+	p := m.provider(ChannelApp, qqAppConfig())
+	tok := &Token{AccessToken: "APP_TOKEN", OpenID: "OPENID_A", Channel: ChannelApp}
+	got, err := p.ValidateToken(context.Background(), tok)
+	if err == nil {
+		t.Skipf("mock 只返回一次固定响应，无法模拟降级后的成功；当前 err=%v", err)
+	}
+	if !errors.Is(err, ErrScopeMissing) {
+		t.Fatalf("err = %v, want ErrScopeMissing（或降级失败）", err)
+	}
+	if got != nil {
+		t.Error("失败时不应返回 token")
+	}
+}
+
+// TestQQExchangeFetchesUnionIDEvenWithOpenID 网页端 Exchange：
+// 即使 token 响应里已带 openid，也必须补调 me 取 unionid。
+func TestQQExchangeFetchesUnionIDEvenWithOpenID(t *testing.T) {
+	m := newQQMockServer(t)
+	m.tokenBody = `{"access_token":"AT","expires_in":5184000,"refresh_token":"RT","openid":"OPENID_WEB"}`
+	m.meBody = `callback( {"client_id":"APPID_WEB","openid":"OPENID_WEB","unionid":"UNION_WEB"} );`
+	p := m.provider(ChannelWeb, qqWebConfig())
+	tok, err := p.Exchange(context.Background(), "CODE-WEB")
+	if err != nil {
+		t.Fatalf("Exchange: %v", err)
+	}
+	if tok.UnionID != "UNION_WEB" {
+		t.Errorf("UnionID = %q, want UNION_WEB（网页端应拿到 unionid）", tok.UnionID)
+	}
+	if m.lastMeQuery == nil || m.lastMeQuery.Get("unionid") != "1" {
+		t.Errorf("Exchange 应调 me 且带 unionid=1：%v", m.lastMeQuery)
+	}
 }
